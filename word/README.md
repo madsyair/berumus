@@ -26,6 +26,14 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 - Cambria Math and other fonts of your own apply to Word equations only. Equation objects use the fonts that come with the add-in; symbols missing there are drawn with STIX Two.
 - Not for Word on Android, Mac or the web.
 
+## Equation numbers and references
+
+- **Refer to equation** (Berumus tab): put the cursor in the text, find the equation by number or LaTeX, and click it.
+- **Number format**: continuous (1, 2, 3), by chapter (2.1) or by section (2.3.1). It holds at once for all numbers and references in the document.
+- Chapters are the paragraphs with the style Heading 1, sections those with Heading 2. Their own numbers are used, such as 2 for "BAB II"; headings without numbers are counted.
+- To set a chapter or section number yourself, put the cursor where it begins, type the number and choose **Set here**.
+- After moving equations or headings, choose **Update numbers**.
+
 Usage and `$…$` to `[tex]…[/tex]` conversion are described in `README.id.md`.
 
 ## Licence

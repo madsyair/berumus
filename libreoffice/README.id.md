@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `berumus-libreoffice_0.6.1_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.7.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./berumus-libreoffice_0.6.1_all.deb
+       sudo apt install ./berumus-libreoffice_0.7.0_all.deb
 
 4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
@@ -45,7 +45,7 @@ Ini bukan add-in Word, yang punya installer sendiri. Keduanya bisa dipasang bers
 | Format persamaan | Mengganti gaya, ukuran, dan warna satu persamaan atau semuanya. |
 | Bolak-balik persamaan dan LaTeX | Alt+Shift+T pada persamaan atau pada teks LaTeX. |
 | Persamaan berikutnya / sebelumnya | Melompat antarpersamaan. |
-| Nomor persamaan | Memberi nomor, menyisipkan rujukan, mengatur kurung, dan menomori per bab seperti (2.1). |
+| Nomor persamaan | Memberi nomor berlanjut (1), per bab (2.1), atau per subbab (2.3.1); menentukan sendiri nomor bab dan subbab mulai dari posisi kursor; merujuk ke persamaan yang dicari dengan nomor atau LaTeX. |
 | Konversi | Objek persamaan ke persamaan yang bisa diedit, LaTeX ke persamaan, dan persamaan ke LaTeX. |
 | Simpan | Salinan DOCX dengan persamaan MathType atau persamaan Word, dan berkas SVG, PNG, WMF, LaTeX, atau MathML. |
 
@@ -75,7 +75,7 @@ Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terba
 - Hanya bekerja di Writer.
 - Dengan tampilan "Rumus LibreOffice Math", LibreOffice 24.2 sendiri bisa berhenti pada rumus panjang tertentu yang jarang ditemui (kesalahan memori di modul Math-nya; sekitar satu dari ribuan rumus acak yang panjang). Tampilan lain tidak memakai modul itu.
 - Persamaan MathType yang belum dikonversi tampak agak buram di LibreOffice dan di PDF. Konversi dulu sebelum mengekspor ke PDF.
-- Nomor per bab memerlukan judul bab yang bernomor (Perkakas > Penomoran Judul).
+- Bab adalah judul tingkat 1 dan subbab tingkat 2 (gaya Heading 1 dan 2). Setelah memindahkan persamaan atau judul, pilih **Perbarui nomor**. Pada dokumen bernomor per bab dari versi 0.6 atau yang lebih lama, nomor tidak lagi berubah sendiri setelah diperbarui dengan versi ini.
 - Untuk mengirim ke pengguna Word, pakai menu **Simpan**. Perintah Simpan biasa ke DOCX menulis persamaan sebagai gambar.
 
 ## Nama

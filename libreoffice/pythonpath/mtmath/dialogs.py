@@ -1,5 +1,6 @@
 """Smaller dialogs: look of equations, number format, export, progress."""
 import os
+import re
 
 import uno
 import unohelper
@@ -117,20 +118,79 @@ class FormatDialog(_Form):
 
 
 class NumberDialog(_Form):
-    """values(): brackets and chapters."""
+    """values(): by, separator and brackets."""
 
     def __init__(self, ctx, parent, chosen):
-        super().__init__(ctx, parent, 210, 66, tr("Equation Numbers"))
-        self.add("FixedText", "l1", 6, 8, 60, 10, Label=tr("Brackets:"))
-        self.add("ListBox", "brackets", 70, 6, 60, 14, Dropdown=True, LineCount=5,
+        super().__init__(ctx, parent, 250, 122, tr("Equation Numbers"))
+        self.add("FixedText", "l1", 6, 8, 60, 10, Label=tr("Count:"))
+        self.add("ListBox", "by", 70, 6, 174, 14, Dropdown=True, LineCount=3, StringItemList=(
+            tr("Continuous: 1, 2, 3"), tr("By chapter: 2.1, 2.2"),
+            tr("By section: 2.3.1, 2.3.2")), SelectedItems=(chosen["by"],))
+        self.add("FixedText", "l2", 6, 26, 60, 10, Label=tr("Separator:"))
+        self.add("ListBox", "separator", 70, 24, 60, 14, Dropdown=True, LineCount=2,
+                 StringItemList=("2.1", "2-1"), SelectedItems=(int(chosen["separator"] == "-"),))
+        self.add("FixedText", "l3", 6, 44, 60, 10, Label=tr("Brackets:"))
+        self.add("ListBox", "brackets", 70, 42, 60, 14, Dropdown=True, LineCount=5,
                  StringItemList=("(1)", "[1]", "{1}", "<1>", "1"),
                  SelectedItems=(BRACKETS.index(chosen["brackets"]),))
-        self.add("CheckBox", "chapters", 6, 26, 198, 11, State=int(chosen["chapters"]),
-                 Label=tr("Number by chapter, such as (2.1)"))
-        self.buttons(210, 45, tr("Apply"))
+        self.add("FixedText", "hint", 6, 62, 238, 36, MultiLine=True, Label=tr(
+            "Chapters are the paragraphs with the style Heading 1, sections those with "
+            "Heading 2. Their own numbers are used, such as 2 for BAB II; without numbers "
+            "they are counted."))
+        self.buttons(250, 101, tr("Apply"))
 
     def values(self):
-        return {"brackets": BRACKETS[self.chosen("brackets")], "chapters": self.ticked("chapters")}
+        return {"by": self.chosen("by"), "separator": ".-"[self.chosen("separator")],
+                "brackets": BRACKETS[self.chosen("brackets")]}
+
+
+class PointDialog(_Form):
+    """values(): chapter and section, None where left empty.
+
+    points: [(name, text)] of those set before; go(name) and remove(name) act on one."""
+
+    def __init__(self, ctx, parent, points, go, remove):
+        height = 142 if points else 82
+        super().__init__(ctx, parent, 250, height, tr("Chapter and Section Number"))
+        self.points = list(points)
+        self.add("FixedText", "l0", 6, 6, 238, 18, MultiLine=True, Label=tr(
+            "For the equation numbers from the cursor on. Leave empty what should stay as it is."))
+        self.add("FixedText", "l1", 6, 30, 40, 10, Label=tr("Chapter:"))
+        self.add("Edit", "chapter", 48, 28, 30, 14, MaxTextLen=3)
+        self.add("FixedText", "l2", 92, 30, 40, 10, Label=tr("Section:"))
+        self.add("Edit", "section", 134, 28, 30, 14, MaxTextLen=3)
+        self.add("FixedText", "status", 6, 47, 238, 10, Label="", TextColor=0xB00020)
+        if points:
+            self.add("FixedText", "l3", 6, 60, 238, 10, Label=tr("Set in this document:"))
+            self.add("ListBox", "points", 6, 71, 176, 46, HelpText=tr("Set in this document:"),
+                     StringItemList=tuple(t for n, t in points), SelectedItems=(0,))
+            self.add("Button", "go", 187, 71, 57, 15, Label=tr("Go to"))
+            self.add("Button", "remove", 187, 89, 57, 15, Label=tr("Remove"))
+            self.on("go", lambda event=None: self.act(go))
+            self.on("remove", lambda event=None: self.act(remove, True))
+        self.buttons(250, height - 21, tr("Set here"))
+
+    def act(self, call, away=False):
+        listed = self.dialog.getControl("points")
+        i = listed.getSelectedItemPos()
+        if i < 0:
+            return
+        call(self.points[i][0])
+        if away:
+            del self.points[i]
+            listed.removeItems(i, 1)
+
+    def values(self):
+        found = {}
+        for name in ("chapter", "section"):
+            text = self.dialog.getControl(name).getText().strip().upper()
+            if text and not re.fullmatch(r"\d{1,3}|[A-Z]", text):
+                break
+            found[name] = (int(text) if text.isdigit() else text) if text else None
+        if len(found) == 2 and any(v is not None for v in found.values()):
+            return found
+        self.status(tr("Type a number such as 3, or a letter such as A."))
+        return None
 
 
 class ExportDialog(_Form):

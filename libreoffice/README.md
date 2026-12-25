@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `berumus-libreoffice_0.6.1_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.7.0_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./berumus-libreoffice_0.6.1_all.deb
+       sudo apt install ./berumus-libreoffice_0.7.0_all.deb
 
 4. Open Writer. The menu bar has a **Berumus** menu.
 
@@ -45,7 +45,7 @@ The interface is in English. For Indonesian choose **Berumus > Bahasa Indonesia*
 | Format equations | Changes the look, size and colour of one equation or all. |
 | Switch between equation and LaTeX | Alt+Shift+T on an equation or on LaTeX text. |
 | Next / Previous equation | Jumps between equations. |
-| Equation numbers | Numbers equations, inserts references, sets the brackets, numbers by chapter as in (2.1). |
+| Equation numbers | Numbers equations; continuous (1), by chapter (2.1) or by section (2.3.1); chapter and section numbers of your own from the cursor on; references to an equation found by number or LaTeX. |
 | Convert | Equation objects to editable equations, LaTeX to equations, equations to LaTeX. |
 | Save | DOCX copy with MathType or Word equations; SVG, PNG, WMF, LaTeX or MathML files. |
 
@@ -75,7 +75,7 @@ Of 144 clean test pictures (18 equations, two fonts, four resolutions) 126 were 
 - Works in Writer only.
 - With the look "LibreOffice Math formula", LibreOffice 24.2 itself can stop on a rare long formula (a memory fault in its Math module; about one random long formula in thousands). The other looks do not use that module.
 - MathType equations that are not converted look slightly blurred in LibreOffice and in PDF. Convert them before exporting to PDF.
-- Numbering by chapter needs numbered headings (Tools > Heading Numbering).
+- Chapters are headings of level 1 and sections of level 2 (styles Heading 1 and 2). After moving equations or headings, choose **Update numbers**. In documents numbered by chapter with version 0.6 or older, the numbers no longer follow by themselves once they have been updated with this version.
 - To send a document to Word users, use the **Save** menu. The ordinary Save to DOCX writes equations as pictures.
 
 ## Names

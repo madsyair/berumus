@@ -58,6 +58,23 @@ def look(name, dialog):
             say(m.Height >= 13, "too small", "%s %s" % (name, n), m.Height)
 
 
+def picker(ctx, office):
+    from mtmath import numbering, reference
+    doc = office.open("private:factory/swriter")
+    for latex in (r"x^{2}", r"\frac{a}{b}", r"\sqrt{y}"):
+        numbering.insert_display(ctx, doc, doc.getCurrentController().getViewCursor(), from_latex(latex), settings.DEFAULTS, "right")
+        doc.getText().insertString(doc.getText().getEnd(), "\n", False)
+        doc.getCurrentController().getViewCursor().gotoEnd(False)
+    dialog = reference.ReferencePicker(ctx, None, doc, [e for e in numbering.read(doc) if e.get("number")])
+    for wanted, count in (("2", 2), ("(3)", 1), ("\\frac", 1), ("SQRT", 1), ("", 3), ("zz", 0)):
+        dialog.find.setText(wanted)
+        dialog.search()
+        say(len(dialog.places) == dialog.list.getItemCount() == count, "refer", "search " + wanted, dialog.places)
+    dialog.find.setText("")
+    dialog.search()
+    return dialog
+
+
 tree = from_latex(r"\frac{a}{b}+\sqrt{x}")
 with Office(tempfile.mkdtemp(prefix="fi-dialogs")) as office:
     ctx, texts = office.ctx, {}
@@ -65,6 +82,8 @@ with Office(tempfile.mkdtemp(prefix="fi-dialogs")) as office:
     makers = {
         "editor": lambda: Editor(ctx), "editor while editing": lambda: Editor(ctx, tree=tree, editing=True),
         "format": lambda: dialogs.FormatDialog(ctx, None, True, style), "number": lambda: dialogs.NumberDialog(ctx, None, settings.load(ctx)),
+        "chapter": lambda: dialogs.PointDialog(ctx, None, [("EqSet_3_x_1", "Bab 3")], None, None), "chapter, none yet": lambda: dialogs.PointDialog(ctx, None, [], None, None),
+        "reference": lambda: picker(ctx, office),
         "export": lambda: dialogs.ExportDialog(ctx, None, "/tmp"),
     }
     for language in sys.argv[2:]:

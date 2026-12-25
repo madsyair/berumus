@@ -28,6 +28,7 @@ MENU = [
         ("A91", "Number all display equations", "numberall"),
         ("A92", "Insert equation reference…", "reference"),
         ("A93", "Format numbers…", "numberformat"),
+        ("A95", "Set chapter and section number here…", "numberpoint"),
         ("A94", "Update numbers", "numberupdate"),
     ]),
     ("B0", "Convert", [

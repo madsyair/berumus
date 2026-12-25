@@ -69,6 +69,23 @@ def _chapter_numbers(xml):
     return _SEQUENCE.sub(fields, xml)
 
 
+# Word counts again when it updates its fields, so a number that does not follow the one
+# before it has to say where it starts.
+_PLAIN = re.compile(
+    r'(<w:instrText[^>]*> SEQ Equation \\\* ARABIC )(</w:instrText></w:r>(?:(?!<w:t[ >]|<w:instrText).)*?'
+    r'<w:t(?: [^>]*)?>(\d+)</w:t>)', re.S)
+
+
+def _restarts(xml):
+    last = [0]
+
+    def field(m):
+        n, before = int(m.group(3)), last[0]
+        last[0] = n
+        return m.group(0) if n == before + 1 else m.group(1) + "\\r %d " % n + m.group(2)
+    return _PLAIN.sub(field, xml)
+
+
 def _with_position(rpr, half_points):
     rpr = re.sub(r"<w:position [^>]*/>", "", rpr or "<w:rPr></w:rPr>")
     if rpr == "<w:rPr/>":
@@ -129,7 +146,7 @@ def insert_equations(source, target, equations):
         if not re.match(r"word/[^/]+\.xml$", name):
             continue
         xml = parts[name].decode("utf-8")
-        xml = _chapter_numbers(xml)
+        xml = _restarts(_chapter_numbers(xml))
         parts[name] = xml.encode("utf-8")
         # A text box is written twice (DrawingML and VML), so a number can repeat.
         numbers = sorted({int(n) for n in _MARK.findall(xml)})

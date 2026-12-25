@@ -323,7 +323,7 @@ def paragraph_at(rng):
 
 def is_display(rng):
     """True when the paragraph holds only equations, punctuation and a number like (2.1)."""
-    number = r"[(\[{]?[\d.]+[)\]}]?"
+    number = r"[(\[{<]?(?:[A-Z][.-])?[\d.-]+[)\]}>]?"
     return re.fullmatch(r"\s*(%s\s+)?[.,;:]?\s*(%s)?\s*" % (number, number),
                         paragraph_at(rng).getString()) is not None
 

@@ -26,9 +26,18 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 - **Edit selected equation**: membuka persamaan MathType, Equation Editor 3.0, atau Word yang dipilih.
 - **From picture**: membaca rumus cetak dari berkas gambar, tangkapan layar (Ctrl+V), atau gambar di dokumen.
 - **Copy**: LaTeX, `$…$`, `\[…\]`, `[tex]…[/tex]`, MathML, dan AsciiMath.
-- **Numbers**: daftar persamaan, rujukan, dan pembaruan nomor.
+- **Numbers**: mengatur nomor persamaan dan merujuk ke persamaan tertentu (lihat di bawah).
 - **Convert**: seluruh dokumen MathType, Word, atau LaTeX. Hasilnya selalu salinan baru.
-- **Settings**: huruf (Cambria Math, Latin Modern, STIX Two, Termes, Pagella, Schola, Bonum, atau nama lain), ukuran, warna, gaya huruf, ukuran pangkat dan indeks, serta letak dan format nomor.
+- **Settings**: huruf (Cambria Math, Latin Modern, STIX Two, Termes, Pagella, Schola, Bonum, atau nama lain), ukuran, warna, gaya huruf, serta ukuran pangkat dan indeks.
+
+## Nomor persamaan dan rujukannya
+
+- **Memberi nomor**: di tab **Editor**, pilih tempat bernomor sebelum menyisipkan. Untuk seluruh dokumen, pakai tab **Convert**.
+- **Merujuk ke persamaan tertentu**: letakkan kursor di teks, klik **Refer to equation** di tab Berumus, cari dengan nomor atau LaTeX, lalu klik persamaannya.
+- **Mengatur urutan**: klik **Number format**. Pilihannya berlanjut (1, 2, 3), per bab (2.1), atau per subbab (2.3.1). Pilihan itu langsung berlaku untuk semua nomor dan rujukan di dokumen.
+- **Sumber nomor bab**: judul bergaya Heading 1 untuk bab dan Heading 2 untuk subbab. Nomor judul dipakai, misalnya 2 untuk "BAB II". Judul tanpa nomor dihitung urut.
+- **Menentukan sendiri**: letakkan kursor di awal bagian, isi nomor bab atau subbab, lalu klik **Set here**. Titik itu bisa dilihat atau dihapus di daftarnya.
+- Setelah memindahkan persamaan atau judul, klik **Update numbers**.
 
 ## Posisi rumus di kalimat
 

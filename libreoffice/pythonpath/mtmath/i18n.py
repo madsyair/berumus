@@ -129,12 +129,41 @@ INDONESIAN = {
     # number format
     "Equation Numbers": "Nomor Persamaan",
     "Brackets:": "Kurung:",
-    "Number by chapter, such as (2.1)": "Nomori per bab, misalnya (2.1)",
+    "Count:": "Urutan nomor:",
+    "Continuous: 1, 2, 3": "Berlanjut: 1, 2, 3",
+    "By chapter: 2.1, 2.2": "Per bab: 2.1, 2.2",
+    "By section: 2.3.1, 2.3.2": "Per subbab: 2.3.1, 2.3.2",
+    "Separator:": "Pemisah:",
+    "Chapters are the paragraphs with the style Heading 1, sections those with Heading 2. Their "
+    "own numbers are used, such as 2 for BAB II; without numbers they are counted.":
+        "Bab diambil dari judul bergaya Heading 1, subbab dari Heading 2. Nomor judul itu "
+        "dipakai, misalnya 2 untuk BAB II. Judul tanpa nomor dihitung urut.",
+    "Chapter and Section Number": "Nomor Bab dan Subbab",
+    "Set chapter and section number here…": "Atur nomor bab dan subbab di sini…",
+    "Set chapter number": "Atur nomor bab",
+    "For the equation numbers from the cursor on. Leave empty what should stay as it is.":
+        "Untuk nomor persamaan mulai dari posisi kursor. Kosongkan yang tidak perlu diubah.",
+    "Chapter": "Bab",
+    "Section": "Subbab",
+    "Chapter:": "Bab:",
+    "Section:": "Subbab:",
+    "Set in this document:": "Sudah diatur di dokumen ini:",
+    "Go to": "Lihat",
+    "Remove": "Hapus",
+    "Set here": "Terapkan",
+    "Type a number such as 3, or a letter such as A.":
+        "Isi angka seperti 3, atau huruf seperti A.",
+    "Put the cursor in the main text first.": "Letakkan kursor di teks utama dahulu.",
+    "This document has no chapters yet. Give the chapter titles the style Heading 1, set a "
+    "chapter number with \"Set chapter and section number here…\", or choose continuous numbers.":
+        "Dokumen ini belum punya bab. Beri judul bab gaya Heading 1, isi nomor bab lewat "
+        "\"Atur nomor bab dan subbab di sini…\", atau pilih urutan berlanjut.",
+    "This document has no sections yet. Give their titles the style Heading 2, set a section "
+    "number with \"Set chapter and section number here…\", or number by chapter.":
+        "Dokumen ini belum punya subbab. Beri judul subbab gaya Heading 2, isi nomor subbab "
+        "lewat \"Atur nomor bab dan subbab di sini…\", atau pilih urutan per bab.",
+    "Find by number or LaTeX:": "Cari nomor atau LaTeX:",
     "Format equation numbers": "Format nomor persamaan",
-    "The chapters have no numbers yet. Turn them on for level 1 in Tools > Heading Numbering; "
-    "the equation numbers follow.":
-        "Bab belum bernomor. Aktifkan untuk tingkat 1 di Alat > Penomoran Judul (Tools > "
-        "Heading Numbering); nomor persamaan akan mengikuti.",
     # export
     "Equations saved as Word equations: %d\n%s": "%d persamaan disimpan sebagai persamaan Word di\n%s",
     "Equations saved in %s: %d.": "Persamaan yang disimpan di %s: %d.",
@@ -301,3 +330,7 @@ def save(ctx, code):
     set_language(code)
     with open(_settings_file(ctx), "w", encoding="ascii") as f:
         f.write(_current)
+
+
+class Refused(Exception):
+    """Something the user can put right; the message says how."""

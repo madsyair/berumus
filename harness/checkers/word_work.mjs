@@ -141,6 +141,8 @@ const work = {
       say(labels(by) === '0-1,3-1,4-1', 'number', 'by chapter', labels(by)); check(by, 'numbering by chapter');
       const on = await run(by, 'number', 'on.docx', { by: '0' }); say(labels(on) === '1,2,3', 'number', 'back to continuous', labels(on));
     } else say(false, 'number', 'tables', at);
+    const theirs = await run(`${samples}/chapters-libreoffice.docx`, 'number', 'theirs.docx', { by: '1' }), seen = listEquations(pack(theirs)).map((e) => e.number).join();
+    say(seen === '3.1,4.1,5.1', 'number', 'chapters from LibreOffice', seen);
     say(/\[1\][^]*\[2\][^]*\[3\]/.test(text(numbered)), 'number', 'brackets', text(numbered).slice(0, 300));
     say(text(tex).split('[tex]').length === 9 && !listEquations(pack(tex)).length, 'convert', 'to [tex]', text(tex).slice(0, 300));
     const names = Object.entries(unzipSync(new Uint8Array(fs.readFileSync(zip)))), wmf = names.filter(([n]) => /\.wmf$/.test(n)).sort((a, b) => (a[0] < b[0] ? -1 : 1));

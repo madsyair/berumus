@@ -1,22 +1,27 @@
 """Equation numbers and references to them.
 
 Both are ordinary Writer fields: a number is a "Number range" field of the
-sequence Equation and a reference is a cross-reference to it.  They follow when
-equations are moved, and become SEQ and REF fields in Word.
+sequence Equation, with the number of its chapter as text in front and a bookmark
+around the two; a reference is a cross-reference to that bookmark.  They become SEQ
+and REF fields in Word, the same as those of the Word add-in.
 """
+import random
 import re
 
 import uno
 from com.sun.star.style import TabStop
-from com.sun.star.style.NumberingType import ARABIC, NUMBER_NONE
+from com.sun.star.style.NumberingType import (
+    ARABIC, CHARS_LOWER_LETTER, CHARS_LOWER_LETTER_N, CHARS_UPPER_LETTER, CHARS_UPPER_LETTER_N,
+    ROMAN_LOWER, ROMAN_UPPER)
 from com.sun.star.style.ParagraphAdjust import CENTER as CENTER_LINE, LEFT
 from com.sun.star.style.TabAlign import CENTER, RIGHT
 from com.sun.star.text.ControlCharacter import PARAGRAPH_BREAK
-from com.sun.star.text.ReferenceFieldPart import ONLY_SEQUENCE_NUMBER
-from com.sun.star.text.ReferenceFieldSource import SEQUENCE_FIELD
+from com.sun.star.text.ReferenceFieldPart import TEXT
+from com.sun.star.text.ReferenceFieldSource import BOOKMARK, SEQUENCE_FIELD
 from com.sun.star.text.SetVariableType import SEQUENCE
 
-from .i18n import tr
+from .counting import count_numbers, point_name, read_point, read_prefix, roman
+from .i18n import Refused, tr
 from .office import Undo, insert_equation, is_equation, objects, paragraph_at
 
 SEQUENCE_NAME = "Equation"
@@ -33,19 +38,144 @@ def _is_number(field):
         and field.getTextFieldMaster().Name == SEQUENCE_NAME
 
 
+def _items(enumerable):
+    items = enumerable.createEnumeration()
+    while items.hasMoreElements():
+        yield items.nextElement()
+
+
+_TYPED = re.compile(r"(?:^|[(\[{<\s])((?:(?:\d{1,3}|[A-Z])[.-]){1,2})$")
+_FRAME = "com.sun.star.text.TextFrame"
+
+
+def read(doc):
+    """What counts for the numbers, in the order of the text; see counting.py.
+
+    A number comes with its field, its bookmark or None, the prefix it shows and the
+    range of that prefix (None where the program itself puts the chapter in front)."""
+    events = []
+    chapters = _master(doc).ChapterNumberingLevel >= 0      # as made up to version 0.6
+    _read_text(doc.getText(), events, chapters)
+    return events
+
+
+def _read_text(text, events, chapters):
+    for paragraph in _items(text):
+        if paragraph.supportsService("com.sun.star.text.TextTable"):
+            for name in sorted(paragraph.getCellNames(), key=_cell):
+                _read_text(paragraph.getCellByName(name), events, chapters)
+            continue
+        if paragraph.OutlineLevel in (1, 2) and paragraph.getString().strip():
+            events.append(_heading(paragraph))
+        for frame in _items_of(paragraph):
+            _read_text(frame.getText(), events, chapters)
+        open_mark, before = None, ""
+        for portion in _items(paragraph):
+            kind = portion.TextPortionType
+            if kind == "Bookmark":
+                name = portion.Bookmark.getName()
+                if name.startswith("Eq_"):
+                    if portion.IsStart:
+                        open_mark = (name, len(before), portion.Bookmark)
+                    else:
+                        open_mark = None
+                elif portion.IsStart and read_point(name):
+                    events.append(dict(read_point(name), name=name, text=paragraph.getString()))
+            elif kind == "Frame":
+                for frame in _items_of(portion):
+                    _read_text(frame.getText(), events, chapters)
+            elif kind == "TextField" and _is_number(portion.TextField):
+                events.append(_number(portion.TextField, open_mark, before, chapters))
+            before += portion.getString()
+
+
+def _items_of(place):
+    """The text frames that are anchored here."""
+    return [c for c in _items(_Contents(place)) if c.supportsService(_FRAME)]
+
+
+class _Contents:
+    def __init__(self, place):
+        self.place = place
+
+    def createEnumeration(self):
+        return self.place.createContentEnumeration("com.sun.star.text.TextContent")
+
+
+def _cell(name):
+    letters = name.rstrip("0123456789")
+    return int(name[len(letters):] or 0) if letters.isalpha() else 0, len(letters), letters
+
+
+def _heading(paragraph):
+    label, letters, value = "", False, 0
+    if paragraph.NumberingIsNumber and paragraph.NumberingRules is not None:
+        label = paragraph.ListLabelString
+        found = re.search(r"(?:^|[^A-Za-z0-9])(\d+|[A-Za-z]+)[^A-Za-z0-9]*$", label)
+        if found:
+            kind = next((p.Value for p in paragraph.NumberingRules.getByIndex(
+                paragraph.NumberingLevel) if p.Name == "NumberingType"), ARABIC)
+            shown = found.group(1)
+            if shown.isdigit():
+                value = int(shown)
+            elif kind in (ROMAN_UPPER, ROMAN_LOWER):
+                value = roman(shown)
+            elif kind in (CHARS_UPPER_LETTER, CHARS_LOWER_LETTER, CHARS_UPPER_LETTER_N,
+                          CHARS_LOWER_LETTER_N) and len(shown) == 1:
+                value, letters = ord(shown.upper()) - 64, True
+    return {"heading": paragraph.OutlineLevel, "text": paragraph.getString(), "list": value,
+            "letters": letters}
+
+
+def _number(field, mark, before, chapters):
+    start = int(field.Content) if field.Content.isdigit() else 0
+    event = {"number": True, "field": field, "mark": mark and mark[0], "typed": 0,
+             "bookmark": mark and mark[2], "start": start}
+    if mark:
+        event["prefix"] = before[mark[1]:]
+    else:
+        typed = _TYPED.search(before)
+        event["prefix"] = typed.group(1) if typed else ""
+        event["typed"] = len(event["prefix"])
+    if chapters and not event["prefix"]:
+        event["prefix"] = re.sub(r"\d+$", "", field.getPresentation(False))
+    return event
+
+
 def numbers(doc):
     """All equation numbers in the document, in order."""
-    fields = doc.getTextFields().createEnumeration()
-    found = []
-    while fields.hasMoreElements():
-        field = fields.nextElement()
-        if _is_number(field):
-            found.append(field)
-    return sorted(found, key=lambda f: _order(f.getPresentation(False)))
+    return [e["field"] for e in read(doc) if e.get("number")]
 
 
-def _order(text):
-    return [int(n) for n in re.findall(r"\d+", text)]
+def label(event):
+    """The whole number, such as 2.3.1."""
+    shown = event["field"].getPresentation(False)
+    return shown if shown.startswith(event["prefix"]) and event["prefix"] \
+        else event["prefix"] + shown
+
+
+def document_format(events):
+    """How the numbers of the document look, or {} when it has none."""
+    first = next((e for e in events if e.get("number")), None)
+    if first is None:
+        return {}
+    chosen = read_prefix(first["prefix"])
+    chosen["brackets"] = _around(*_ends(first))
+    return chosen
+
+
+def demand(events, chosen):
+    """Numbers by chapter or section need chapters or sections."""
+    found = count_numbers(events, chosen["by"], chosen["separator"])
+    if chosen["by"] and not found["chapters"]:
+        raise Refused(tr(
+            "This document has no chapters yet. Give the chapter titles the style Heading 1, "
+            "set a chapter number with \"Set chapter and section number here…\", or choose "
+            "continuous numbers."))
+    if chosen["by"] > 1 and not found["sections"]:
+        raise Refused(tr(
+            "This document has no sections yet. Give their titles the style Heading 2, set a "
+            "section number with \"Set chapter and section number here…\", or number by chapter."))
 
 
 def number_in_paragraph(rng):
@@ -141,22 +271,163 @@ def _brackets(chosen):
     return (pair[0], pair[1]) if len(pair) == 2 else ("", "")
 
 
-def use_chapters(doc, chapters):
-    """Number by chapter, as (2.1).  -> False when the headings have no numbers."""
-    master = _master(doc)
-    master.ChapterNumberingLevel = 0 if chapters else -1
-    master.NumberingSeparator = "."
-    return not chapters or any(
-        p.Name == "NumberingType" and p.Value != NUMBER_NONE
-        for p in doc.getChapterNumberingRules().getByIndex(0))
+def _ends(event):
+    """The places before and after a number, with the chapter in front of it."""
+    anchor = event["field"].getAnchor()
+    if event["bookmark"] is not None:
+        return event["bookmark"].getAnchor().getStart(), anchor.getEnd()
+    start = anchor.getText().createTextCursorByRange(anchor.getStart())
+    if event["typed"]:
+        start.goLeft(event["typed"], False)
+    return start.getStart(), anchor.getEnd()
+
+
+def _around(start, end):
+    """The brackets right around a place: "()", or "" when there is no pair."""
+    text = start.getText()
+    before, after = text.createTextCursorByRange(start), text.createTextCursorByRange(end)
+    before.goLeft(1, True)
+    after.goRight(1, True)
+    pair = before.getString() + after.getString()
+    return pair if pair in ("()", "[]", "{}", "<>") else ""
+
+
+def _rebracket(start, end, brackets):
+    """-> was there anything to change"""
+    old = _around(start, end)
+    if old == brackets:
+        return False
+    text = start.getText()
+    for place, new, move in ((end, brackets[1:], "goRight"), (start, brackets[:1], "goLeft")):
+        cursor = text.createTextCursorByRange(place)
+        if old:
+            getattr(cursor, move)(1, True)
+        cursor.setString(new)
+    return True
+
+
+def _references(doc):
+    """[(field, bookmark name or None, number of the field it points to)]"""
+    found = []
+    for field in _items(doc.getTextFields()):
+        if field.supportsService("com.sun.star.text.TextField.GetReference"):
+            if field.ReferenceFieldSource == SEQUENCE_FIELD and field.SourceName == SEQUENCE_NAME:
+                found.append((field, None, field.SequenceNumber))
+            elif field.ReferenceFieldSource == BOOKMARK and field.SourceName.startswith("Eq_"):
+                found.append((field, field.SourceName, None))
+    return found
+
+
+def renumber(doc, chosen=None, strict=False):
+    """Count again, in the format of the document or a new one, and update the references.
+    -> how many numbers"""
+    events = read(doc)
+    old = document_format(events)
+    chosen = dict(chosen or {"by": 0, "separator": ".", "brackets": "()"}, **({} if chosen else old))
+    if strict:
+        demand(events, chosen)
+    found = [e for e in events if e.get("number")]
+    counted = count_numbers(events, chosen["by"], chosen["separator"])["numbers"]
+    references = _references(doc)
+    _master(doc).ChapterNumberingLevel = -1
+    marks = {}
+    for event, new in zip(found, counted):
+        field = event["field"]
+        content = str(new["n"]) if new["restart"] or new["start"] else SEQUENCE_NAME + "+1"
+        if field.Content != content:
+            field.Content = content
+        start, end = _ends(event)
+        text = start.getText()
+        prefix, name = new["prefix"], event["mark"] or "Eq_%x" % random.getrandbits(40)
+        cursor = text.createTextCursorByRange(start)
+        cursor.gotoRange(field.getAnchor().getStart(), True)
+        changed = event["mark"] is None
+        if cursor.getString() != prefix:
+            cursor.setString(prefix)
+            changed = True
+
+        def start():
+            at = text.createTextCursorByRange(field.getAnchor().getStart())
+            at.goLeft(len(prefix), False)
+            return at
+
+        changed = _rebracket(start(), field.getAnchor().getEnd(), chosen["brackets"]) or changed
+        if changed:                     # what is put in at its ends can get into the bookmark
+            if event["bookmark"] is not None:
+                text.removeTextContent(event["bookmark"])
+            around = start()
+            around.gotoRange(field.getAnchor().getEnd(), True)
+            mark = doc.createInstance("com.sun.star.text.Bookmark")
+            mark.setName(name)
+            text.insertTextContent(around, mark, True)
+        marks[field.SequenceValue] = name
+    for field, name, value in references:
+        if name is None:
+            if value not in marks:
+                continue
+            field = _replace_reference(doc, field, marks[value])
+        anchor = field.getAnchor()
+        # Where the user took the brackets away they stay away.
+        if old and _around(anchor.getStart(), anchor.getEnd()) == old["brackets"]:
+            _rebracket(anchor.getStart(), anchor.getEnd(), chosen["brackets"])
+    doc.getTextFields().refresh()
+    return len(found)
+
+
+def _new_reference(doc, name):
+    ref = doc.createInstance("com.sun.star.text.TextField.GetReference")
+    ref.ReferenceFieldSource = BOOKMARK
+    ref.SourceName = name
+    ref.ReferenceFieldPart = TEXT
+    return ref
+
+
+def _replace_reference(doc, field, name):
+    """A reference as made up to version 0.6 knows only the last part of a number."""
+    anchor, ref = field.getAnchor(), _new_reference(doc, name)
+    anchor.getText().insertTextContent(anchor, ref, True)
+    return ref
+
+
+# ------------------------------------------------------------- chapters set by hand
+
+def set_point(doc, cursor, chapter, section, chosen):
+    """From here on the chapter and section have these numbers; None leaves one as it is.
+    -> the format of the numbers, now by chapter or section"""
+    text = cursor.getText()
+    if text.getImplementationName() != doc.getText().getImplementationName():
+        raise Refused(tr("Put the cursor in the main text first."))
+    with Undo(doc, tr("Set chapter number")):
+        at = text.createTextCursorByRange(cursor.getStart())
+        here = paragraph_at(at)
+        for portion in [p for p in _items(next(_items(here))) if p.TextPortionType == "Bookmark"]:
+            if portion.IsStart and read_point(portion.Bookmark.getName()):
+                text.removeTextContent(portion.Bookmark)        # one in a paragraph
+        mark = doc.createInstance("com.sun.star.text.Bookmark")
+        mark.setName(point_name(chapter, section))
+        text.insertTextContent(at, mark, False)
+        chosen = dict({k: chosen[k] for k in ("by", "separator", "brackets")},
+                      **document_format(read(doc)))
+        chosen["by"] = max(chosen["by"], 1 if section is None else 2)
+        renumber(doc, chosen)
+    return chosen
+
+
+def points(doc):
+    return [e for e in read(doc) if e.get("set")]
+
+
+def remove_point(doc, name):
+    with Undo(doc, tr("Set chapter number")):
+        mark = doc.getBookmarks().getByName(name)
+        mark.getAnchor().getText().removeTextContent(mark)
+        renumber(doc)
 
 
 def add_number(doc, rng, chosen, left=False):
     """Number the display equation in the paragraph of rng.
 
     chosen: the settings; left puts the number at the left margin."""
-    if not numbers(doc):
-        use_chapters(doc, chosen["chapters"])
     before, after = _brackets(chosen)
     text = rng.getText()
     width = _column_width(doc, paragraph_at(rng))
@@ -196,21 +467,33 @@ def lay_out(doc, rng):
         paragraph_at(rng).ParaAdjust = CENTER_LINE
 
 
+def _format(doc, chosen):
+    """The format of the document, or the chosen one when it has no numbers yet."""
+    events = read(doc)
+    known = document_format(events)
+    chosen = dict({k: chosen[k] for k in ("by", "separator", "brackets")}, **known)
+    if not known:
+        demand(events, chosen)
+    return chosen
+
+
 def number_equation(doc, rng, chosen, left=False):
     """-> "done", "numbered" (already) or "inline" (text around it)."""
     if number_in_paragraph(rng) is not None:
         return "numbered"
     if not is_display(rng):
         return "inline"
+    chosen = _format(doc, chosen)
     with Undo(doc, tr("Number equation")):
         add_number(doc, rng, chosen, left)
-        refresh(doc)
+        renumber(doc, chosen)
     return "done"
 
 
 def number_all(doc, chosen):
     """Number every equation that stands on its own line.  -> count"""
     done = 0
+    chosen = _format(doc, chosen)
     with Undo(doc, tr("Number equations")):
         for obj in objects(doc):
             if not is_equation(doc, obj):
@@ -219,12 +502,14 @@ def number_all(doc, chosen):
             if number_in_paragraph(anchor) is None and is_display(anchor):
                 add_number(doc, anchor, chosen)
                 done += 1
-        refresh(doc)
+        renumber(doc, chosen)
     return done
 
 
 def insert_display(ctx, doc, cursor, tree, chosen, number=None, style=None):
     """Insert an equation in its own paragraph.  number: None, "right" or "left"."""
+    if number:
+        chosen = _format(doc, chosen)
     text = cursor.getText()
     at = text.createTextCursorByRange(cursor.getStart())
     if not at.isStartOfParagraph():
@@ -235,38 +520,17 @@ def insert_display(ctx, doc, cursor, tree, chosen, number=None, style=None):
     obj, warnings = insert_equation(ctx, doc, at, tree, True, style)
     if number:
         add_number(doc, obj.getAnchor(), chosen, number == "left")
-        refresh(doc)
+        renumber(doc, chosen)
     else:
         lay_out(doc, obj.getAnchor())
     return obj, warnings
 
 
 def format_numbers(doc, chosen):
-    """Give existing numbers and references other brackets.  -> as use_chapters"""
+    """Give all numbers and references another format.  -> how many numbers"""
+    demand(read(doc), chosen)
     with Undo(doc, tr("Format equation numbers")):
-        fields = doc.getTextFields().createEnumeration()
-        found = []
-        while fields.hasMoreElements():
-            field = fields.nextElement()
-            if _is_number(field) or _is_reference(field):
-                found.append(field)
-        for field in found:
-            _rebracket(field.getAnchor(), *_brackets(chosen))
-        numbered = use_chapters(doc, chosen["chapters"])
-        refresh(doc)
-    return numbered
-
-
-def _rebracket(anchor, before, after):
-    text = anchor.getText()
-    for place, new, known, move in ((anchor.getStart(), before, "([{<", "goLeft"),
-                                    (anchor.getEnd(), after, ")]}>", "goRight")):
-        cursor = text.createTextCursorByRange(place)
-        getattr(cursor, move)(1, True)
-        if not cursor.getString() or cursor.getString() not in known:
-            cursor = text.createTextCursorByRange(place)
-        if cursor.getString() != new:
-            cursor.setString(new)
+        return renumber(doc, chosen)
 
 
 # ------------------------------------------------------------- references
@@ -287,30 +551,26 @@ def equation_beside(doc, rng):
     return None
 
 
-def _is_reference(field):
-    return field.supportsService("com.sun.star.text.TextField.GetReference") \
-        and field.ReferenceFieldSource == SEQUENCE_FIELD and field.SourceName == SEQUENCE_NAME
-
-
 def insert_reference(doc, cursor, field, chosen):
     """Insert "(n)" that follows the number."""
-    before, after = _brackets(chosen)
-    ref = doc.createInstance("com.sun.star.text.TextField.GetReference")
-    ref.ReferenceFieldSource = SEQUENCE_FIELD
-    ref.SourceName = SEQUENCE_NAME
-    ref.SequenceNumber = field.SequenceValue
-    ref.ReferenceFieldPart = ONLY_SEQUENCE_NUMBER
-    text = cursor.getText()
-    at = text.createTextCursorByRange(cursor.getStart())
     with Undo(doc, tr("Equation reference")):
+        renumber(doc)                   # older numbers get a bookmark
+        events = [e for e in read(doc) if e.get("number")]
+        event = next(e for e in events if e["field"].SequenceValue == field.SequenceValue)
+        before, after = _brackets(document_format(events))
+        ref = _new_reference(doc, event["mark"])
+        text = cursor.getText()
+        at = text.createTextCursorByRange(cursor.getStart())
         text.insertString(at, before, False)
         at.collapseToEnd()
         text.insertTextContent(at, ref, False)
         at.collapseToEnd()
         text.insertString(at, after, False)
-        refresh(doc)
+        doc.getTextFields().refresh()
     return ref
 
 
-def refresh(doc):
-    doc.getTextFields().refresh()
+def update(doc):
+    """Count again after equations or chapters were moved.  -> how many numbers"""
+    with Undo(doc, tr("Update numbers")):
+        return renumber(doc)

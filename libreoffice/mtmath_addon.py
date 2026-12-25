@@ -12,7 +12,7 @@ from com.sun.star.text.TextContentAnchorType import AS_CHARACTER
 from com.sun.star.task import XJob, XJobExecutor
 
 from mtmath import i18n
-from mtmath.i18n import tr
+from mtmath.i18n import Refused, tr
 from mtmath.menu import titles
 from mtmath.product import NAME
 
@@ -39,6 +39,8 @@ class Commands(unohelper.Base, XJobExecutor):
                 self.message(tr("Open a Writer document first."), True)
                 return
             getattr(self, "do_" + command)(doc)
+        except Refused as error:
+            self.message(str(error), True)
         except Exception:
             self.message(tr("An error occurred:") + "\n" + traceback.format_exc(), True)
 
@@ -251,15 +253,15 @@ class Commands(unohelper.Base, XJobExecutor):
     def do_reference(self, doc):
         from mtmath import numbering
         from mtmath.reference import ReferencePicker
-        fields = numbering.numbers(doc)
-        if not fields:
+        events = [e for e in numbering.read(doc) if e.get("number")]
+        if not events:
             self.message(tr("There are no numbered equations yet."))
             return
         selected = doc.getCurrentController().getSelection()
         if selected is not None and hasattr(selected, "getAnchor"):
             self.message(tr("Put the cursor in the text first."), True)
             return
-        field = ReferencePicker(self.ctx, self.window(), doc, fields).run()
+        field = ReferencePicker(self.ctx, self.window(), doc, events).run()
         if field is not None:
             numbering.insert_reference(
                 doc, doc.getCurrentController().getViewCursor(), field, self.settings())
@@ -267,17 +269,35 @@ class Commands(unohelper.Base, XJobExecutor):
     def do_numberformat(self, doc):
         from mtmath import numbering, settings
         from mtmath.dialogs import NumberDialog
-        chosen = NumberDialog(self.ctx, self.window(), self.settings()).run()
+        now = dict(self.settings(), **numbering.document_format(numbering.read(doc)))
+        chosen = NumberDialog(self.ctx, self.window(), now).run()
         if chosen is None:
             return
         settings.save(self.ctx, **chosen)
-        if not numbering.format_numbers(doc, chosen):
-            self.message(tr("The chapters have no numbers yet. Turn them on for level 1 in "
-                            "Tools > Heading Numbering; the equation numbers follow."))
+        numbering.format_numbers(doc, chosen)
+
+    def do_numberpoint(self, doc):
+        from mtmath import numbering, settings
+        from mtmath.dialogs import PointDialog
+
+        def describe(point):
+            values = ["%s %s" % (tr(name), point[key]) for name, key in (
+                ("Chapter", "chapter"), ("Section", "section")) if point[key] is not None]
+            return ", ".join(values) + " \u2013 " + point["text"][:40]
+
+        view = doc.getCurrentController().getViewCursor()
+        points = [(p["name"], describe(p)) for p in numbering.points(doc)]
+        chosen = PointDialog(
+            self.ctx, self.window(), points,
+            lambda name: view.gotoRange(doc.getBookmarks().getByName(name).getAnchor(), False),
+            lambda name: numbering.remove_point(doc, name)).run()
+        if chosen is not None:
+            settings.save(self.ctx, **numbering.set_point(
+                doc, view, chosen["chapter"], chosen["section"], self.settings()))
 
     def do_numberupdate(self, doc):
         from mtmath import numbering
-        numbering.refresh(doc)
+        numbering.update(doc)
 
     # -- whole documents
     def do_import(self, doc):

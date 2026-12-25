@@ -253,7 +253,7 @@ def latex_text(w, pick):
 
 
 def numbers(w, pick):
-    settings.save(w.ctx, brackets="()", chapters=False)
+    settings.save(w.ctx, brackets="()", by=0, separator=".")
     d = Work(w.ctx, w.office)
     formulas = pick(4)
     d.insert(formulas[0], "display")
@@ -284,7 +284,7 @@ def numbers(w, pick):
     say(shown() == ["1", "2", "3", "4"], "number", "one more in front", shown())
     say(d.text.getString().endswith("Lihat (3)Lihat (4)"), "reference", "follows", d.text.getString()[-30:])
     for brackets in ("[]", "", "()"):
-        back = answered(dialogs, "NumberDialog", {"brackets": brackets, "chapters": False})
+        back = answered(dialogs, "NumberDialog", {"brackets": brackets, "by": 0, "separator": "."})
         d.do("numberformat")
         back()
         l, r = brackets or ("", "")
@@ -366,7 +366,128 @@ def exporting(w, pick):
     empty.close()
 
 
-PARTS = {"inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
+def chapters(w, pick):
+    """By chapter and section, chapters set by hand, and the way through Word files."""
+    settings.save(w.ctx, brackets="()", by=1, separator=".")
+    d = Work(w.ctx, w.office)
+    labels = lambda doc=None: [numbering.label(e) for e in numbering.read(doc or d.doc) if e.get("number")]
+
+    def refused(call):
+        try:
+            call()
+        except i18n.Refused as error:
+            return str(error)
+        return ""
+
+    def heading(level, text):
+        d.write("\n" + text)
+        d.doc.getCurrentController().getViewCursor().ParaStyleName = "Heading %d" % level
+        d.write("\n")
+        d.doc.getCurrentController().getViewCursor().ParaStyleName = "Standard"
+
+    formulas = pick(6)
+    said = refused(lambda: d.insert(formulas[0], "right"))
+    say("Heading 1" in said and not labels() and not len(office.objects(d.doc)), "chapters", "none yet", said)
+    heading(1, "BAB I PENDAHULUAN")
+    d.insert(formulas[0], "right")
+    say(labels() == ["1.1"], "chapters", "first number", labels())
+    d.write("\n")
+    d.insert(formulas[1], "right")
+    heading(1, "BAB II TINJAUAN")
+    heading(2, "A. Teori")
+    d.insert(formulas[2], "left")
+    d.write("\n")
+    d.insert(formulas[3], "right")
+    say(labels() == ["1.1", "1.2", "2.1", "2.2"], "chapters", "by chapter", labels())
+    d.write("\nLihat ")
+    back = answered(reference, "ReferencePicker", lambda self: next(f for f, (n, _) in zip(self.fields, self.keys) if n == "2.1"))
+    d.do("reference")
+    back()
+    say(d.text.getString().endswith("Lihat (2.1)"), "chapters", "reference", d.text.getString()[-30:])
+
+    def change(**values):
+        back = answered(dialogs, "NumberDialog", values)
+        d.do("numberformat")
+        back()
+        d.do("numberupdate")            # nothing more to do
+        return labels(), d.text.getString()
+
+    for values, wanted, end in (({"by": 2, "separator": "-", "brackets": "[]"}, ["1-0-1", "1-0-2", "2-1-1", "2-1-2"], "Lihat [2-1-1]"),
+                                ({"by": 0, "separator": ".", "brackets": "()"}, ["1", "2", "3", "4"], "Lihat (3)"),
+                                ({"by": 1, "separator": ".", "brackets": ""}, ["1.1", "1.2", "2.1", "2.2"], "Lihat 2.1"),
+                                ({"by": 1, "separator": ".", "brackets": "()"}, ["1.1", "1.2", "2.1", "2.2"], "Lihat (2.1)")):
+        got, text = change(**values)
+        say(got == wanted and text.endswith(end), "chapters", "format %s" % values, (got, text[-30:]))
+        shown = re.findall(r"\t([(\[]?[\d.-]+[)\]]?)(?=\n|$)|(?:^|\n)([(\[]?[\d.-]+[)\]]?)\t", text)
+        pair = values["brackets"]
+        say([a or b for a, b in shown] == [pair[:1] + n + pair[1:] for n in wanted], "chapters", "shown %s" % values, shown)
+        marks = [b.getAnchor().getString() for b in map(d.doc.getBookmarks().getByName, d.doc.getBookmarks().getElementNames()) if b.getName().startswith("Eq_")]
+        say(sorted(marks) == wanted, "chapters", "bookmarks %s" % values, marks)
+
+    # a heading in front: everything moves up, unless the headings say their numbers
+    d.doc.getCurrentController().select(d.text.getStart())
+    d.view().gotoStart(False)
+    back = answered(dialogs, "PointDialog", {"chapter": 7, "section": None})
+    d.do("numberpoint")
+    back()
+    say(labels() == ["7.1", "7.2", "8.1", "8.2"], "chapters", "set by hand", labels())
+    say(d.text.getString().endswith("Lihat (8.1)"), "chapters", "the reference follows", d.text.getString()[-30:])
+    folder = tempfile.mkdtemp()
+    for name, call in (("equation", office.export_docx), ("word", office.export_word_equations)):
+        path = os.path.join(folder, name + ".docx")
+        call(w.ctx, d.doc, path)
+        xml = zipfile.ZipFile(path).read("word/document.xml").decode("utf-8")
+        say(re.findall(r"SEQ Equation \\\* ARABIC( \\r \d+)? <", xml) == ["", "", " \\r 1", ""], "chapters", name + " DOCX counts again", re.findall(r"SEQ [^<]*", xml))
+        say("REF Eq_" in xml and "EqSet_7_x_" in xml, "chapters", name + " DOCX reference", re.findall(r" REF [^<]*", xml))
+        again = w.office.open(uno.systemPathToFileUrl(path))
+        numbering.update(again)
+        say(labels(again) == ["7.1", "7.2", "8.1", "8.2"] and again.getText().getString().rstrip().endswith("Lihat (8.1)"), "chapters", name + " DOCX opened", (labels(again), again.getText().getString()[-30:]))
+        again.close(True)
+    path = uno.systemPathToFileUrl(os.path.join(folder, "a.odt"))
+    d.doc.storeToURL(path, (prop("FilterName", "writer8"),))
+    again = w.office.open(path)
+    say(labels(again) == ["7.1", "7.2", "8.1", "8.2"], "chapters", "ODT opened", labels(again))
+    again.close(True)
+    name = numbering.points(d.doc)[0]["name"]
+    numbering.remove_point(d.doc, name)
+    say(labels() == ["1.1", "1.2", "2.1", "2.2"], "chapters", "point taken away", labels())
+    before = d.text.getString()
+    change(by=0, separator=".", brackets="[]")
+    for _ in range(2):                  # the format, and the update that changed nothing
+        if d.text.getString() != before:
+            d.doc.getUndoManager().undo()
+            d.doc.getTextFields().refresh()     # LibreOffice does that by itself when it is idle
+    say(d.text.getString() == before, "chapters", "undo", d.text.getString()[-60:])
+    d.close()
+    # as made up to version 0.6: the program puts the chapter in front, references know the last part
+    d = Work(w.ctx, w.office)
+    rules = d.doc.getChapterNumberingRules()
+    level = [prop(p.Name, 4 if p.Name == "NumberingType" else p.Value) for p in rules.getByIndex(0)]
+    uno.invoke(rules, "replaceByIndex", (0, uno.Any("[]com.sun.star.beans.PropertyValue", tuple(level))))
+    master = numbering._master(d.doc)
+    master.ChapterNumberingLevel, master.NumberingSeparator = 0, "."
+    heading(1, "Satu")
+    fields = []
+    for i in range(2):
+        d.write("(")
+        fields.append(numbering._new_number(d.doc))
+        d.text.insertTextContent(d.text.getEnd(), fields[-1], False)
+        d.write(")\n")
+    old = d.doc.createInstance("com.sun.star.text.TextField.GetReference")
+    old.ReferenceFieldSource, old.SourceName = numbering.SEQUENCE_FIELD, "Equation"
+    old.SequenceNumber, old.ReferenceFieldPart = fields[1].SequenceValue, uno.getConstantByName("com.sun.star.text.ReferenceFieldPart.ONLY_SEQUENCE_NUMBER")
+    d.write("Lihat (")
+    d.text.insertTextContent(d.text.getEnd(), old, False)
+    d.write(")")
+    d.doc.getTextFields().refresh()
+    say(labels() == ["1.1", "1.2"], "chapters", "older numbers", labels())
+    d.do("numberupdate")
+    say(labels() == ["1.1", "1.2"] and d.text.getString().endswith("(1.1)\n(1.2)\nLihat (1.2)"), "chapters", "older numbers updated", d.text.getString())
+    d.close()
+    settings.save(w.ctx, brackets="()", by=0, separator=".")
+
+
+PARTS = {"chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
 FOLDER = tempfile.mkdtemp(prefix="fi-office")
 with Office(FOLDER) as running:
     rng = random.Random(int(sys.argv[2]))

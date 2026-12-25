@@ -228,6 +228,7 @@ namespace Berumus
                     if ((int)r.Start < last || text == "") continue;
                     int kind = r.ListFormat.ListType, value = kind == 0 || kind == 2 || kind == 6 ? 0 : (int)r.ListFormat.ListValue; // 2, 6: bullets
                     string shown = value == 0 ? "" : (string)r.ListFormat.ListString ?? "";
+                    if (!Regex.IsMatch(shown, "[A-Za-z0-9]")) value = 0; // a list without visible numbers
                     var letter = Regex.Match(shown, @"(?:^|[^A-Za-z])([A-Za-z])[^A-Za-z]*$");
                     all.Add(Tuple.Create((int)r.Start, new Dictionary<string, object> { { "heading", level }, { "text", text }, { "list", value },
                         { "letters", letter.Success && char.ToUpperInvariant(letter.Groups[1].Value[0]) - 'A' + 1 == value } }));

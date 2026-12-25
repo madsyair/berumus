@@ -281,12 +281,13 @@ function numberEvents(pkg, root) {
     if (e.name === 'w:p') {
       const ppr = child(e, 'w:pPr'), st = ppr && child(ppr, 'w:pStyle'), style = st && styles[attr(st, 'w:val')];
       if (!style || !textOf(e).trim()) return;
-      const level = style.heading, id = list(e) === null ? style.list : list(e), listed = !!id && id !== '0';
+      const level = style.heading, id = list(e) === null ? style.list : list(e), kind = id && id !== '0' ? listKind(pkg, id, level) : 'none';
+      const listed = kind !== 'none' && kind !== 'bullet';
       if (listed) {
         counts[level]++;
         if (level === 1) counts[2] = 0;
       }
-      out.push({ heading: level, text: find(e, 'w:t').map(textOf).join(''), list: listed ? counts[level] : 0, letters: listed && lettered(pkg, id, level) });
+      out.push({ heading: level, text: find(e, 'w:t').map(textOf).join(''), list: listed ? counts[level] : 0, letters: /Letter$/.test(kind) });
     } else if (e.name === 'w:bookmarkStart') {
       const point = readPoint(attr(e, 'w:name'));
       if (point) out.push(point);
@@ -297,13 +298,14 @@ function numberEvents(pkg, root) {
   return out;
 }
 
-/** Does this list count A, B, C? */
-function lettered(pkg, id, level) {
+/** How this list counts: 'decimal', 'upperLetter', 'bullet' ...; 'none' also where the number is not shown. */
+function listKind(pkg, id, level) {
   const root = pkg.root('word/numbering.xml');
   const num = root && find(root, 'w:num').filter((n) => attr(n, 'w:numId') === id)[0], ref = num && child(num, 'w:abstractNumId');
   const list = ref && find(root, 'w:abstractNum').filter((n) => attr(n, 'w:abstractNumId') === attr(ref, 'w:val'))[0];
   const lvl = list && find(list, 'w:lvl').filter((l) => attr(l, 'w:ilvl') === '' + (level - 1))[0], kind = lvl && child(lvl, 'w:numFmt');
-  return !!kind && /Letter$/.test(attr(kind, 'w:val'));
+  const shown = lvl && child(lvl, 'w:lvlText');
+  return !kind || (shown && !/%/.test(attr(shown, 'w:val') || '')) ? 'none' : attr(kind, 'w:val');
 }
 
 const isNumber = (f) => new RegExp('^\\s*SEQ\\s+"?' + SEQUENCE + '"?(\\s|$)', 'i').test(f.code) && !/\\c\b/i.test(f.code);

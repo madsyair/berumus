@@ -8,7 +8,8 @@ DEFAULTS = {
     "size": 0,                  # points; 0: like the text around the equation
     "colour": "000000",
     "brackets": "()",           # around equation numbers
-    "chapters": False,          # (2.1) instead of (1)
+    "by": 0,                    # numbers through the text, 1: by chapter, 2: by section
+    "separator": ".",           # (2.1) or (2-1)
     "favourites": [],           # LaTeX of the user's palette page
     "copy": "latex",
 }
@@ -28,6 +29,8 @@ def load(ctx):
     try:
         with open(_path(ctx, "mtmath.json"), encoding="utf-8") as f:
             stored = json.load(f)
+        if stored.get("chapters") is True:      # up to version 0.6
+            stored.setdefault("by", 1)
         values.update({k: v for k, v in stored.items()
                        if k in DEFAULTS and isinstance(v, type(DEFAULTS[k]))})
     except (OSError, ValueError, AttributeError):
