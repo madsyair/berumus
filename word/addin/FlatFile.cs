@@ -47,7 +47,10 @@ namespace FormulaInk
         static void Write(Stream s, XElement e)
         {
             using (var w = XmlWriter.Create(s, new XmlWriterSettings { Encoding = new UTF8Encoding(false), NewLineHandling = NewLineHandling.Entitize }))
-                new XDocument(new XDeclaration("1.0", "UTF-8", "yes"), e).Save(w);
+            {
+                w.WriteStartDocument(true);
+                e.WriteTo(w); // in its place, so that prefixes declared further up stay
+            }
         }
     }
 }

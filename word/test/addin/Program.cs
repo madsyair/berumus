@@ -115,7 +115,7 @@ public static class Program
         using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(file)))
         {
             Check("the document as a file", zip.GetEntry("word/document.xml") != null && zip.GetEntry("_rels/.rels") != null && zip.GetEntry("[Content_Types].xml") != null);
-            using (var r = zip.GetEntry("word/document.xml").Open()) Check("with its equations", XDocument.Load(r).Descendants(FakeWord.M + "oMath").Count() == 2);
+            using (var r = zip.GetEntry("word/document.xml").Open()) Check("with its equations", XDocument.Load(r).Descendants(FakeWord.M + "oMath").Count(m => m.GetPrefixOfNamespace(m.Name.Namespace) == "m") == 2);
         }
         doc.Do("open", Q("data", Convert.ToBase64String(file)));
         Check("opened as a new document", d.Documents.Added != null && d.Documents.Added.SequenceEqual(file));

@@ -171,7 +171,8 @@ public class FakeRange
             var rels = new XElement(FakeWord.R + "Relationships", new XAttribute("xmlns", FakeWord.R.NamespaceName), new XElement(FakeWord.R + "Relationship", new XAttribute("Id", "rId1"),
                 new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), new XAttribute("Target", "word/document.xml")));
             // the names that Word uses
-            var names = new[] { Tuple.Create("pkg", FakeWord.P), Tuple.Create("w", FakeWord.W), Tuple.Create("m", FakeWord.M), Tuple.Create("o", FakeWord.O) }.Select(n => new XAttribute(XNamespace.Xmlns + n.Item1, n.Item2.NamespaceName));
+            var names = new[] { Tuple.Create("pkg", FakeWord.P), Tuple.Create("w", FakeWord.W), Tuple.Create("m", FakeWord.M), Tuple.Create("o", FakeWord.O),
+                Tuple.Create("v", (XNamespace)"urn:schemas-microsoft-com:vml"), Tuple.Create("r", (XNamespace)"http://schemas.openxmlformats.org/officeDocument/2006/relationships") }.Select(n => new XAttribute(XNamespace.Xmlns + n.Item1, n.Item2.NamespaceName));
             return new XElement(FakeWord.P + "package", names, part("/_rels/.rels", "application/vnd.openxmlformats-package.relationships+xml", rels),
                 part("/word/document.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", new XElement(FakeWord.W + "document", body)), word.Files.GroupBy(f => (string)f.Attribute(FakeWord.P + "name")).Select(g => g.Last())).ToString(SaveOptions.DisableFormatting);
         }
