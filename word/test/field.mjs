@@ -1,0 +1,21 @@
+// Editing in place.
+import { pane, stop } from './ui.mjs';
+const p = await pane(); await p.waitForSelector('math-field');
+const latex = () => p.inputValue('#latex'), clear = async () => { await p.click('#new'); await p.waitForTimeout(150); };
+const key = (k) => p.keyboard.press(k), type = (s) => p.keyboard.type(s, { delay: 15 });
+const check = async (name, want) => { await p.waitForTimeout(60); const g = await latex(); console.log(g === want ? 'ok  ' : 'DIFF', name, g === want ? '' : g + '   wanted ' + want); };
+await clear(); await type('x^2'); await key('ArrowRight'); await type('+1'); await check('typing', 'x^{2} + 1');
+await clear(); await type('a/b'); await key('ArrowRight'); await type('<=sinx'); await check('fraction, shortcut', '\\frac{a}{b}\\leq\\sin x');
+await clear(); await p.click('#palette button[title="\\\\frac{□}{□}"]'); await type('1'); await key('Tab'); await type('2'); await check('template and Tab', '\\frac{1}{2}');
+await clear(); await type('abc'); await key('Control+a'); await p.click('#st-b'); await check('bold', '\\mathbf{abc}'); await p.click('#st-b'); await check('bold off', 'abc');
+await p.selectOption('#st-letters', 'bb'); await check('blackboard', '\\mathbb{a}\\mathbb{b}\\mathbb{c}'); await p.selectOption('#st-letters', 'normal'); await check('normal', 'abc');
+await p.selectOption('#st-size', 'large'); await check('large', '{\\large abc}'); await p.selectOption('#st-size', '1'); await check('size back', 'abc');
+await p.click('#st-sup'); await type('2'); await check('selection as base', '{{abc}}^{2}');
+await clear(); await type('x'); await p.click('#st-sup'); await type('n'); await key('ArrowRight'); await p.click('#st-sub'); await type('i'); await check('sup, sub', 'x_{i}^{n}');
+await clear(); await type('x'); await key('Control+a'); await p.click('#palette button[title="\\\\sqrt{□}"]'); await check('root around selection', '\\sqrt{x}');
+await clear(); await p.fill('#latex', '\\int_0^1 \\frac{x^2}{2}\\,dx'); console.log('from LaTeX:', await p.evaluate(() => document.querySelector('math-field').value));
+await clear(); await p.click('#groups button[value=matrices]'); await p.fill('#m-rows', '2'); await p.fill('#m-cols', '2'); await p.click('#m-add'); await p.waitForTimeout(150); await type('1'); await key('Tab'); await type('2'); await check('matrix', '\\begin{pmatrix}1 & 2 \\\\ \\square & \\square\\end{pmatrix}');
+await p.click('#groups button[value=structures]'); await p.fill('#latex', '\\hat{\\boldsymbol{\\beta}} = \\frac{\\sum_{i=1}^{n}(x_i-\\bar{x})(y_i-\\bar{y})}{\\sum_{i=1}^{n}(x_i-\\bar{x})^2}'); await p.click('math-field'); await p.waitForTimeout(200);
+await p.screenshot({ path: './out/pane.png' });
+await p.selectOption('#language', 'id'); await p.click('#tab-settings'); await p.screenshot({ path: './out/settings.png', fullPage: true });
+await stop();

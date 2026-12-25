@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oor:component-data xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" oor:name="Addons" oor:package="org.openoffice.Office">
+<node oor:name="AddonUI">
+<node oor:name="OfficeMenuBar">
+<node oor:name="org.mtmath.menu" oor:op="replace">
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">FormulaInk</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+<prop oor:name="Context" oor:type="xs:string"><value>com.sun.star.text.TextDocument</value></prop>
+<node oor:name="Submenu">
+<node oor:name="A0" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?edit</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Equation editor…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A1" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value></value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Insert equation</value></prop>
+<node oor:name="Submenu">
+<node oor:name="A10" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?insert_inline</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">In the line of text…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A11" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?insert_display</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">On its own line…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A12" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?insert_right</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Number at the right…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A13" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?insert_left</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Number at the left…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+</node>
+</node>
+<node oor:name="A2" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value></value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Equation from a picture</value></prop>
+<node oor:name="Submenu">
+<node oor:name="A20" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?ocr_clipboard</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Picture on the clipboard…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A21" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?ocr_file</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Picture file…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A22" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?ocr_selected</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">The selected picture…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A23" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+</node>
+<node oor:name="A24" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?ocr_remove</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Remove the recogniser from this computer…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+</node>
+</node>
+<node oor:name="A3" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+</node>
+<node oor:name="A4" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?format</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Format equations…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A5" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?toggle</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Switch between equation and LaTeX</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A6" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?next</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Next equation</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A7" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?previous</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Previous equation</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A8" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+</node>
+<node oor:name="A9" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value></value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Equation numbers</value></prop>
+<node oor:name="Submenu">
+<node oor:name="A90" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?number</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Number this equation</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A91" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?numberall</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Number all display equations</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A92" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?reference</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Insert equation reference…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A93" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?numberformat</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Format numbers…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="A94" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?numberupdate</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Update numbers</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+</node>
+</node>
+<node oor:name="B0" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value></value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Convert</value></prop>
+<node oor:name="Submenu">
+<node oor:name="B00" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?import</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">MathType objects to editable equations</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B01" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?fromlatex</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">LaTeX ($…$) to equations</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B02" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?tolatex</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">All equations to LaTeX</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+</node>
+</node>
+<node oor:name="B1" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value></value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Save</value></prop>
+<node oor:name="Submenu">
+<node oor:name="B10" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?export</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">DOCX copy with MathType equations…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B11" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?exportword</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">DOCX copy with Word equations…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B12" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?exportfiles</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Equations as picture or LaTeX files…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+</node>
+</node>
+<node oor:name="B2" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+</node>
+<node oor:name="B3" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?language</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Bahasa Indonesia</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+</node>
+</node>
+</node>
+</node>
+</oor:component-data>

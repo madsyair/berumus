@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oor:component-data xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" oor:name="Accelerators" oor:package="org.openoffice.Office">
+<node oor:name="PrimaryKeys">
+<node oor:name="Modules">
+<node oor:name="com.sun.star.text.TextDocument" oor:op="fuse">
+<node oor:name="Q_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_inline</value></prop>
+</node>
+<node oor:name="Q_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_display</value></prop>
+</node>
+<node oor:name="Q_SHIFT_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_right</value></prop>
+</node>
+<node oor:name="Q_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_left</value></prop>
+</node>
+<node oor:name="T_SHIFT_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?toggle</value></prop>
+</node>
+</node>
+</node>
+</node>
+</oor:component-data>

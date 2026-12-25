@@ -1,0 +1,51 @@
+\bar{X}_n = \frac{1}{n}\sum_{i=1}^{n} X_i
+s^2 = \frac{1}{n-1}\sum_{i=1}^n (x_i-\bar{x})^2
+f(x) = \frac{1}{\sigma\sqrt{2\pi}} e^{-\frac{1}{2}\left(\frac{x-\mu}{\sigma}\right)^2}
+f(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left\{-\frac{(x-\mu)^2}{2\sigma^2}\right\}
+X \sim \mathcal{N}(\mu, \sigma^2)
+X \sim N(\mu,\sigma^2)
+\hat{\boldsymbol{\beta}} = (\mathbf{X}^{\top}\mathbf{X})^{-1}\mathbf{X}^{\top}\mathbf{y}
+\hat{\theta}_{ML} = \operatorname*{arg\,max}_{\theta} L(\theta)
+\hat{\theta} = \arg\max_{\theta\in\Theta} \log L(\theta \mid \mathbf{x})
+\operatorname{Var}(X) = \operatorname{E}[X^2] - (\operatorname{E}[X])^2
+\mathbb{E}[X] = \int_{-\infty}^{\infty} x f(x)\,dx
+\mathbb{P}(X \leq x) = F_X(x)
+Z = \frac{\bar{X}-\mu}{\sigma/\sqrt{n}} \xrightarrow{d} N(0,1)
+\sqrt{n}(\hat\theta_n - \theta) \xrightarrow{d} \mathcal{N}(0, I(\theta)^{-1})
+\chi^2 = \sum_{i=1}^{k} \frac{(O_i - E_i)^2}{E_i}
+t = \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{\frac{s_1^2}{n_1}+\frac{s_2^2}{n_2}}}
+F = \frac{MS_{\text{perlakuan}}}{MS_{\text{galat}}}
+Y_{ij} = \mu + \tau_i + \beta_j + \varepsilon_{ij}
+y_i = \beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip} + \varepsilon_i
+\log\left(\frac{p}{1-p}\right) = \beta_0 + \beta_1 x
+H_0: \mu_1 = \mu_2 \quad \text{vs} \quad H_1: \mu_1 \neq \mu_2
+r = \frac{\sum (x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum (x_i-\bar{x})^2 \sum (y_i-\bar{y})^2}}
+\pi(\theta \mid x) = \frac{f(x\mid\theta)\pi(\theta)}{\int_{\Theta} f(x\mid\theta)\pi(\theta)\,d\theta}
+\pi(\theta \mid x) \propto f(x \mid \theta)\,\pi(\theta)
+\ell(\theta) = \sum_{i=1}^n \log f(x_i;\theta)
+\mathcal{I}(\theta) = -\mathbb{E}\left[\frac{\partial^2}{\partial\theta^2}\ell(\theta)\right]
+\widehat{\mathrm{Var}}(\hat\beta) = \hat\sigma^2(\mathbf{X}'\mathbf{X})^{-1}
+\boldsymbol{\Sigma} = \begin{pmatrix} \sigma_1^2 & \rho\sigma_1\sigma_2 \\ \rho\sigma_1\sigma_2 & \sigma_2^2 \end{pmatrix}
+\mathbf{A} = \begin{bmatrix} a_{11} & a_{12} & \cdots & a_{1n} \\ a_{21} & a_{22} & \cdots & a_{2n} \\ \vdots & \vdots & \ddots & \vdots \\ a_{m1} & a_{m2} & \cdots & a_{mn} \end{bmatrix}
+\phi_p(B)(1-B)^d Y_t = \theta_q(B)\varepsilon_t
+\mathrm{AIC} = -2\ln(\hat{L}) + 2k
+R^2 = 1 - \frac{SS_{\mathrm{res}}}{SS_{\mathrm{tot}}}
+\binom{n}{x}p^x(1-p)^{n-x},\qquad x=0,1,\ldots,n
+\frac{e^{-\lambda}\lambda^x}{x!}
+f(x) = \begin{cases} \lambda e^{-\lambda x}, & x \geq 0 \\ 0, & \text{lainnya} \end{cases}
+X_1,\ldots,X_n \overset{iid}{\sim} F
+X \stackrel{d}{=} Y
+\max_{1\leq i\leq n} X_i
+\sup_{x} |F_n(x)-F(x)| \xrightarrow{a.s.} 0
+\min_{\beta} \left\{ \|\mathbf{y}-\mathbf{X}\beta\|_2^2 + \lambda\|\beta\|_1 \right\}
+\left\lVert \mathbf{y} \right\rVert^2
+\mathbf{1}_{\{X>0\}}
+\mathbf{1}\{x \in A\}
+\Pr(X = k)
+\Phi^{-1}(1-\alpha/2)
+z_{\alpha/2}\,\frac{\sigma}{\sqrt{n}}
+\sum_{\substack{i=1\\ i\neq j}}^n x_{ij}
+\sum_{i<j} \sum_{k}
+\tilde{x}, \check{x}, \breve{x}, \acute{x}, \grave{x}, \mathring{x}
+\widehat{xyz} + \widetilde{abc}
+\Gamma(\alpha) = \int_0^\infty t^{\alpha-1}e^{-t}\,dt

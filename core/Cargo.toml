@@ -1,0 +1,19 @@
+[package]
+name = "formulaink-core"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Equation core shared by the FormulaInk add-ins: MTEF, LaTeX, MathML, OMML, typesetting"
+
+[lib]
+name = "formulaink"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ttf-parser = "0.25"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

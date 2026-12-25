@@ -1,0 +1,83 @@
+# FormulaInk untuk LibreOffice
+
+[English](README.md)
+
+Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang cocok dengan MathType. Tampilan persamaannya mengikuti aturan susun LaTeX. Dibuat dari spesifikasi format MTEF yang terbuka, tanpa membongkar program MathType.
+
+## Memasang di Ubuntu
+
+1. Tutup semua jendela LibreOffice.
+2. Jika pernah memasang versi lama yang nama berkasnya memuat "mathtype" atau "rumuspad", lepas dulu. Kalau tidak, versi lama bisa tetap dipakai:
+
+       unopkg remove org.mtmath.libreoffice
+
+   Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb` diganti otomatis.
+
+3. Klik dua kali `formulaink-libreoffice_0.5.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+
+       sudo apt install ./formulaink-libreoffice_0.5.0_all.deb
+
+4. Buka Writer. Menu **FormulaInk** muncul di bilah menu.
+
+Untuk melepas: `sudo apt remove formulaink-libreoffice`.
+
+LibreOffice dari Snap, Flatpak, atau libreoffice.org tidak membaca paket ini. Pakai `formulaink-libreoffice.oxt` lewat Perkakas > Manajer Ekstensi > Tambah.
+
+Tampilan bawaannya bahasa Inggris. Untuk berganti, pilih **FormulaInk > Bahasa Indonesia**. Dialog langsung berubah, sedangkan menu berubah setelah LibreOffice dibuka ulang.
+
+## Isi menu FormulaInk
+
+| Menu | Kegunaan |
+|---|---|
+| Editor persamaan | Membuat persamaan, atau mengedit persamaan yang dipilih. Klik dua kali pada persamaan juga membukanya. |
+| Sisipkan persamaan | Di dalam baris (Ctrl+Alt+Q), di baris sendiri (Alt+Q), bernomor di kanan (Alt+Shift+Q), atau bernomor di kiri (Ctrl+Alt+Shift+Q). |
+| Persamaan dari gambar | Membaca persamaan dari papan klip, berkas, atau gambar yang dipilih, lalu membukanya di editor untuk diperiksa. |
+| Format persamaan | Mengganti gaya, ukuran, dan warna satu persamaan atau semuanya. |
+| Bolak-balik persamaan dan LaTeX | Alt+Shift+T pada persamaan atau pada teks LaTeX. |
+| Persamaan berikutnya / sebelumnya | Melompat antarpersamaan. |
+| Nomor persamaan | Memberi nomor, menyisipkan rujukan, mengatur kurung, dan menomori per bab seperti (2.1). |
+| Konversi | Objek MathType ke persamaan yang bisa diedit, LaTeX ke persamaan, dan persamaan ke LaTeX. |
+| Simpan | Salinan DOCX dengan persamaan MathType atau persamaan Word, dan berkas SVG, PNG, WMF, LaTeX, atau MathML. |
+
+## Gaya tampilan
+
+- **LaTeX**: huruf Latin Modern. Ini gaya bawaan.
+- **Times**: huruf STIX Two.
+- **Word**: huruf Cambria Math, jika huruf itu terpasang. Kalau tidak, dipakai STIX Two.
+- **Rumus LibreOffice Math**: objek rumus biasa milik LibreOffice.
+
+Tiga gaya pertama disimpan sebagai gambar vektor yang membawa kode LaTeX-nya, jadi tetap tajam di PDF dan tetap bisa diedit.
+
+## Editor
+
+Palet simbol, pencarian simbol, matriks ukuran bebas, warna, dan halaman "Persamaan saya" untuk rumus yang sering dipakai. Hasilnya bisa disalin sebagai LaTeX, MathML, atau AsciiMath. Tombol Tempel menerima LaTeX dan MathML. Tombol Buka dan Simpan MathType membaca dan menulis berkas `.wmf` atau `.bin`.
+
+## Persamaan dari gambar
+
+Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Paket `python3-venv` diperlukan.
+
+Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terbaca persis. Matriks dan rumus bercabang sering salah baca. Tulisan tangan belum diuji. Selalu cocokkan hasilnya dengan gambarnya sebelum menyisipkan.
+
+## Batasan
+
+- Diuji di LibreOffice 24.2 pada Ubuntu 24.04. Belum diuji di MathType atau Word yang asli.
+- Persamaan diketik di kotak kode dengan pratinjau langsung, tidak langsung di atas gambarnya.
+- Hanya bekerja di Writer.
+- Dengan tampilan "Rumus LibreOffice Math", LibreOffice 24.2 sendiri bisa berhenti pada rumus panjang tertentu yang jarang ditemui (kesalahan memori di modul Math-nya; sekitar satu dari ribuan rumus acak yang panjang). Tampilan lain tidak memakai modul itu.
+- Persamaan MathType yang belum dikonversi tampak agak buram di LibreOffice dan di PDF. Konversi dulu sebelum mengekspor ke PDF.
+- Nomor per bab memerlukan judul bab yang bernomor (Perkakas > Penomoran Judul).
+- Untuk mengirim ke pengguna Word, pakai menu **Simpan**. Perintah Simpan biasa ke DOCX menulis persamaan sebagai gambar.
+
+## Nama
+
+FormulaInk adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathType, Mathpix, Microsoft Word, atau LibreOffice. Nama-nama itu milik pemiliknya masing-masing dan disebut hanya untuk menjelaskan berkas dan program yang didukung.
+
+## Membangun ulang
+
+    ./build.sh formulaink-libreoffice.oxt
+    ./build_deb.sh
+    python3 -m unittest discover -s tests
+
+Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `FORMULAINK_CORE=python soffice`.
+
+Lisensi huruf, pustaka, dan model ada di folder `licences`.

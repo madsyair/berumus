@@ -1,0 +1,40 @@
+FormulaInk (MIT licence) contains or uses:
+
+MathJax 3.2.2            Apache License 2.0       https://github.com/mathjax/MathJax
+MathLive 0.111.4          MIT, Arno Gourdol        https://github.com/arnog/mathlive
+ttf-parser 0.25.1        MIT, Yevhenii Reizner    https://github.com/harfbuzz/ttf-parser
+Rust standard library    MIT or Apache-2.0        https://www.rust-lang.org
+core-js                  MIT, Denis Pushkarev     https://github.com/zloirock/core-js
+fflate                   MIT, Arjun Barrett       https://github.com/101arrowz/fflate
+ONNX Runtime Web 1.31.1  MIT, Microsoft           https://github.com/microsoft/onnxruntime
+LaTeX-OCR (pix2tex)      MIT, Lukas Blecher       https://github.com/lukas-blecher/LaTeX-OCR
+RapidLaTeXOCR (models)   MIT, RapidAI             https://github.com/RapidAI/RapidLaTeXOCR
+                         (weights stored here as 16-bit numbers)
+Latin Modern Math        GUST Font License        https://www.gust.org.pl/projects/e-foundry/lm-math
+TeX Gyre Math fonts      GUST Font License        https://www.gust.org.pl/projects/e-foundry/tg-math
+STIX Two Math 2.0.2      SIL Open Font License    https://github.com/stipub/stixfonts
+
+Office.js is loaded from Microsoft when the pane opens in Word.
+MathType is a trademark of Wiris. This add-in is not made or endorsed by Wiris; it was
+written from the published MTEF format description.
+
+--- ttf-parser ---
+Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

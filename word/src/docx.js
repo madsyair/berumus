@@ -1,0 +1,836 @@
+// Equations inside Word documents.  Works on a .docx file (zip) and on the "flat" XML that
+// Word hands to add-ins; nothing here needs Word itself.
+import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
+import { EqError } from './ast.js';
+import { parse, serialize, fragment, fragments, attr, elems, child, find, textOf, encode } from './xml.js';
+import { toOmml, fromOmml, restyleOmml, fromLatex, toLatex, parseOle, writeOle, dress, coloured, hasFont } from './core.js';
+import { wrap, remark, MARKED } from './marks.js';
+import { toBase64, fromBase64 } from './base64.js';
+
+const OFFICE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const PKG_REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const NS = {
+  w: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+  m: 'http://schemas.openxmlformats.org/officeDocument/2006/math',
+  r: OFFICE_REL,
+  v: 'urn:schemas-microsoft-com:vml',
+  o: 'urn:schemas-microsoft-com:office:office',
+};
+export const SEQUENCE = 'Equation';
+
+// ------------------------------------------------------------- packages
+
+/** Parts of a document.  Names have no leading slash. */
+class Package {
+  constructor() {
+    this.docs = {}; // parsed XML parts
+    this.counter = 0;
+  }
+
+  xml(name) {
+    if (!this.docs[name]) {
+      const s = this.text(name);
+      if (s === null) return null;
+      this.docs[name] = parse(s);
+    }
+    return this.docs[name];
+  }
+
+  root(name) { const d = this.xml(name); return d && d.root; }
+
+  relsName(part) { return part.replace(/([^/]+)$/, '_rels/$1.rels'); }
+
+  /** Name of the part a relationship id points to, or null. */
+  target(part, id) {
+    const rels = this.root(this.relsName(part));
+    const rel = rels && elems(rels).filter((r) => attr(r, 'Id') === id)[0];
+    if (!rel || attr(rel, 'TargetMode') === 'External') return null;
+    const t = attr(rel, 'Target');
+    if (t[0] === '/') return t.slice(1);
+    const path = part.split('/').slice(0, -1);
+    t.split('/').forEach((p) => { if (p === '..') path.pop(); else if (p !== '.') path.push(p); });
+    return path.join('/');
+  }
+
+  /** The parts that hold text. */
+  stories() {
+    return this.names().filter((n) =>
+      /^word\/(document\d*|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(n));
+  }
+}
+
+export class ZipPackage extends Package {
+  constructor(data) {
+    super();
+    try {
+      this.files = unzipSync(data);
+    } catch (e) {
+      throw new EqError('err.notdocx');
+    }
+    if (!this.files['[Content_Types].xml'] || !this.stories().length) throw new EqError('err.notdocx');
+  }
+
+  names() { return Object.keys(this.files); }
+
+  text(name) { return this.files[name] ? strFromU8(this.files[name]).replace(/^\ufeff/, '') : null; }
+
+  bytes(name) { return this.files[name] || null; }
+
+  add(part, folder, base, ext, type, data, relType) {
+    let name;
+    do { name = 'word/' + folder + '/' + base + (++this.counter) + '.' + ext; } while (this.files[name]);
+    this.files[name] = data;
+    const types = this.root('[Content_Types].xml');
+    if (!elems(types).some((t) => t.name === 'Default' && attr(t, 'Extension').toLowerCase() === ext)) {
+      types.kids.unshift(fragment('<Default Extension="' + ext + '" ContentType="' + type + '"/>'));
+    }
+    const rels = this.relsName(part);
+    if (!this.xml(rels)) {
+      this.docs[rels] = parse('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+        '<Relationships xmlns="' + PKG_REL + '"></Relationships>');
+    }
+    const root = this.root(rels), used = {};
+    elems(root).forEach((r) => { used[attr(r, 'Id')] = true; });
+    let id;
+    do { id = 'rIdEq' + (++this.counter); } while (used[id]);
+    root.kids.push(fragment('<Relationship Id="' + id + '" Type="' + OFFICE_REL + '/' + relType +
+      '" Target="' + name.slice(5) + '"/>'));
+    return id;
+  }
+
+  /** Drop relationships (and their files) that a part no longer uses. */
+  prune(part, ids) {
+    const rels = this.root(this.relsName(part));
+    if (!rels || !ids.length) return;
+    const xml = serialize(this.root(part));
+    ids.forEach((id) => {
+      if (xml.indexOf('"' + id + '"') >= 0) return;
+      const file = this.target(part, id);
+      rels.kids = rels.kids.filter((r) => typeof r === 'string' || attr(r, 'Id') !== id);
+      const shared = !file || this.names().some((n) => /\.rels$/.test(n) && elems(this.root(n)).some((r) =>
+        attr(r, 'Target').split('/').pop() === file.split('/').pop()));
+      if (!shared) {
+        delete this.files[file];
+        const types = this.root('[Content_Types].xml');
+        types.kids = types.kids.filter((t) => typeof t === 'string' || attr(t, 'PartName') !== '/' + file);
+      }
+    });
+  }
+
+  save() {
+    Object.keys(this.docs).forEach((n) => {
+      this.files[n] = strToU8(this.docs[n].head + serialize(this.docs[n].root));
+    });
+    // Word expects the content types first.
+    const out = { '[Content_Types].xml': this.files['[Content_Types].xml'] };
+    this.names().forEach((n) => { if (n.slice(-1) !== '/') out[n] = this.files[n]; });
+    return zipSync(out, { level: 6 });
+  }
+}
+
+/** The XML that Range.getOoxml() returns. */
+export class FlatPackage extends Package {
+  constructor(source) {
+    super();
+    this.parts = {};
+    elems(parse(source.replace(/^\ufeff/, '')).root).forEach((p) => {
+      this.parts[attr(p, 'pkg:name').replace(/^\//, '')] = p;
+    });
+  }
+
+  names() { return Object.keys(this.parts); }
+
+  text() { return null; }
+
+  xml(name) {
+    const data = this.parts[name] && child(this.parts[name], 'pkg:xmlData');
+    return data ? { head: '', root: elems(data)[0] } : null;
+  }
+
+  bytes(name) {
+    const data = this.parts[name] && child(this.parts[name], 'pkg:binaryData');
+    return data ? fromBase64(textOf(data)) : null;
+  }
+}
+
+/** Markup for Range.insertOoxml().  objects: [{ ole, wmf }] used by the body as rIdOle1, rIdImg1 ... */
+export function flatDocument(body, objects) {
+  const xmlns = Object.keys(NS).map((k) => ' xmlns:' + k + '="' + NS[k] + '"').join('');
+  const part = (name, type, xml) => '<pkg:part pkg:name="' + name + '" pkg:contentType="' + type + '"><pkg:xmlData>' + xml +
+    '</pkg:xmlData></pkg:part>';
+  const rel = (id, type, target) => '<Relationship Id="' + id + '" Type="' + OFFICE_REL + '/' + type + '" Target="' + target + '"/>';
+  const bin = (name, type, data) => '<pkg:part pkg:name="' + name + '" pkg:contentType="' + type +
+    '" pkg:compression="store"><pkg:binaryData>' + toBase64(data) + '</pkg:binaryData></pkg:part>';
+  const relType = 'application/vnd.openxmlformats-package.relationships+xml';
+  let rels = '', files = '';
+  (objects || []).forEach((o, i) => {
+    const n = i + 1;
+    rels += rel('rIdOle' + n, 'oleObject', 'embeddings/oleObject' + n + '.bin') + rel('rIdImg' + n, 'image', 'media/image' + n + '.wmf');
+    files += bin('/word/embeddings/oleObject' + n + '.bin', 'application/vnd.openxmlformats-officedocument.oleObject', o.ole) +
+      bin('/word/media/image' + n + '.wmf', 'image/x-wmf', o.wmf);
+  });
+  return '<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">' +
+    part('/_rels/.rels', relType, '<Relationships xmlns="' + PKG_REL + '">' + rel('rId1', 'officeDocument', 'word/document.xml') + '</Relationships>') +
+    (rels ? part('/word/_rels/document.xml.rels', relType, '<Relationships xmlns="' + PKG_REL + '">' + rels + '</Relationships>') : '') +
+    part('/word/document.xml', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
+      '<w:document' + xmlns + '><w:body>' + body + '</w:body></w:document>') + files + '</pkg:package>';
+}
+
+// ------------------------------------------------------------- finding things
+
+/** Calls visit(element, parent, ancestors) for every element; visit may change parent.kids. */
+function walk(e, visit, above) {
+  const chain = (above || []).concat([e]);
+  elems(e).forEach((k) => {
+    visit(k, e, chain);
+    walk(k, visit, chain);
+  });
+}
+
+function replace(parent, old, news) {
+  const i = parent.kids.indexOf(old);
+  parent.kids.splice(i, 1, ...news);
+}
+
+/** OLE bytes when a w:object (or w:pict) is a MathType or Equation Editor equation, else null. */
+function oleOf(pkg, part, object) {
+  const ole = find(object, 'o:OLEObject')[0];
+  if (!ole || !/^(Equation|MathType)/i.test(attr(ole, 'ProgID') || '')) return null;
+  const file = pkg.target(part, attr(ole, 'r:id'));
+  return (file && pkg.bytes(file)) || null;
+}
+
+const isObject = (e) => e.name === 'w:object' || e.name === 'w:pict';
+const LAYOUT = ['w:pPr', 'w:bookmarkStart', 'w:bookmarkEnd', 'w:proofErr', 'w:permStart', 'w:permEnd',
+  'w:commentRangeStart', 'w:commentRangeEnd'];
+const blank = (k) => k.name === 'w:r' && elems(k).every((x) => x.name === 'w:rPr' || x.name === 'w:lastRenderedPageBreak' ||
+  (x.name === 'w:t' && !textOf(x).trim()));
+
+/** The one thing in a paragraph besides white space, or null. */
+function only(p) {
+  const kids = elems(p).filter((k) => LAYOUT.indexOf(k.name) < 0 && !blank(k));
+  return kids.length === 1 ? kids[0] : null;
+}
+
+/** The equation element when a paragraph holds just one: m:oMathPara, m:oMath or a run with an object. */
+function displayEquation(pkg, part, p) {
+  const k = only(p);
+  if (!k) return null;
+  if (k.name === 'm:oMathPara' || k.name === 'm:oMath') return k;
+  if (k.name !== 'w:r') return null;
+  const inner = elems(k).filter((x) => x.name !== 'w:rPr');
+  return inner.length === 1 && isObject(inner[0]) && oleOf(pkg, part, inner[0]) ? k : null;
+}
+
+/** Fields in document order: { code, texts: result w:t elements, first, last (runs), bookmarks, chapter }.
+ *  chapter counts the first-level headings so far.  Bookmarks: { name, texts }. */
+export function fields(root, headings) {
+  const out = [], open = [], marks = {}, isHeading = headings || {};
+  let run = null, chapter = 0;
+  walk(root, (e) => {
+    if (e.name === 'w:r') run = e;
+    if (e.name === 'w:p') {
+      const ppr = child(e, 'w:pPr'), st = ppr && child(ppr, 'w:pStyle');
+      if (st && isHeading[attr(st, 'w:val')] && textOf(e).trim()) chapter++;
+    } else if (e.name === 'w:bookmarkStart') {
+      marks[attr(e, 'w:id')] = { name: attr(e, 'w:name'), from: out.length, texts: [] };
+    } else if (e.name === 'w:bookmarkEnd') {
+      const b = marks[attr(e, 'w:id')];
+      if (b) out.slice(b.from).forEach((f) => { if (f.done) f.bookmarks.push(b); });
+      delete marks[attr(e, 'w:id')];
+    } else if (e.name === 'w:fldSimple') {
+      out.push({ code: attr(e, 'w:instr') || '', texts: find(e, 'w:t'), first: e, last: e, bookmarks: [], done: true, chapter });
+    } else if (e.name === 'w:fldChar') {
+      const type = attr(e, 'w:fldCharType');
+      if (type === 'begin') {
+        const f = { code: '', texts: [], bookmarks: [], first: run, last: null, done: false, result: false, chapter };
+        open.push(f);
+        out.push(f);
+      } else if (open.length && type === 'separate') open[open.length - 1].result = true;
+      else if (open.length) {
+        const f = open.pop();
+        f.last = run;
+        f.done = true;
+      }
+    } else if (e.name === 'w:instrText' && open.length) open[open.length - 1].code += textOf(e);
+    else if (e.name === 'w:t') {
+      open.forEach((f) => { if (f.result) f.texts.push(e); });
+      Object.keys(marks).forEach((k) => marks[k].texts.push(e));
+    }
+  });
+  return out.filter((f) => f.done);
+}
+
+/** Style ids of first-level headings. */
+function headingStyles(pkg) {
+  const root = pkg.root('word/styles.xml'), ids = { Heading1: true };
+  if (root) {
+    elems(root).forEach((s) => {
+      const n = s.name === 'w:style' && child(s, 'w:name');
+      if (n && /^heading 1$/i.test(attr(n, 'w:val'))) ids[attr(s, 'w:styleId')] = true;
+    });
+  }
+  return ids;
+}
+
+const isNumber = (f) => new RegExp('^\\s*SEQ\\s+"?' + SEQUENCE + '"?(\\s|$)', 'i').test(f.code);
+const byChapter = (f) => /\\s\s*1\b/.test(f.code);
+const joinText = (texts) => texts.map(textOf).join('');
+
+// ------------------------------------------------------------- equations as elements
+
+/** First equation in a piece of document -> { tree, kind: 'word' | 'mathtype', display } or null.
+ *  display is known for Word equations only. */
+export function firstEquation(pkg) {
+  const part = 'word/document.xml', root = pkg.root(part);
+  if (!root) return null;
+  let found = null;
+  const sizeOf = sizes(pkg);
+  walk(root, (e, parent, chain) => {
+    if (found) return;
+    if (e.name === 'm:oMath') found = { tree: fromOmml(e, textSize(sizeOf, e, parent, chain.filter((c) => c.name === 'w:p').pop())), kind: 'word', display: parent.name === 'm:oMathPara' };
+    else if (isObject(e)) {
+      const ole = oleOf(pkg, part, e);
+      if (ole) found = { tree: parseOle(ole), kind: 'mathtype' };
+    }
+  });
+  return found;
+}
+
+/** Bytes of the first picture a browser can show, or null. */
+export function firstPicture(pkg) {
+  const part = 'word/document.xml', root = pkg.root(part);
+  let bytes = null;
+  if (root) {
+    find(root, ['a:blip', 'v:imagedata']).forEach((e) => {
+      const file = !bytes && pkg.target(part, attr(e, 'r:embed') || attr(e, 'r:id'));
+      if (file && /\.(png|jpe?g|gif|bmp|webp)$/i.test(file)) bytes = pkg.bytes(file);
+    });
+  }
+  return bytes;
+}
+
+const SHAPETYPE = '<v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt="75" o:preferrelative="t" ' +
+  'path="m@4@5l@4@11@9@11@9@5xe" filled="f" stroked="f"><v:stroke joinstyle="miter"/><v:formulas>' +
+  ['if lineDrawn pixelLineWidth 0', 'sum @0 1 0', 'sum 0 0 @1', 'prod @2 1 2', 'prod @3 21600 pixelWidth',
+    'prod @3 21600 pixelHeight', 'sum @0 0 1', 'prod @6 1 2', 'prod @7 21600 pixelWidth', 'sum @8 21600 0',
+    'prod @7 21600 pixelHeight', 'sum @10 21600 0'].map((f) => '<v:f eqn="' + f + '"/>').join('') +
+  '</v:formulas><v:path o:extrusionok="f" gradientshapeok="t" o:connecttype="rect"/>' +
+  '<o:lock v:ext="edit" aspectratio="t"/></v:shapetype>';
+
+/** Run holding a MathType object.  pic: { width, height, descent } in points. */
+export function objectRun(pic, ole, img, n) {
+  const lower = Math.round(pic.descent * 2), shape = '_x0000_i' + (5000 + n);
+  return '<w:r><w:rPr>' + (lower ? '<w:position w:val="' + -lower + '"/>' : '') + '</w:rPr><w:object w:dxaOrig="' +
+    Math.round(pic.width * 20) + '" w:dyaOrig="' + Math.round(pic.height * 20) + '">' + SHAPETYPE + '<v:shape id="' + shape +
+    '" type="#_x0000_t75" style="width:' + pic.width.toFixed(2) + 'pt;height:' + pic.height.toFixed(2) + 'pt" o:ole="">' +
+    '<v:imagedata r:id="' + img + '" o:title=""/></v:shape><o:OLEObject Type="Embed" ProgID="Equation.DSMT4" ShapeID="' + shape +
+    '" DrawAspect="Content" ObjectID="_' + (1400000000 + n) + '" r:id="' + ole + '"/></w:object></w:r>';
+}
+
+const NONE = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((s) =>
+  '<w:' + s + ' w:val="none" w:sz="0" w:space="0" w:color="auto"/>').join('');
+
+/** Numbered layout: equation in the middle, number at a margin.
+ *  A table lets Word draw the equation at full display size. */
+export function numberedTable(equation, number, left, width) {
+  const w = width || 9026, side = Math.round(w / 10), mid = w - 2 * side;
+  const cell = (pct, jc, body) => '<w:tc><w:tcPr><w:tcW w:w="' + pct + '" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>' +
+    '<w:p><w:pPr><w:spacing w:before="60" w:after="60"/><w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="' + jc + '"/></w:pPr>' + body + '</w:p></w:tc>';
+  return '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' + NONE + '</w:tblBorders><w:tblLayout w:type="fixed"/>' +
+    '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="' + side +
+    '"/><w:gridCol w:w="' + mid + '"/><w:gridCol w:w="' + side + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+    cell(500, 'left', left ? number : '') + cell(4000, 'center', equation) + cell(500, 'right', left ? '' : number) + '</w:tr></w:tbl>';
+}
+
+const run = (body) => '<w:r>' + body + '</w:r>';
+const text = (s) => (s ? run('<w:t xml:space="preserve">' + encode(s) + '</w:t>') : '');
+const field = (code, result) => run('<w:fldChar w:fldCharType="begin"/>') + run('<w:instrText xml:space="preserve"> ' + code +
+  ' </w:instrText>') + run('<w:fldChar w:fldCharType="separate"/>') + run('<w:t>' + encode('' + result) + '</w:t>') +
+  run('<w:fldChar w:fldCharType="end"/>');
+
+/** Number formats.  brackets: '()', '[]' or ''; chapter: '' or what stands between chapter and number. */
+export const PLAIN = { left: false, brackets: '()', chapter: '' };
+
+/** "(3)" or "(2.3)" with a bookmark around the number, so that it can be referred to. */
+export function numberMarkup(at, bookmark, id, format) {
+  const { brackets, chapter } = format || PLAIN;
+  return text(brackets[0]) + '<w:bookmarkStart w:id="' + id + '" w:name="' + bookmark + '"/>' +
+    (chapter ? field('STYLEREF 1 \\s', at.chapter) + text(chapter) : '') +
+    field('SEQ ' + SEQUENCE + ' \\* ARABIC' + (chapter ? ' \\s 1' : ''), at.n) + '<w:bookmarkEnd w:id="' + id + '"/>' + text(brackets[1]);
+}
+export const referenceMarkup = (label, bookmark, format) => {
+  const { brackets } = format || PLAIN;
+  return text(brackets[0]) + field('REF ' + bookmark + ' \\h', label) + text(brackets[1]);
+};
+export const newBookmark = () => 'Eq_' + Math.floor(Math.random() * 0x7FFFFFFF).toString(36);
+const newId = () => 100000 + Math.floor(Math.random() * 1000000000);
+
+/** Number for an equation that comes after everything in pkg. */
+export function nextNumber(pkg, format) {
+  const root = pkg.root('word/document.xml');
+  if (!root) return { chapter: 0, n: 1 };
+  const heads = headingStyles(pkg);
+  // A field at the very end sees all the headings.
+  const all = fields({ name: '', attrs: [], kids: [root, fragment('<w:fldSimple w:instr="END"/>')] }, heads);
+  const { chapter } = all.pop();
+  const same = all.filter((f) => isNumber(f) && (!(format && format.chapter) || f.chapter === chapter));
+  return { chapter, n: same.length + 1 };
+}
+
+const latexIn = (pkg, part, box) => {
+  const math = find(box, 'm:oMath')[0], obj = math ? null : find(box, ['w:object', 'w:pict'])[0];
+  try {
+    const ole = obj && oleOf(pkg, part, obj);
+    return math ? toLatex(fromOmml(math)) : ole ? toLatex(parseOle(ole)) : '';
+  } catch (e) { return ''; }
+};
+
+/** Equations in the text: [{ latex, paragraph (index), number, bookmark }]; number is '' without one. */
+export function listEquations(pkg) {
+  const part = 'word/document.xml', root = pkg.root(part);
+  if (!root) return [];
+  const list = fields(root, headingStyles(pkg)).filter(isNumber), out = [];
+  let paragraph = -1;
+  walk(root, (e, parent, chain) => {
+    if (chain.some((c) => c.name === 'w:txbxContent')) return; // Word does not count these
+    if (e.name === 'w:p') paragraph++;
+    const isEq = (e.name === 'm:oMath') || (isObject(e) && oleOf(pkg, part, e));
+    if (!isEq) return;
+    const box = chain.filter((c) => c.name === 'w:tr').pop();
+    const p = chain.filter((c) => c.name === 'w:p').pop();
+    // The number stands in the same paragraph, or in the same row of a numbered layout.
+    const f = [p, box].map((b) => b && list.filter((x) => find(b, ['w:r', 'w:fldSimple']).indexOf(x.first) >= 0)[0]).filter(Boolean)[0];
+    const mark = f && f.bookmarks.filter((b) => b.name !== '_GoBack').pop();
+    out.push({ latex: latexIn(pkg, part, { name: '', attrs: [], kids: [e] }), paragraph,
+      number: f ? (mark && joinText(mark.texts)) || joinText(f.texts) : '', bookmark: mark ? mark.name : null });
+  });
+  return out;
+}
+
+// ------------------------------------------------------------- font sizes
+
+/** Size of the words next to an equation: the nearest run beside it, otherwise the paragraph's style. */
+function textSize(sizeOf, e, parent, p) {
+  const at = parent.kids.indexOf(e), runs = parent.kids.map((k, i) => [k, Math.abs(i - at)])
+    .filter(([k]) => k.name === 'w:r').sort((a, b) => a[1] - b[1]);
+  return sizeOf(runs.length ? child(runs[0][0], 'w:rPr') : null, p);
+}
+
+/** Size in points of the text in a run or paragraph. */
+function sizes(pkg) {
+  const root = pkg.root('word/styles.xml'), styles = {};
+  let normal = null, base = 10;
+  const sz = (rpr) => { const s = rpr && child(rpr, 'w:sz'); return s ? parseInt(attr(s, 'w:val'), 10) / 2 : null; };
+  if (root) {
+    elems(root).forEach((s) => {
+      if (s.name === 'w:style') {
+        styles[attr(s, 'w:styleId')] = s;
+        if (attr(s, 'w:default') === '1' && attr(s, 'w:type') === 'paragraph') normal = s;
+      } else if (s.name === 'w:docDefaults') base = sz(find(s, 'w:rPr')[0]) || base;
+    });
+  }
+  const ofStyle = (s) => {
+    for (let i = 0; s && i < 20; i++) {
+      const v = sz(child(s, 'w:rPr'));
+      if (v) return v;
+      const up = child(s, 'w:basedOn');
+      s = up ? styles[attr(up, 'w:val')] : null;
+    }
+    return null;
+  };
+  return (rpr, p) => {
+    const ppr = p && child(p, 'w:pPr'), ps = ppr && child(ppr, 'w:pStyle'), rs = rpr && child(rpr, 'w:rStyle');
+    return sz(rpr) || (rs && ofStyle(styles[attr(rs, 'w:val')])) ||
+      ofStyle((ps && styles[attr(ps, 'w:val')]) || normal) || base;
+  };
+}
+
+/** Look of a new equation: the chosen one, with the size of the text it replaces. */
+const lookOf = (rpr, look) => {
+  const s = rpr && child(rpr, 'w:sz');
+  return Object.assign({}, look, s && !(look && look.size) ? { size: parseInt(attr(s, 'w:val'), 10) / 2 } : {});
+};
+
+// ------------------------------------------------------------- whole documents
+
+/** Split the run around one of its kids: [before, after], either may be null. */
+function splitRun(r, kid) {
+  const i = r.kids.indexOf(kid), rpr = child(r, 'w:rPr');
+  const make = (kids) => (kids.some((k) => typeof k !== 'string' && k.name !== 'w:rPr')
+    ? { name: r.name, attrs: r.attrs, kids: (rpr && kids[0] !== rpr ? [rpr] : []).concat(kids) } : null);
+  return [make(r.kids.slice(0, i)), make(r.kids.slice(i + 1))];
+}
+
+const newResult = () => ({ done: 0, failed: [] });
+const fail = (result, what, e) => {
+  if (!e.isEq && !/^XML/.test(e.message)) throw e;
+  result.failed.push({ what, error: e });
+};
+
+function setJustify(p, value) {
+  let ppr = child(p, 'w:pPr');
+  if (!ppr) {
+    ppr = fragment('<w:pPr/>');
+    p.kids.unshift(ppr);
+  }
+  ppr.kids = ppr.kids.filter((k) => typeof k === 'string' || k.name !== 'w:jc');
+  const after = ['w:textDirection', 'w:textAlignment', 'w:textboxTightWrap', 'w:outlineLvl', 'w:divId', 'w:cnfStyle',
+    'w:rPr', 'w:sectPr', 'w:pPrChange'];
+  let i = ppr.kids.findIndex((k) => after.indexOf(k.name) >= 0);
+  if (i < 0) i = ppr.kids.length;
+  ppr.kids.splice(i, 0, fragment('<w:jc w:val="' + value + '"/>'));
+}
+
+function declare(pkg, part) {
+  const { root } = pkg.xml(part);
+  Object.keys(NS).forEach((k) => {
+    if (!root.attrs.some((a) => a[0] === 'xmlns:' + k)) root.attrs.push(['xmlns:' + k, NS[k]]);
+  });
+}
+
+/** MathType and Equation Editor objects -> Word equations. */
+export function mathtypeToWord(pkg, look) {
+  const result = newResult();
+  pkg.stories().forEach((part) => {
+    const jobs = [], root = pkg.root(part);
+    walk(root, (e, parent, chain) => {
+      if (isObject(e) && parent.name === 'w:r') jobs.push([e, parent, chain]);
+    });
+    const ids = [];
+    jobs.forEach(([obj, r, chain]) => {
+      let markup;
+      try {
+        const ole = oleOf(pkg, part, obj);
+        if (!ole) return;
+        markup = toOmml(parseOle(ole), lookOf(child(r, 'w:rPr'), look));
+      } catch (e) {
+        fail(result, 'MathType', e);
+        return;
+      }
+      // The run may have been split already by an earlier object in it.
+      const holder = chain[chain.indexOf(r) - 1];
+      const now = elems(holder).filter((k) => k.kids.indexOf(obj) >= 0)[0];
+      const alone = holder.name === 'w:p' && displayEquation(pkg, part, holder) === now;
+      const [before, after] = splitRun(now, obj);
+      const math = fragment(alone ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
+      find(obj, ['o:OLEObject', 'v:imagedata']).forEach((x) => ids.push(attr(x, 'r:id')));
+      replace(holder, now, [before, math, after].filter(Boolean));
+      result.done++;
+    });
+    if (jobs.length) declare(pkg, part);
+    pkg.prune(part, ids);
+  });
+  return result;
+}
+
+/** Word equations -> MathType objects.  picture(tree, size, inline, look) -> { wmf, width, height, descent } */
+export function wordToMathtype(pkg, picture, look) {
+  const result = newResult(), sizeOf = sizes(pkg);
+  let n = 0;
+  pkg.stories().forEach((part) => {
+    const jobs = [];
+    walk(pkg.root(part), (e, parent, chain) => {
+      if (e.name === 'm:oMathPara' || (e.name === 'm:oMath' && parent.name !== 'm:oMathPara')) jobs.push([e, parent, chain]);
+    });
+    jobs.forEach(([e, parent, chain]) => {
+      const p = chain.filter((c) => c.name === 'w:p').pop(), display = e.name === 'm:oMathPara';
+      const runs = [];
+      try {
+        (display ? elems(e).filter((k) => k.name === 'm:oMath') : [e]).forEach((math) => {
+          const own = find(math, 'w:sz').map((x) => parseInt(attr(x, 'w:val'), 10) / 2), text = textSize(sizeOf, e, parent, p);
+          const size = own.length && own.indexOf(text) < 0 ? own[0] : text, tree = fromOmml(math, size);
+          if (!tree.items.length) return;
+          runs.push([picture(tree, size, !display, look), writeOle(tree, !display, size)]);
+        });
+      } catch (err) {
+        fail(result, textOf(e).slice(0, 40), err);
+        return;
+      }
+      const news = [];
+      runs.forEach(([pic, ole], i) => {
+        if (i) news.push(fragment(run('<w:br/>')));
+        news.push(fragment(objectRun(pic,
+          pkg.add(part, 'embeddings', 'oleObjectEq', 'bin', 'application/vnd.openxmlformats-officedocument.oleObject', ole, 'oleObject'),
+          pkg.add(part, 'media', 'imageEq', 'wmf', 'image/x-wmf', pic.wmf, 'image'), ++n)));
+        result.done++;
+      });
+      if (display && p) {
+        const jc = find(e, 'm:jc')[0], v = jc ? attr(jc, 'm:val') : '';
+        setJustify(p, v === 'left' || v === 'right' ? v : 'center');
+      }
+      replace(parent, e, news);
+    });
+    if (jobs.length) declare(pkg, part);
+  });
+  return result;
+}
+
+/** Word's typographic characters -> what TeX expects. */
+export const cleanLatex = (s) => s.replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u2010-\u2014]/g, '-').replace(/\u00a0/g, ' ');
+
+/** $...$, $$...$$, \(...\), \[...\] in the text -> Word equations. */
+export function latexToWord(pkg, look) {
+  const result = newResult(), sizeOf = sizes(pkg);
+  pkg.stories().forEach((part) => {
+    find(pkg.root(part), 'w:p').forEach((p) => markedFormulas(p, result, (latex, rpr, alone) => {
+      const tree = dress(fromLatex(cleanLatex(latex)), look), style = lookOf(rpr, look);
+      if (!style.size && JSON.stringify(tree).indexOf('"t":"Size"') >= 0) style.size = sizeOf(rpr, p); // parts are sized in points
+      const markup = toOmml(tree, style);
+      return fragment(alone && /^(\$\$|\\\[|\[tex|\[latex)/i.test(latex) ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
+    }));
+    if (result.done) declare(pkg, part);
+  });
+  return result;
+}
+
+/** Change how LaTeX is marked in the text, for example $...$ -> [tex]...[/tex]. */
+export function changeMarks(pkg, marks) {
+  const result = newResult();
+  pkg.stories().forEach((part) => find(pkg.root(part), 'w:p').forEach((p) => markedFormulas(p, result, (latex, rpr) => {
+    const { text: s, done } = remark(latex, marks);
+    return done ? { name: 'w:r', attrs: [], kids: (rpr ? [rpr] : []).concat(fragment('<w:t xml:space="preserve">' + encode(s) + '</w:t>')) } : null;
+  })));
+  return result;
+}
+
+/** Replace the LaTeX formulas of a paragraph.  make(source, w:rPr, alone) -> element, or null to leave it. */
+function markedFormulas(p, result, make) {
+  // Characters of the paragraph, each with the place it comes from.
+  const units = [];
+  let s = '';
+  p.kids.forEach((k) => {
+    if (typeof k === 'string') return;
+    if (k.name === 'w:r') {
+      elems(k).forEach((x) => {
+        if (x.name === 'w:rPr') return;
+        const chars = x.name === 'w:t' ? textOf(x) : { 'w:tab': '\t', 'w:br': '\n', 'w:noBreakHyphen': '-' }[x.name] || '\uFFFC';
+        for (let i = 0; i < chars.length; i++) units.push({ run: k, item: x, i });
+        s += chars;
+      });
+    } else if (LAYOUT.indexOf(k.name) < 0) {
+      units.push({ run: k, item: k, i: 0 });
+      s += '\uFFFC';
+    }
+  });
+  if (!/\$|\\[[(]|\[\/(la)?tex\]/i.test(s)) return;
+  const spots = [];
+  let m;
+  const marked = new RegExp(MARKED.source, MARKED.flags); // own position: make() may use MARKED too
+  while ((m = marked.exec(s))) {
+    if (m[0].indexOf('\uFFFC') >= 0) continue;
+    try {
+      const made = make(m[0], child(units[m.index].run, 'w:rPr'), s.trim() === m[0].trim());
+      if (!made) continue;
+      spots.push([m.index, m.index + m[0].length, made]);
+      result.done++;
+    } catch (e) { fail(result, m[0], e); }
+  }
+  if (!spots.length) return;
+  const kids = [];
+  let u = 0, spot = 0;
+  p.kids.forEach((k) => {
+    if (typeof k === 'string') return;
+    if (k.name !== 'w:r') {
+      if (LAYOUT.indexOf(k.name) < 0) u++;
+      kids.push(k);
+      return;
+    }
+    const rpr = child(k, 'w:rPr');
+    let piece = [];
+    const flush = () => {
+      if (piece.length) kids.push({ name: 'w:r', attrs: k.attrs, kids: (rpr ? [rpr] : []).concat(piece) });
+      piece = [];
+    };
+    elems(k).forEach((x) => {
+      if (x === rpr) return;
+      let keep = '';
+      const word = () => {
+        if (keep) piece.push(fragment('<w:t xml:space="preserve">' + encode(keep) + '</w:t>'));
+        keep = '';
+      };
+      const chars = x.name === 'w:t' ? textOf(x) : null;
+      for (let i = 0; i < (chars === null ? 1 : chars.length); i++, u++) {
+        while (spot < spots.length && u >= spots[spot][1]) spot++;
+        if (spot < spots.length && u >= spots[spot][0]) {
+          if (u === spots[spot][0]) {
+            word();
+            flush();
+            kids.push(spots[spot][2]);
+          }
+        } else if (chars === null) piece.push(x);
+        else keep += chars[i];
+      }
+      word();
+    });
+    flush();
+  });
+  p.kids = kids;
+}
+
+/** Word equations and MathType objects -> LaTeX text. */
+export function equationsToLatex(pkg, marks) {
+  const result = newResult(), sizeOf = sizes(pkg);
+  pkg.stories().forEach((part) => {
+    const jobs = [], ids = [];
+    walk(pkg.root(part), (e, parent, chain) => {
+      if (e.name === 'm:oMathPara' || (e.name === 'm:oMath' && parent.name !== 'm:oMathPara') ||
+          (isObject(e) && parent.name === 'w:r')) jobs.push([e, parent, chain]);
+    });
+    jobs.forEach(([e, parent, chain]) => {
+      try {
+        if (isObject(e)) {
+          const ole = oleOf(pkg, part, e);
+          if (!ole) return;
+          const latex = toLatex(parseOle(ole)), p = chain.filter((c) => c.name === 'w:p').pop();
+          const alone = p && displayEquation(pkg, part, p) === parent;
+          find(e, ['o:OLEObject', 'v:imagedata']).forEach((x) => ids.push(attr(x, 'r:id')));
+          replace(parent, e, fragments('<w:t xml:space="preserve">' + encode(wrap(latex, marks, alone)) + '</w:t>'));
+          const rpr = child(parent, 'w:rPr'); // the text goes back onto the base line
+          if (rpr) rpr.kids = rpr.kids.filter((k) => k.name !== 'w:position');
+        } else {
+          const display = e.name === 'm:oMathPara';
+          const list = display ? elems(e).filter((k) => k.name === 'm:oMath') : [e];
+          const size = textSize(sizeOf, e, parent, chain.filter((c) => c.name === 'w:p').pop());
+          const s = list.map((x) => toLatex(fromOmml(x, size))).filter(Boolean)
+            .map((x) => wrap(x, marks, display)).join(' ');
+          replace(parent, e, s ? [fragment(text(s))] : []);
+        }
+        result.done++;
+      } catch (err) { fail(result, 'MathType', err); }
+    });
+    pkg.prune(part, ids);
+  });
+  return result;
+}
+
+/** Number every equation that stands on its own line; bring numbers and references up to date. */
+export function numberAll(pkg, format) {
+  format = format || PLAIN;
+  const result = newResult(), part = 'word/document.xml', root = pkg.root(part);
+  const body = child(root, 'w:body');
+  const sect = find(body, 'w:sectPr').pop();
+  let width = null;
+  if (sect) {
+    const size = child(sect, 'w:pgSz'), mar = child(sect, 'w:pgMar'), cols = child(sect, 'w:cols');
+    const n = cols ? parseInt(attr(cols, 'w:num') || '1', 10) : 1;
+    if (size && mar) {
+      width = attr(size, 'w:w') - attr(mar, 'w:left') - attr(mar, 'w:right');
+      if (n > 1) width = Math.floor((width - (n - 1) * (attr(cols, 'w:space') || 720)) / n);
+    }
+  }
+  let id = newId();
+  const place = (parent) => elems(parent).forEach((p) => {
+    if (p.name === 'w:sdt' || p.name === 'w:sdtContent') { place(p); return; }
+    if (p.name !== 'w:p') return; // equations inside tables keep their layout
+    const eq = displayEquation(pkg, part, p);
+    if (!eq) return;
+    const markup = serialize(eq.name === 'm:oMath' ? { name: 'm:oMathPara', attrs: [], kids: [eq] } : eq);
+    const table = fragment(numberedTable('', numberMarkup({ chapter: 0, n: 0 }, newBookmark(), id++, format), format.left, width > 0 ? width : null));
+    find(table, 'w:p')[1].kids.push(fragment(markup));
+    const ppr = child(p, 'w:pPr'), last = ppr && child(ppr, 'w:sectPr');
+    const next = elems(parent)[elems(parent).indexOf(p) + 1];
+    const news = [table];
+    // A section break, the end of the text and a following table each need a paragraph.
+    if (last) news.push({ name: 'w:p', attrs: [], kids: [{ name: 'w:pPr', attrs: [], kids: [last] }] });
+    else if (!next || next.name !== 'w:p') news.push(fragment('<w:p/>'));
+    elems(p).filter((k) => /^w:bookmark/.test(k.name)).forEach((k) => find(table, 'w:p')[1].kids.push(k));
+    replace(parent, p, news);
+    result.done++;
+  });
+  place(body);
+  declare(pkg, part);
+  refresh(root, headingStyles(pkg));
+  return result;
+}
+
+/** Recount the numbers and update what refers to them; add missing bookmarks. */
+function refresh(root, heads) {
+  const set = (f, v) => f.texts.forEach((t, i) => { t.kids = i ? [] : [encode('' + v)]; });
+  const parents = [];
+  walk(root, (e, parent) => { if (e.name === 'w:r' || e.name === 'w:fldSimple') parents.push([e, parent]); });
+  const parentOf = (e) => parents.filter((x) => x[0] === e)[0][1];
+  let n = 0, chapter = 0, id = newId();
+  fields(root, heads).filter(isNumber).forEach((f) => {
+    const reset = /\\r\s*(\d+)/.exec(f.code);
+    if (/\\c\b/.test(f.code) || (/\\s\b/.test(f.code) && !byChapter(f))) return; // left to Word
+    if (byChapter(f) && f.chapter !== chapter) n = 0;
+    ({ chapter } = f);
+    n = reset ? +reset[1] : n + 1;
+    set(f, n);
+    if (f.bookmarks.length) return;
+    const name = newBookmark(), a = parentOf(f.first);
+    if (a !== parentOf(f.last)) return;
+    a.kids.splice(a.kids.indexOf(f.first), 0, fragment('<w:bookmarkStart w:id="' + id + '" w:name="' + name + '"/>'));
+    a.kids.splice(a.kids.indexOf(f.last) + 1, 0, fragment('<w:bookmarkEnd w:id="' + id++ + '"/>'));
+  });
+  const all = fields(root, heads), label = {};
+  all.filter(isNumber).forEach((f) => f.bookmarks.forEach((b) => {
+    all.filter((x) => /^\s*STYLEREF\s+1\b/i.test(x.code) && x.bookmarks.indexOf(b) >= 0).forEach((x) => set(x, x.chapter));
+    label[b.name] = joinText(b.texts);
+  }));
+  all.forEach((f) => {
+    const m = /^\s*REF\s+"?([^\s"]+)/i.exec(f.code);
+    if (m && label[m[1]]) set(f, label[m[1]]);
+  });
+}
+
+/** Same font, size and colour for every equation.  MathType objects take the size only. */
+export function formatAll(pkg, look, picture) {
+  const result = newResult(), sizeOf = sizes(pkg);
+  let n = 50000;
+  pkg.stories().forEach((part) => {
+    const jobs = [], ids = [];
+    walk(pkg.root(part), (e, parent, chain) => {
+      if (e.name === 'm:oMath') {
+        if (look.letters || look.sup || look.sub) {
+          const old = find(e, 'w:rPr').filter((x) => child(x, 'w:sz') || child(x, 'w:color'))[0];
+          const p = chain.filter((c) => c.name === 'w:p').pop();
+          const made = toOmml(dress(fromOmml(e, look.size || textSize(sizeOf, e, parent, p)), look), Object.assign(lookOf(old, look), { size: look.size || sizeOf(old, p) }));
+          e.kids = fragment(made).kids;
+        } else restyleOmml(e, look);
+        result.done++;
+      } else if (isObject(e) && (look.size || look.letters || look.sup || look.sub || look.color || hasFont(look.font)) && parent.name === 'w:r') jobs.push([e, parent, chain]);
+    });
+    jobs.forEach(([obj, r, chain]) => {
+      try {
+        const ole = oleOf(pkg, part, obj);
+        if (!ole) return;
+        const tree = coloured(dress(parseOle(ole), look), look, true), p = chain.filter((c) => c.name === 'w:p').pop();
+        const inline = !(p && displayEquation(pkg, part, p) === r), size = look.size || sizeOf(child(r, 'w:rPr'), p), pic = picture(tree, size, inline, look);
+        const made = fragment(objectRun(pic,
+          pkg.add(part, 'embeddings', 'oleObjectEq', 'bin', 'application/vnd.openxmlformats-officedocument.oleObject', writeOle(tree, inline, size), 'oleObject'),
+          pkg.add(part, 'media', 'imageEq', 'wmf', 'image/x-wmf', pic.wmf, 'image'), ++n));
+        find(obj, ['o:OLEObject', 'v:imagedata']).forEach((x) => ids.push(attr(x, 'r:id')));
+        const rpr = child(r, 'w:rPr'), lower = child(made, 'w:rPr');
+        replace(r, obj, [child(made, 'w:object')]);
+        if (rpr) rpr.kids = rpr.kids.filter((k) => k.name !== 'w:position');
+        if (!rpr) r.kids.unshift(lower);
+        else {
+          const after = ['w:sz', 'w:szCs', 'w:highlight', 'w:u', 'w:effect', 'w:bdr', 'w:shd', 'w:fitText', 'w:vertAlign', 'w:rtl', 'w:cs', 'w:em', 'w:lang'];
+          const i = rpr.kids.findIndex((k) => after.indexOf(k.name) >= 0);
+          rpr.kids.splice(i < 0 ? rpr.kids.length : i, 0, ...lower.kids);
+        }
+        result.done++;
+      } catch (e) { fail(result, 'MathType', e); }
+    });
+    if (jobs.length) declare(pkg, part);
+    pkg.prune(part, ids);
+  });
+  return result;
+}
+
+/** Every equation tree in the document, in order. */
+export function allEquations(pkg) {
+  const out = [];
+  pkg.stories().forEach((part) => walk(pkg.root(part), (e) => {
+    try {
+      if (e.name === 'm:oMath') out.push(fromOmml(e));
+      else if (isObject(e)) {
+        const ole = oleOf(pkg, part, e);
+        if (ole) out.push(parseOle(ole));
+      }
+    } catch (err) { if (!err.isEq) throw err; }
+  }));
+  return out;
+}

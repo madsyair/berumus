@@ -1,0 +1,39 @@
+\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+\sum_{k=1}^{n} k = \frac{n(n+1)}{2}
+\int_0^1 \frac{x^2}{\sqrt{1+x}} \, dx
+\lim_{x \to 0} \frac{\sin x}{x} = 1
+\sqrt[3]{x+1} \geq \alpha_1 + \hat{\beta}
+f(x) = \begin{cases} 1 & x > 0 \\ 0 & x \leq 0 \end{cases}
+\hat{\boldsymbol{\beta}} = (\mathbf{X}^{\top}\mathbf{X})^{-1}\mathbf{X}^{\top}\mathbf{y}
+\left\{ x \in \mathbb{R} \mid x^2 < 2 \right\}
+\left\langle \psi \middle| \phi \right\rangle
+{}_{6}^{14}\mathrm{C} \xrightarrow[\Delta]{\text{panas}} {}_{7}^{14}\mathrm{N}
+\underbrace{a+b+\cdots}_{n} \overbrace{x}^{y} \overbracket{x}^{y}
+f''(x) + g'''(x)^{2} + x'_1
+\begin{aligned} a &= b+c \\ &= d \end{aligned}
+\begin{array}{ll} a & b \\ c & d \end{array}
+\begin{gathered} a \\ b+c \end{gathered}
+\left( a, b \right] \left] a \right[ \left[ 0,1 \right)
+\left. \frac{dy}{dx} \right|_{x=0}
+\iint_D f \, dA = \oint_{\partial D} \iiint\limits_V \sum\nolimits_{i} a_i
+\operatorname{argmax}_{\theta} \log L(\theta) \liminf_{n} a_n
+\cancel{x} \bcancel{y} \xcancel{z} \sout{w} \boxed{E = mc^2}
+\overline{\overline{AB}} \underline{x+y} \overrightarrow{AB} \check{x} \breve{y} \mathring{A} \widetilde{abc} \acute{e}
+3{,}14 + 2.718 = 5.858 \quad 1,000
+P(A|B) = \frac{P(B|A)P(A)}{P(B)}
+\mathcal{L}\{f\} \mathfrak{g} \mathbb{E}[X] \mathscr{H}
+{a \over b} + {n \choose k} + \tfrac12 + a/b
+\not\subset \not= \not x
+a \\ b \\ c
+x_{i_{j_{k}}}^{2^{2}} \tag{1}
+\bigcup_{i=1}^{\infty} A_i \bigoplus_{n} V_n \bigwedge x
+\overset{!}{=} \underset{x}{y} \stackrel{a}{\to}
+a^{b}_{c}{}^{d} \text{jika $x$ genap} \textbf{tebal} \mathit{ab} -x + (-y) = -z
+\substack{a \\ b} \sum_{\substack{i<n \\ j}} x
+\frac{1}{
+x^2^3
+\foo
+}
+\left( x
+\begin{foo}x\end{foo}
+\ddddot{x} \overarc{AB} \dddot{ab} \vec{\dot x} \hat{ab}'

@@ -1,0 +1,167 @@
+\int\limits_a^b f(x)\,dx
+\sum\nolimits_{i=1}^n x_i
+\textstyle\sum_{i=1}^n x_i
+\displaystyle\sum_{i=1}^n x_i
+\mathop{\mathrm{ess\,sup}}_{x\in A} f(x)
+\operatorname{rank}(A)
+\operatorname*{argmin}_{x \in \mathbb{R}^n} f(x)
+\mathop{\sum\sum}_{i<j} a_{ij}
+\bigcup_{i=1}^{\infty} A_i \cap \bigcap_{j} B_j
+\bigoplus_{n} V_n \otimes \bigotimes_{k} W_k
+\coprod_i X_i \bigvee \bigwedge
+\limsup_{n\to\infty} a_n = \varlimsup_{n\to\infty} a_n
+\liminf_{n\to\infty} a_n
+\varliminf_{n} a_n
+\mathcal{F} \subseteq \mathscr{B}
+\mathfrak{g} \oplus \mathfrak{h}
+\mathsf{ABC} + \mathtt{xyz}
+\mathbb{N}\subset\mathbb{Z}\subset\mathbb{Q}\subset\mathbb{R}\subset\mathbb{C}
+\mathbb{1}
+\left[\frac{a}{b}\right)
+\left\lfloor \frac{n}{2} \right\rfloor + \left\lceil x \right\rceil
+\lfloor x \rfloor
+\left\| x \right\|
+\left(\left(\frac{a}{b}\right)^2+1\right)
+\left. x \right|_0^1
+\left/ \frac{a}{b} \right\backslash
+\left\{ x \in A \;\middle|\; \frac{x}{2} \in B \right\}
+\left( a \middle/ b \right)
+\cfrac{1}{1+\cfrac{1}{1+\cfrac{1}{x}}}
+{a \over b}
+{n \choose k}
+\genfrac{(}{)}{0pt}{}{n}{k}
+\genfrac{}{}{0pt}{}{a}{b}
+\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}
+\begin{array}{lcr} a & bbb & c \\ aaa & b & ccc \end{array}
+\left[\begin{array}{cc|c} 1 & 2 & 3 \\ 4 & 5 & 6 \end{array}\right]
+\begin{array}{|c|c|} \hline a & b \\ \hline c & d \\ \hline \end{array}
+\begin{Bmatrix} a \\ b \end{Bmatrix} \begin{Vmatrix} a & b \end{Vmatrix}
+\begin{gathered} a = b \\ c + d = e \end{gathered}
+\begin{split} a &= b \\ &= c + d \end{split}
+\begin{aligned} f(x) &= x^2 & g(x) &= x^3 \\ f'(x) &= 2x & g'(x) &= 3x^2 \end{aligned}
+\begin{aligned} & a + b \\ & c \end{aligned}
+\begin{alignedat}{2} x &= 1 &\quad y &= 2 \\ z &= 3 & w &= 4 \end{alignedat}
+\begin{rcases} a \\ b \end{rcases} \Rightarrow c
+\begin{dcases} \frac{1}{2} & x > 0 \\ \frac{x}{3} & x \le 0 \end{dcases}
+f(x) = \begin{cases} 1 \\ 0 \end{cases}
+\begin{cases} x &= 1 \\ y &= 2 \end{cases}
+\overset{!}{=} \underset{x}{y} \overset{a}{\underset{b}{X}}
+\overset{\frown}{AB}
+\sideset{_a^b}{_c^d}\sum_{i}
+a \xleftarrow{f} b \xleftrightarrow{g} c
+A \xrightarrow{} B
+A \xhookrightarrow{f} B \xmapsto{g} C \xRightarrow{h} D
+\overleftarrow{AB} \overleftrightarrow{AB} \underrightarrow{AB}
+\underline{\underline{x}} + \overline{\overline{y}}
+\overbracket{x+y}^{z} + \underbracket{x+y}_{z}
+\underbrace{x}_{a} + \underbrace{\overbrace{y+z}^{b}+1}_{c}
+\overbrace{a}^{b}^{c}
+x'' + x''' + x'^2 + x'_1 + x_1'
+x^{\prime} + x^{\prime\prime}
+f^{(n)}(x)
+f^*(x) + g^\dagger
+x^{*} + z^{\ast}
+a \bmod b \quad a \pmod{b} \quad a \mod b \quad a \pod{b}
+a \equiv b \pmod n
+\phantom{x} y \hphantom{ab} z
+a \hspace{1cm} b
+a \mspace{18mu} b
+a \, b \: c \; d \! e \quad f \qquad g
+a~b
+\color{red} x + y
+{\color{blue} x} + y
+\textcolor{red}{x} + \textcolor[HTML]{00FF00}{y}
+\textcolor[rgb]{1,0,0.5}{z}
+\colorbox{yellow}{x}
+\boldsymbol{\alpha} + \bm{x} + \mathbf{x} + \mathbf{\Gamma} + \mathbf{12}
+\boldsymbol{\nabla} + \boldsymbol{+}
+\mathit{diff} \ne diff
+\mathrm{d}x + \mathrm{abc}_1
+\mathrm{\Omega} + \mathnormal{x}
+\text{jika } x > 0 \text{ dan } y < 0
+\text{nilai $x^2$ positif}
+\text{a\%b\_c\&d}
+\textbf{tebal} \textit{miring} \texttt{mesin}
+\text{ untuk setiap } \forall
+\mbox{maks} \hbox{min}
+\hbar \ell \wp \Re \Im \aleph \partial \nabla
+\alpha\beta\gamma\delta\epsilon\varepsilon\zeta\eta\theta\vartheta\iota\kappa
+\lambda\mu\nu\xi o\pi\varpi\rho\varrho\sigma\varsigma\tau\upsilon\phi\varphi\chi\psi\omega
+\Gamma\Delta\Theta\Lambda\Xi\Pi\Sigma\Upsilon\Phi\Psi\Omega
+a \leq b \geq c \neq d \ll e \gg f \approx g \equiv h
+a \leqslant b \geqslant c \lesssim d \gtrsim e
+a \not= b \not\in c \not\leq d \notin e \not\equiv f \not\sim g
+\not\Rightarrow \not\exists \not\parallel \not\to
+a \pm b \mp c \times d \div e \ast f \star g \circ h \bullet i
+a \cdots b \ldots c \vdots \ddots
+a, \dots, b + \dots + c
+\dotsb \dotsc \dotsi \dotsm \dotso
+\uparrow \Downarrow \nearrow \leftrightarrow \mapsto \hookrightarrow
+\iff \implies \impliedby
+\square \blacksquare \Diamond \Box \lozenge \bigstar
+\vec{x}^2 + \hat{x}_1 + \bar{x}^{2}_{i}
+\hat{\hat{x}} + \bar{\vec{x}}
+\acute{\imath}
+\sqrt{\frac{a}{\sqrt{b}}}
+\sqrt[n]{x^{n}+\sqrt[m]{y}}
+\root 3 \of {x}
+\sqrt x + \sqrt 2y
+\frac12 + \frac1x + \frac ab
+x_1^2 + x^2_1 + {x_1}^2 + {x^a}^b
+x_{i_{j_k}}
+2^{2^{2^{2}}}
+e^{i\pi} + 1 = 0
+\frac{\partial^{2} f}{\partial x\,\partial y}
+\large x + \small y
+{\Large x} + {\tiny y}
+\smash{x} \rlap{/}D \mathllap{x} \mathrlap{y}
+\mathring{A} + \not{p} + \slashed{D}
+\bra{a} \ket{b}
+\begin{equation} a = b \end{equation}
+\[ x = 1 \]
+$x = 1$
+x &= 1 \\ y &= 2
+\tag{1} x = 2
+x = 2 \tag{*}
+x = 1 \label{eq:1}
+a \mid b \nmid c \parallel d
+a:b = c:d
+f\colon A \to B
+f: A \to B
+n! + (n-1)!
+(a+b)[c-d]\{e\}
+]a,b[
+-x + (-y) = -(x+y)
+a = -b \times -c
++1
+x \in A \setminus B
+|a| + |b|
+\| x \|
+a | b
+\varnothing \emptyset \infty
+\prescript{14}{6}{C}
+\leftidx{^a}{b}{^c}
+\lvert x \rvert + \lVert y \rVert
+\dv{f}{x}
+\intertext{abc}
+\mathchoice{a}{b}{c}{d}
+\oint \oiint \oiiint \iint \iiint \iiiint \idotsint
+\int\!\!\!\int_D f
+\binom{n}{k}_q
+\tbinom{n}{k} \dbinom{n}{k}
+\ce{H2O}
+\pmb{x}
+\overline{x}_{n} + \underline{x}_{n}
+\widehat{ABC} = 60^{\circ}
+\stackrel{\text{def}}{=} \triangleq \coloneqq \doteq
+\underset{n\to\infty}{\lim} a_n
+\overline{\left)\,125\right.}
+\enclose{longdiv}{125}
+\longdiv{125}
+\arcsin x + \arccos y + \arctan z + \sinh w
+\sin 2x \cos(x) \ln x \exp x \log_a b \sin^{-1} x
+\gcd(a,b) \operatorname{lcm}(a,b) \dim V \ker f \hom \deg p
+\sec x \csc x \cot x \coth x
+\injlim \projlim \varinjlim \varprojlim
+\max\{a,b\}
+\inf_{x>0} \sup_{y} f

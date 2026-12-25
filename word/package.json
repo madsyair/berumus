@@ -1,0 +1,27 @@
+{
+  "name": "formulaink",
+  "version": "1.3.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "acorn": "^8.19.2",
+    "core-js-bundle": "^3.52.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "mathjax": "^3.2.2",
+    "mathlive": "^0.111.4",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "type": "module"
+}

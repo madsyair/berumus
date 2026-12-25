@@ -1,0 +1,342 @@
+{
+ "latex": [
+  {
+   "kind": "meaning",
+   "item": "^\\\\begin\\{dcases\\}",
+   "why": "dcases is written cases with \\dfrac; the lines are a little closer"
+  },
+  {
+   "kind": "rejected",
+   "item": "^\\\\sideset",
+   "why": "rare; refused with a clear message"
+  },
+  {
+   "kind": "rejected",
+   "item": "^\\\\colorbox",
+   "why": "a filled box is not a formula part in MathType or Word; refused with a clear message"
+  },
+  {
+   "kind": "rejected",
+   "item": "^\\\\mathchoice",
+   "why": "TeX programming; refused with a clear message"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\textstyle",
+   "why": "TeX size commands are left out: a displayed formula stays displayed"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\mathop",
+   "why": "the two sums are typeset as in Word; the same signs"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\limsup",
+   "why": "\\varlimsup has the same meaning and is written \\limsup"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\varliminf",
+   "why": "\\varliminf has the same meaning and is written \\liminf"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\mathcal\\{F\\}\\ \\\\subseteq\\ \\\\mathscr",
+   "why": "Unicode has one script alphabet for \\mathcal and \\mathscr"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\mathsf",
+   "why": "sans serif and typewriter letters become upright: MathType has no such styles"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\cfrac",
+   "why": "\\cfrac is written \\dfrac, without its extra strut"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\genfrac\\{\\}\\{\\}\\{0pt\\}",
+   "why": "two lines without a rule become two centred lines"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\begin\\{alignedat\\}",
+   "why": "the space between the pairs of columns differs"
+  },
+  {
+   "kind": "meaning",
+   "item": "^A\\ \\\\xhook",
+   "why": "rare long arrows become plain arrows with a label"
+  },
+  {
+   "kind": "meaning",
+   "item": "^a\\ \\\\bmod",
+   "why": "mod keeps its words; its space differs a little"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\boldsymbol\\{\\\\nabla\\}",
+   "why": "bold is kept for letters and digits, not for signs"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\textbf\\{tebal\\}",
+   "why": "text is upright or bold; italic and typewriter are not kept"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\not\\\\Rightarrow",
+   "why": "the same negated sign in its own glyph"
+  },
+  {
+   "kind": "meaning",
+   "item": "^a\\ \\\\not=",
+   "why": "the same negated sign in its own glyph"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\dotsb",
+   "why": "dots are low or centred as LaTeX does by itself"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\square",
+   "why": "\\Diamond and \\lozenge are written \\diamond, \\Box \\square"
+  },
+  {
+   "kind": "meaning",
+   "item": "^x_1\\^2",
+   "why": "{x_1}^2 is written x_1^2, as Word and MathType keep it"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\smash",
+   "why": "TeX position tricks are left out, the letters stay"
+  },
+  {
+   "kind": "meaning",
+   "item": "^f\\\\colon",
+   "why": "the colon is kept, its space differs a little"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\varnothing",
+   "why": "one Unicode sign for \\varnothing and \\emptyset"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\prescript",
+   "why": "the same with scripts before the letter; aligned a little differently"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\tbinom",
+   "why": "\\tbinom is written \\binom"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\pmb",
+   "why": "\\pmb is written \\boldsymbol"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\underset\\{n",
+   "why": "an underset below lim is lim's own limit"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\injlim",
+   "why": "\\varinjlim is written inj lim"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\left\\\\\\{\\\\begin\\{array\\}\\{l\\}",
+   "why": "an equation system is written as cases, with its line distance"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\det\\ A",
+   "why": "the same determinant as vmatrix"
+  },
+  {
+   "kind": "meaning",
+   "item": "^\\\\big\\\\\\{",
+   "why": "\\big is written \\left, which grows with its content"
+  },
+  {
+   "kind": "drawing",
+   "item": "^a\\ \\\\xleftarrow",
+   "why": "arrows with a label have a minimum length, as in Word"
+  },
+  {
+   "kind": "drawing",
+   "item": "^A\\ \\\\xrightarrow\\{\\}",
+   "why": "arrows with a label have a minimum length, as in Word"
+  },
+  {
+   "kind": "drawing",
+   "item": "^A\\ \\\\xhook",
+   "why": "rare long arrows become plain arrows with a label"
+  },
+  {
+   "kind": "drawing",
+   "item": "^x''\\ \\+\\ x'''",
+   "why": "primes are separate signs, a little wider"
+  },
+  {
+   "kind": "drawing",
+   "item": "^\\\\mathit\\{diff\\}",
+   "why": "words in \\mathit have the letter distance of variables"
+  },
+  {
+   "kind": "drawing",
+   "item": "^\\\\text\\{a\\\\%",
+   "why": "the font's own underscore is shorter than TeX's rule"
+  },
+  {
+   "kind": "drawing",
+   "item": "^a\\ \\\\not=",
+   "why": "the font's own negated signs are narrower"
+  },
+  {
+   "kind": "drawing",
+   "item": "^\\\\square",
+   "why": "the font's own signs are narrower"
+  },
+  {
+   "kind": "drawing",
+   "item": "^\\^\\{a\\}\\\\log",
+   "why": "scripts before log stay close to it"
+  },
+  {
+   "kind": "drawing",
+   "item": "^\\\\therefore",
+   "why": "TeX's sign is wider than the font's"
+  },
+  {
+   "kind": "drawing",
+   "item": "^Z\\ =\\ \\\\frac\\{\\\\bar\\{X\\}",
+   "why": "arrows with a label have a minimum length, as in Word"
+  },
+  {
+   "kind": "drawing",
+   "item": "^\\\\sqrt\\{n\\}\\(\\\\hat",
+   "why": "arrows with a label have a minimum length, as in Word"
+  },
+  {
+   "kind": "drawing",
+   "item": "([_^]|frac\\{\\\\[dt]?frac)\\{.*\\\\begin\\{(cases|.matrix|matrix)\\}",
+   "why": "a table in a script or in a fraction within a fraction shrinks with it, as in Word; LaTeX keeps it large"
+  },
+  {
+   "kind": "drawing",
+   "item": "\\\\(frac|sqrt|int|oint|sum|prod|bigcup|left).*\\\\(under|over)brace",
+   "why": "a brace inside a fraction, root or script keeps the size around it; LaTeX goes back to the display size"
+  }
+ ],
+ "conversion": [
+  {
+   "kind": ".*",
+   "item": "\\\\[cdt]frac|dcases",
+   "why": "no other format has LaTeX's \\\\tfrac and \\\\dfrac: a fraction there has the size of its place"
+  },
+  {
+   "kind": ".*",
+   "item": "\\\\mathit\\{diff\\}",
+   "why": "italic words are letters in the other formats"
+  },
+  {
+   "kind": ".*",
+   "item": "\\\\overline",
+   "why": "a line above one letter and \\\\bar are the same sign in the other formats",
+   "detail": "\\\\overline"
+  },
+  {
+   "kind": "word|starmath|.*pandoc.*",
+   "item": "\\\\begin\\{array\\}\\{.*\\|",
+   "why": "Word, LibreOffice Math and pandoc have no lines in tables (the add-ins say so)"
+  },
+  {
+   "kind": "word",
+   "item": "\\\\underrightarrow",
+   "why": "Word has one element for an arrow under and an arrow with words"
+  },
+  {
+   "kind": "word",
+   "item": "^\\\\(color|textcolor\\[rgb\\])",
+   "why": "a formula in one colour takes the colour of its text"
+  },
+  {
+   "kind": "mathtype|wmf|mathtype-gem|word-to-pandoc|mathml-to-pandoc",
+   "item": "T\\^\\{\\\\mu\\}\\{\\}_",
+   "why": "MathType keeps T^mu{}_nu as T^mu_nu"
+  },
+  {
+   "kind": "starmath",
+   "item": "\\\\left/",
+   "why": "LibreOffice Math has no slash brackets"
+  },
+  {
+   "kind": "starmath",
+   "item": "overbracket",
+   "why": "LibreOffice Math has braces only"
+  },
+  {
+   "kind": "starmath",
+   "item": "\\\\cancel",
+   "why": "LibreOffice Math strikes through horizontally"
+  },
+  {
+   "kind": "starmath",
+   "item": "\\\\boxed",
+   "why": "LibreOffice Math has no box"
+  },
+  {
+   "kind": "starmath|.*pandoc",
+   "item": "binom|choose|genfrac",
+   "why": "LibreOffice Math and pandoc make a small table of it, which looks the same"
+  },
+  {
+   "kind": ".*-to-pandoc|pandoc-to-.*",
+   "item": "(under|over)(brace|bracket)|xrightarrow|xleftarrow|xhook|(over|under)(left|right)",
+   "why": "pandoc has its own form for notes, braces and arrows with words"
+  },
+  {
+   "kind": ".*-to-pandoc|pandoc-to-.*",
+   "item": "\\\\[mbp]mod|\\\\pod|\\\\iff|leqslant|\\\\square|setminus|\\\\\\|.*\\\\\\||lVert|pmb|boldsymbol|textbf|textit|text(color)?|\\\\color|substack|split|\\\\left/",
+   "why": "pandoc writes another sign or loses the style"
+  },
+  {
+   "kind": ".*-to-pandoc",
+   "item": "limsup|liminf|ess\\\\,sup|arg\\\\,max|argmin|injlim|\\\\cancel|prescript|\\{\\}\\^|\\{\\}_|^[_^]|\\^\\{a\\}\\\\log|oiint|\\\\left\\. |\\\\middle|,\\^|\\\\int\\\\limits|\\\\hslash|\\\\mathop|\\\\operatorname|rcases|\\\\dot|\\\\begin\\{cases\\}",
+   "why": "pandoc writes this in its own way"
+  },
+  {
+   "kind": "mathtype-gem",
+   "item": "\\\\mathop|\\\\left(<|\\\\langle)|\\\\langle|\\\\bra|\\\\ell|phantom|\\\\: c|E\\}\\[X|\\\\sum f_i",
+   "why": "the gem's own reading: empty limits, spaces, angle brackets, scripts after brackets"
+  },
+  {
+   "kind": "mathtype|wmf|word",
+   "item": "^\\\\large",
+   "why": "sizes side by side instead of one inside the other; the same letters in the same sizes"
+  },
+  {
+   "kind": "mathtype-gem",
+   "item": "\\\\oint|\\\\left\\\\lVert",
+   "why": "the gem drops the upper limit of a contour integral and doubles braces"
+  },
+  {
+   "kind": "mathml-to-pandoc",
+   "item": "[_^]\\{.*\\\\begin",
+   "why": "pandoc writes this in its own way"
+  },
+  {
+   "kind": "starmath-crash",
+   "item": "",
+   "why": "a memory fault in LibreOffice 24.2's own Math export, also without the extension: about one long random formula in some thousands, and changing any one sign of it avoids the crash"
+  }
+ ]
+}

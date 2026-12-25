@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=Edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormulaInk</title>
+<link rel="stylesheet" href="app.css">
+<script src="lib/polyfill.js"></script>
+<script src="https://officeapis.public.onecdn.static.microsoft/1/office.js"></script>
+<script>window.Office || document.write('<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"><\/script>');</script>
+</head>
+<body>
+<header>
+  <div id="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-edit" aria-controls="view-edit" aria-selected="true" data-t="tab.edit"></button>
+    <button type="button" role="tab" id="tab-number" aria-controls="view-number" data-t="tab.number"></button>
+    <button type="button" role="tab" id="tab-convert" aria-controls="view-convert" data-t="tab.convert"></button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="view-settings" data-t="tab.settings"></button>
+  </div>
+  <select id="language" data-title="language" aria-label="Language / Bahasa"></select>
+</header>
+
+<main>
+<section id="view-edit" role="tabpanel" aria-labelledby="tab-edit">
+  <div id="document" class="line">
+    <button type="button" id="load" class="plain" data-t="load"></button>
+    <span><button type="button" id="previous" class="plain" data-title="previous">&#8249;</button><button type="button" id="following" class="plain" data-title="following">&#8250;</button></span>
+    <button type="button" id="toggle" class="plain" data-t="toggle" data-title="toggleHint"></button>
+  </div>
+  <div id="groups" role="toolbar" data-title="palette"></div>
+  <select id="page" hidden></select>
+  <div class="line" id="find">
+    <input type="search" id="search" data-hint="search" autocomplete="off">
+  </div>
+  <div id="palette"></div>
+  <div id="matrix" class="line" hidden>
+    <label><span data-t="rows"></span> <input type="number" id="m-rows" min="1" max="20" value="3"></label>
+    <label><span data-t="columns"></span> <input type="number" id="m-cols" min="1" max="20" value="3"></label>
+    <select id="m-kind" data-title="brackets"><option value="pmatrix">( )</option><option value="bmatrix">[ ]</option><option value="Bmatrix">{ }</option><option value="vmatrix">| |</option><option value="Vmatrix">‖ ‖</option><option value="matrix">–</option></select>
+    <button type="button" id="m-add" class="link" data-t="add"></button>
+  </div>
+  <div id="style" class="bar">
+    <button type="button" id="st-b" data-title="bold"><b>B</b></button><button type="button" id="st-it" data-title="italic"><i>I</i></button><button type="button" id="st-up" data-title="upright">A</button>
+    <button type="button" id="st-sup" data-title="sup">x<sup>2</sup></button><button type="button" id="st-sub" data-title="sub">x<sub>2</sub></button>
+    <select id="st-letters" data-title="letters"><option value="" data-t="l."></option><option value="normal" data-t="l.normal"></option><option value="bi" data-t="l.bi"></option><option value="bb" data-t="l.bb"></option><option value="cal" data-t="l.cal"></option><option value="frak" data-t="l.frak"></option><option value="text" data-t="l.text"></option></select>
+    <select id="st-size" data-title="letterSize"><option value="" data-t="z."></option><option value="1" data-t="z.1"></option><option value="scriptsize" data-t="z.scriptsize"></option><option value="tiny" data-t="z.tiny"></option><option value="small" data-t="z.small"></option><option value="large" data-t="z.large"></option><option value="Large" data-t="z.Large"></option><option value="huge" data-t="z.huge"></option></select>
+  </div>
+  <div id="field"></div>
+  <div class="line label">
+    <label for="latex" data-t="latex"></label>
+    <span><button type="button" id="picture" class="link" data-t="picture" data-title="pictureHint"></button>
+    <button type="button" id="next" class="link" data-t="next" data-title="nextHint"></button>
+    <button type="button" id="new" class="link" data-t="fresh"></button></span>
+  </div>
+  <textarea id="latex" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div id="preview" role="img" aria-live="off" data-title="preview"></div>
+  <fieldset id="place">
+    <legend data-t="place"></legend>
+    <label><input type="radio" name="where" value="inline" checked> <span data-t="inline"></span></label>
+    <label><input type="radio" name="where" value="display"> <span data-t="display"></span></label>
+    <label><input type="radio" name="where" value="numbered"> <span data-t="numbered"></span></label>
+  </fieldset>
+  <fieldset id="formats">
+    <legend data-t="format"></legend>
+    <label><input type="radio" name="format" id="f-word" value="word" checked> <span data-t="format.word"></span></label>
+    <label><input type="radio" name="format" id="f-mathtype" value="mathtype"> <span data-t="format.mathtype"></span></label>
+  </fieldset>
+  <button type="button" id="insert" class="main">&nbsp;</button>
+  <div class="links">
+    <div><span data-t="copyAs"></span>
+    <button type="button" id="copy-latex" class="link">LaTeX</button>
+    <button type="button" id="copy-inline" class="link">$…$</button>
+    <button type="button" id="copy-display" class="link">\[…\]</button>
+    <button type="button" id="copy-tex" class="link">[tex]</button>
+    <button type="button" id="copy-mathml" class="link">MathML</button>
+    <button type="button" id="copy-ascii" class="link">AsciiMath</button></div>
+    <button type="button" id="favourite" class="link" data-t="favourite"></button>
+    <button type="button" id="open" class="link" data-t="open"></button>
+    <div><span data-t="saveAs"></span>
+    <button type="button" id="save-svg" class="link">SVG</button>
+    <button type="button" id="save-png" class="link">PNG</button>
+    <button type="button" id="save-wmf" class="link">WMF (MathType)</button></div>
+  </div>
+  <input type="file" id="wmf" accept=".wmf,.bin" hidden>
+  <input type="file" id="image" accept="image/*" hidden>
+</section>
+
+<section id="view-number" role="tabpanel" aria-labelledby="tab-number" hidden>
+  <p class="hint" data-t="numberIntro"></p>
+  <div class="line">
+    <button type="button" id="reload" class="plain" data-t="reload"></button>
+    <button type="button" id="renew" class="plain" data-t="updateNumbers"></button>
+  </div>
+  <div id="numbers"></div>
+</section>
+
+<section id="view-convert" role="tabpanel" aria-labelledby="tab-convert" hidden>
+  <p class="hint" data-t="convertIntro"></p>
+  <fieldset>
+    <legend data-t="source"></legend>
+    <label class="needs-word"><input type="radio" name="source" value="this" checked> <span data-t="source.this"></span></label>
+    <label><input type="radio" name="source" id="s-file" value="file"> <span data-t="source.file"></span></label>
+    <button type="button" id="choose" class="link" data-t="choose"></button> <span id="filename"></span>
+  </fieldset>
+  <input type="file" id="docx" accept=".docx" hidden>
+  <button type="button" class="job" id="c-mathtype"><b data-t="c.mathtype"></b><span data-t="c.mathtypeHint"></span></button>
+  <button type="button" class="job" id="c-word"><b data-t="c.word"></b><span data-t="c.wordHint"></span></button>
+  <button type="button" class="job" id="c-latex"><b data-t="c.latex"></b><span data-t="c.latexHint"></span></button>
+  <div class="row"><label for="s-marks" data-t="marks"></label>
+    <select id="s-marks"><option value="">$…$</option><option value="paren">\(…\)</option><option value="tex">[tex]…[/tex]</option></select></div>
+  <button type="button" class="job" id="c-tolatex"><b data-t="c.tolatex"></b><span data-t="c.tolatexHint"></span></button>
+  <button type="button" class="job" id="c-number"><b data-t="c.number"></b><span data-t="c.numberHint"></span></button>
+  <button type="button" class="job" id="c-format"><b data-t="c.format"></b><span data-t="c.formatHint"></span></button>
+  <button type="button" class="job" id="c-export"><b data-t="c.export"></b><span data-t="c.exportHint"></span></button>
+  <h2 data-t="change"></h2>
+  <div class="row"><label for="s-change" data-t="into"></label>
+    <select id="s-change"><option value="tex">[tex]…[/tex]</option><option value="dollar">$…$</option><option value="paren">\(…\)</option></select></div>
+  <button type="button" class="job" id="c-marks"><b data-t="c.marks"></b><span data-t="c.marksHint"></span></button>
+  <textarea id="text" rows="5" spellcheck="false" data-hint="textHint"></textarea>
+  <button type="button" id="remark" class="plain" data-t="remark"></button>
+  <div id="report" hidden>
+    <button type="button" id="download" class="plain" data-t="download" hidden></button>
+    <div id="failures"></div>
+  </div>
+</section>
+
+<section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+  <h2 data-t="look"></h2>
+  <div class="row"><label for="s-font" data-t="font"></label>
+    <select id="s-font"><option value="" data-t="font.word"></option><option value="Latin Modern Math" data-t="font.latex"></option><option value="STIX Two Math" data-t="font.times"></option><option value="TeX Gyre Termes Math" data-t="font.termes"></option><option value="TeX Gyre Pagella Math" data-t="font.pagella"></option><option value="TeX Gyre Schola Math" data-t="font.schola"></option><option value="TeX Gyre Bonum Math" data-t="font.bonum"></option><option value="other" data-t="font.other"></option></select></div>
+  <div class="row" id="font-row" hidden><label for="s-fontName" data-t="fontName"></label><input type="text" id="s-fontName" spellcheck="false"></div>
+  <p class="hint" data-t="fontHint"></p>
+  <div class="row"><label for="s-size" data-t="size"></label>
+    <select id="s-size"><option value="" data-t="size.auto"></option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option></select></div>
+  <div class="row"><label for="s-colour" data-t="colour"></label>
+    <span><select id="s-colour"><option value="" data-t="colour.auto"></option><option value="000000">000000</option><option value="C00000">C00000</option><option value="185ABD">185ABD</option><option value="1E7B34">1E7B34</option><option value="7030A0">7030A0</option><option value="C55A11">C55A11</option></select><i id="swatch"></i></span></div>
+  <h2 data-t="scripts"></h2>
+  <div class="row"><label for="s-letters" data-t="letters"></label>
+    <select id="s-letters"><option value="" data-t="standard"></option><option value="up" data-t="upright"></option><option value="b" data-t="bold"></option><option value="bi" data-t="l.bi"></option></select></div>
+  <div class="row"><label for="s-sup" data-t="supSize"></label>
+    <select id="s-sup"><option value="" data-t="standard"></option><option value="0.85" data-t="k.small"></option><option value="1.2" data-t="k.large"></option><option value="1.44" data-t="k.Large"></option></select></div>
+  <div class="row"><label for="s-sub" data-t="subSize"></label>
+    <select id="s-sub"><option value="" data-t="standard"></option><option value="0.85" data-t="k.small"></option><option value="1.2" data-t="k.large"></option><option value="1.44" data-t="k.Large"></option></select></div>
+  <p class="hint" data-t="scriptsHint"></p>
+  <h2 data-t="numbering"></h2>
+  <div class="row"><label for="s-side" data-t="side"></label>
+    <select id="s-side"><option value="" data-t="right"></option><option value="left" data-t="left"></option></select></div>
+  <div class="row"><label for="s-brackets" data-t="brackets"></label>
+    <select id="s-brackets"><option value="()">(1)</option><option value="[]">[1]</option><option value="none" data-t="none"></option></select></div>
+  <div class="row"><label for="s-chapter" data-t="chapter"></label>
+    <select id="s-chapter"><option value="" data-t="chapter.none"></option><option value=".">2.1</option><option value="-">2-1</option></select></div>
+  <p class="hint" data-t="chapterHint"></p>
+</section>
+</main>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+<script src="lib/core/formulaink.js"></script>
+<script src="app.js"></script>
+<script>
+window.MathJax = {
+  startup: { typeset: false },
+  loader: { load: ['core', 'input/tex-full', 'output/svg'] },
+  tex: { packages: { '[+]': ['ams', 'boldsymbol', 'enclose', 'cancel', 'mathtools', 'unicode'] }, macros: window.Equations.MACROS },
+  svg: { fontCache: 'none' },
+  options: { enableAssistiveMml: false }
+};
+</script>
+<script src="lib/mathjax/startup.js"></script>
+<script>window.Equations.begin();</script>
+</body>
+</html>

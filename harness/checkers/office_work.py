@@ -1,0 +1,380 @@
+"""The LibreOffice extension at work in documents: every menu command, called as the menu calls it, with the dialogs
+answered by this script.  usage: /usr/bin/python3 office_work.py EXTENSION_SOURCE SEED PART...   -> a JSON line per check"""
+import json
+import os
+import random
+import re
+import sys
+import tempfile
+import traceback
+import zipfile
+from xml.dom import minidom
+
+SOURCE = sys.argv[1]
+sys.path[:0] = [SOURCE + "/pythonpath", SOURCE]
+from uno_office import Office, prop  # noqa: E402
+import uno  # noqa: E402
+import mtmath_addon  # noqa: E402
+from mtmath import dialogs, editor, i18n, numbering, office, reference, settings  # noqa: E402
+from mtmath.engine import from_latex, read_equation, to_latex, to_omml  # noqa: E402
+from com.sun.star.text.ControlCharacter import PARAGRAPH_BREAK  # noqa: E402
+
+FORMULAS = [r"\frac{a}{b}+\sqrt{x}", r"\int_{0}^{1}x^{2}\,dx", r"\sum_{i=1}^{n}a_{i}", r"\begin{pmatrix}1 & 2 \\ 3 & 4\end{pmatrix}",
+            r"\left(\frac{1}{x}\right)^{2}", r"\lim_{x\to 0}\frac{\sin x}{x}=1", r"\hat{\theta}\pm z_{\alpha/2}\sigma",
+            r"f(x)=\begin{cases}x & x>0 \\ 0 & x\leq 0\end{cases}", r"\text{luas}=\pi r^{2}", r"\mathbf{A}\vec{v}=\lambda\vec{v}"]
+part_name = ""
+
+
+def say(ok, kind, item, detail=""):
+    print(json.dumps({"ok": bool(ok), "kind": kind, "item": part_name + ": " + item, "detail": str(detail)[:500]}))
+    return ok
+
+
+def plain(latex):
+    return re.sub(r"\\[,:;](?![A-Za-z])| ", "", to_latex(from_latex(latex)))
+
+
+def same(a, b):
+    """The same formula; LibreOffice Math has only one thin space and puts a gap around every =."""
+    return plain(a) == plain(b)
+
+
+class Work:
+    """One document, and the commands of the menu."""
+
+    def __init__(self, ctx, office_, doc=None):
+        self.ctx, self.office = ctx, office_
+        self.doc = doc or office_.open("private:factory/swriter")
+        self.commands = mtmath_addon.Commands(ctx)
+        self.said = []
+        self.commands.window = lambda: None
+        self.commands.message = lambda text, error=False: self.said.append(text)
+        self.commands.ask = lambda text: True
+        self.text = self.doc.getText()
+
+    def do(self, name, *args):
+        self.said.clear()
+        getattr(self.commands, "do_" + name)(self.doc, *args)
+
+    def write(self, text):
+        """At the end; \\n starts a paragraph."""
+        for i, piece in enumerate(text.split("\n")):
+            if i:
+                self.text.insertControlCharacter(self.text.getEnd(), PARAGRAPH_BREAK, False)
+            self.text.insertString(self.text.getEnd(), piece, False)
+        self.view().gotoEnd(False)
+
+    def view(self):
+        return self.doc.getCurrentController().getViewCursor()
+
+    def insert(self, latex, place="inline", **style):
+        """Through the editor window, whose Insert button is answered here."""
+        real = editor.Editor
+
+        class Answered(real):
+            def run(self):
+                self.set_text(latex)
+                if style:
+                    self.style.update(style)
+                self.place = place
+                return from_latex(latex)
+        editor.Editor = Answered
+        try:
+            self.do({"inline": "insert_inline", "display": "insert_display", "right": "insert_right", "left": "insert_left"}[place])
+        finally:
+            editor.Editor = real
+
+    def equations(self):
+        with office.MathEngine(self.ctx) as engine:
+            found = [o for o in office.objects(self.doc) if office.is_equation(self.doc, o)]
+            return [to_latex(office.object_tree(engine, self.doc, o)) for o in office.in_order(self.doc, found)]
+
+    def expect(self, wanted, kind, item):
+        got = self.equations()
+        return say(len(got) == len(wanted) and all(same(a, b) for a, b in zip(got, wanted)), kind, item, "%s instead of %s" % (got, wanted))
+
+    def undo(self):
+        self.doc.getUndoManager().undo()
+
+    def close(self):
+        self.doc.close(True)
+
+
+def answered(module, name, value):
+    """Replace a dialog by its answer."""
+    real = getattr(module, name)
+
+    class Answered(real):
+        def run(self):
+            return value(self) if callable(value) else value
+    setattr(module, name, Answered)
+    return lambda: setattr(module, name, real)
+
+
+def inserting(w, pick):
+    for look in ("latex", "mathtype", "word", "math"):
+        settings.save(w.ctx, look=look, size=0, colour="000000")
+        d = Work(w.ctx, w.office)
+        d.write("Kata ")
+        formulas = pick(4)
+        d.insert(formulas[0])
+        d.write(" lalu ")
+        d.insert(formulas[1])
+        d.write("\n")
+        d.insert(formulas[2], "display")
+        d.write("\n")
+        d.insert(formulas[3], "right")
+        d.write("\nakhir")
+        d.expect(formulas, "insert", look)
+        say(len(numbering.numbers(d.doc)) == 1, "insert", look + " number", len(numbering.numbers(d.doc)))
+        paragraphs = [p.getString() for p in iterate(d.text)]
+        say(paragraphs[0].startswith("Kata") and "lalu" in paragraphs[0] and paragraphs[-1] == "akhir", "insert", look + " text around", paragraphs)
+        if look != "math":                              # level with the line: the depth of the picture under it
+            for o in office.objects(d.doc):
+                say(o.AnchorType.value == "AS_CHARACTER" and o.VertOrientPosition <= 0, "insert", look + " on the line", o.VertOrientPosition)
+        # saved and opened again
+        for ending, kind in (("odt", "writer8"), ("docx", "MS Word 2007 XML")):
+            path = "%s/%s.%s" % (tempfile.mkdtemp(dir=FOLDER), look, ending)
+            d.doc.storeToURL("file://" + path, (prop("FilterName", kind),))
+            again = Work(w.ctx, w.office, w.office.open("file://" + path))
+            if (look, ending) == ("math", "docx"):      # LibreOffice's own writer and reader of Word equations
+                say(len(again.equations()) == 4, "save", "math docx", again.equations())
+            else:
+                again.expect(formulas, "save", "%s %s" % (look, ending))
+            again.close()
+        d.close()
+    settings.save(w.ctx, look="latex")
+
+
+def iterate(text):
+    e = text.createEnumeration()
+    while e.hasMoreElements():
+        yield e.nextElement()
+
+
+def editing(w, pick):
+    d = Work(w.ctx, w.office)
+    formulas = pick(3)
+    for f in formulas:
+        d.write("a ")
+        d.insert(f)
+    objects = office.in_order(d.doc, office.objects(d.doc))
+    d.doc.getCurrentController().select(objects[1])
+    say(office.selected_equation(d.doc) is not None, "edit", "selection is an equation")
+    seen = []
+    new = pick(1)[0] + "+1"
+
+    def answer(self):
+        seen.append(self.edit.getText() or self.latex)
+        return from_latex(new)
+    back = answered(editor, "Editor", answer)
+    d.do("edit")
+    back()
+    say(seen and same(to_latex(from_latex(seen[0])), formulas[1]), "edit", "editor shows the equation", seen)
+    d.expect([formulas[0], new, formulas[2]], "edit", "changed in place")
+    d.undo()
+    d.expect(formulas, "undo", "edit")
+    # going from one to the next
+    d.doc.getCurrentController().select(d.text.getStart())
+    order = []
+    for _ in range(4):
+        d.do("next")
+        o = office.selected_equation(d.doc)
+        order.append(o.Name if o else None)
+    names = [o.Name for o in office.in_order(d.doc, office.objects(d.doc))]
+    say(order == names + names[:1], "move", "next equation", "%s, equations %s" % (order, names))
+    # toggle there and back
+    objects = office.in_order(d.doc, office.objects(d.doc))
+    d.doc.getCurrentController().select(objects[0])
+    d.do("toggle")
+    say(re.search(r"\$.+\$", d.text.getString()) and len(d.equations()) == 2, "toggle", "to LaTeX", d.text.getString())
+    d.do("toggle")
+    d.expect(formulas, "toggle", "and back")
+    d.close()
+    # looks
+    d = Work(w.ctx, w.office)
+    for f in formulas:
+        d.write("b ")
+        d.insert(f)
+    for look, size, colour in (("mathtype", 14, "C00000"), ("latex", 20, "0000FF"), ("math", 12, "000000"), ("latex", 0, "000000")):
+        back = answered(dialogs, "FormatDialog", {"look": look, "size": size, "colour": colour, "scope": "all", "default": False})
+        d.do("format")
+        back()
+        say(not any("could not" in s for s in d.said), "format", look, d.said)
+        plain = [re.sub(r"\\textcolor\[HTML\]\{%s\}" % colour, "", f) for f in d.equations()]
+        d.expect(formulas, "format", "%s %s %s" % (look, size, colour)) if colour == "000000" or look != "math" else say(len(plain) == 3, "format", look)
+        if look != "math" and size:
+            say(all(abs(office.style_of(w.ctx, d.doc, o)["size"] - size) < .1 for o in office.objects(d.doc)), "format", "size %d" % size)
+    d.close()
+
+
+def latex_text(w, pick):
+    d = Work(w.ctx, w.office)
+    a, b, c, e = pick(4)
+    d.write("Untuk $%s$ dan \\(%s\\), harga $5 saja.\n$$%s$$\n\\[%s\\]\nrusak $\\frac{a$ di sini" % (a, b, c, e))
+    before = d.text.getString()
+    d.do("fromlatex")
+    d.expect([a, b, c, e], "from LaTeX", "all")
+    after = d.text.getString()
+    say("harga $5 saja" in after, "from LaTeX", "a price stays", after)
+    say("$\\frac{a$" in after and any("\\frac{a" in s for s in d.said), "from LaTeX", "a damaged one stays and is named", d.said)
+    d.do("tolatex")
+    say(not d.equations(), "to LaTeX", "all", d.equations())
+    text = d.text.getString()
+    say(text.count("\\[") == 2 and text.count("$") >= 6, "to LaTeX", "marks", text)
+    d.do("fromlatex")
+    d.expect([a, b, c, e], "from LaTeX", "again")
+    d.undo()
+    d.undo()
+    d.undo()
+    say(d.text.getString() == before, "undo", "three conversions", d.text.getString())
+    d.close()
+    # in a table, a frame's text, a footnote and a header
+    d = Work(w.ctx, w.office)
+    table = d.doc.createInstance("com.sun.star.text.TextTable")
+    table.initialize(2, 2)
+    d.text.insertTextContent(d.text.getEnd(), table, False)
+    table.getCellByName("B2").setString("$%s$" % a)
+    note = d.doc.createInstance("com.sun.star.text.Footnote")
+    d.text.insertTextContent(d.text.getEnd(), note, False)
+    note.setString("lihat $%s$" % b)
+    style = d.doc.getStyleFamilies().getByName("PageStyles").getByName("Standard")
+    style.HeaderIsOn = True
+    style.HeaderText.setString("$%s$" % c)
+    d.do("fromlatex")
+    say(len(d.equations()) == 3, "from LaTeX", "table, footnote and header", d.equations())
+    back = answered(dialogs, "ExportDialog", {"folder": tempfile.mkdtemp(dir=FOLDER), "pattern": "r-##", "kinds": ["svg"]})
+    d.do("exportfiles")
+    back()
+    say(" 3." in " ".join(d.said), "export", "from table, footnote and header", d.said)
+    d.do("tolatex")
+    say(table.getCellByName("B2").getString()[:1] in "$\\" and "$" in note.getString() + "\\", "to LaTeX", "table and footnote", table.getCellByName("B2").getString())
+    d.close()
+
+
+def numbers(w, pick):
+    settings.save(w.ctx, brackets="()", chapters=False)
+    d = Work(w.ctx, w.office)
+    formulas = pick(4)
+    d.insert(formulas[0], "display")
+    d.write("\nteks\n")
+    d.insert(formulas[1], "left")
+    d.write("\ndi baris ")
+    d.insert(formulas[2])
+    d.write(" ini\n")
+    d.insert(formulas[3], "display")
+    d.write("\n")
+    d.do("numberall")
+    shown = lambda: [f.getPresentation(False) for f in numbering.numbers(d.doc)]
+    say(shown() == ["1", "2", "3"], "number", "all equations on their own line", shown())
+    text = d.text.getString()
+    say(all("(%d)" % n in text for n in (1, 2, 3)), "number", "brackets", text)
+    d.view().gotoEnd(False)
+    for n in (1, 2):
+        d.write("Lihat ")
+        back = answered(reference, "ReferencePicker", lambda self, n=n: numbering.numbers(d.doc)[n])
+        d.do("reference")
+        back()
+    say(d.text.getString().endswith("Lihat (2)Lihat (3)"), "reference", "text", d.text.getString()[-30:])
+    # a new equation in front: the rest moves up
+    d.doc.getCurrentController().select(d.text.getStart())
+    d.view().gotoStart(False)
+    d.insert(pick(1)[0], "right")
+    d.do("numberupdate")
+    say(shown() == ["1", "2", "3", "4"], "number", "one more in front", shown())
+    say(d.text.getString().endswith("Lihat (3)Lihat (4)"), "reference", "follows", d.text.getString()[-30:])
+    for brackets in ("[]", "", "()"):
+        back = answered(dialogs, "NumberDialog", {"brackets": brackets, "chapters": False})
+        d.do("numberformat")
+        back()
+        l, r = brackets or ("", "")
+        say(d.text.getString().endswith("Lihat %s3%sLihat %s4%s" % (l, r, l, r)), "number", "brackets " + (brackets or "none"), d.text.getString()[-40:])
+    paths = []
+    for name in ("export", "exportword"):
+        path = "%s/%s.docx" % (tempfile.mkdtemp(dir=FOLDER), name)
+        d.commands.save_as = lambda *a, path=path: path
+        d.do(name)
+        paths.append(path)
+        xml = zipfile.ZipFile(path).read("word/document.xml").decode()
+        say(xml.count("SEQ ") >= 4, "export", name + " keeps the numbers", xml.count("SEQ "))
+    d.close()
+
+
+def exporting(w, pick):
+    d = Work(w.ctx, w.office)
+    formulas = pick(5)
+    for i, f in enumerate(formulas):
+        d.write("\nsoal ")
+        d.insert(f, "inline" if i % 2 else "display")
+    before = d.text.getString()
+    for name in ("export", "exportword"):
+        path = "%s/%s.docx" % (tempfile.mkdtemp(dir=FOLDER), name)
+        d.commands.save_as = lambda *a, path=path: path
+        d.do(name)
+        say(" 5\n" in " ".join(d.said) + "\n" and not any("could not" in s for s in d.said), "export", name + " count", d.said)
+        z = zipfile.ZipFile(path)
+        for n in z.namelist():
+            if n.endswith((".xml", ".rels")):
+                try:
+                    minidom.parseString(z.read(n))
+                except Exception as e:
+                    say(False, "export", "%s %s" % (name, n), e)
+        xml = z.read("word/document.xml").decode()
+        if name == "export":
+            data = [z.read(n) for n in z.namelist() if n.startswith("word/embeddings/")]
+            got = sorted(to_latex(read_equation(x)) for x in data)
+            say(got == sorted(to_latex(from_latex(f)) for f in formulas), "export", "MathType objects", got)
+            say(xml.count("Equation.DSMT4") == 5, "export", "class", xml.count("Equation.DSMT4"))
+        else:
+            say(len(re.findall(r"<m:oMath[ >]", xml)) == 5, "export", "Word equations", len(re.findall(r"<m:oMath[ >]", xml)))
+            from mtmath import native
+            math = ['<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"%s' % m
+                    for m in re.findall(r"<m:oMath(?:[ ][^>]*)?(>.*?</m:oMath>)", xml, re.S)]
+            for m, f in zip(math, formulas) if to_omml else ():
+                got = native.to_latex(native._core.call("fromOmml", xml=m))
+                say(same(got, f), "export", "Word equation", "%s instead of %s" % (got, f))
+        again = Work(w.ctx, w.office, w.office.open("file://" + path))
+        if name == "export":
+            again.do("import")
+            again.expect(formulas, "import", "the exported MathType objects")
+            say(all(office.is_picture(o) for o in office.objects(again.doc)), "import", "editable")
+        else:
+            say(len(again.equations()) == 5, "import", "Word equations", again.equations())
+        again.close()
+    say(d.text.getString() == before, "export", "document untouched")
+    d.expect(formulas, "export", "document untouched")
+    folder = tempfile.mkdtemp(dir=FOLDER)
+    back = answered(dialogs, "ExportDialog", {"folder": folder, "pattern": "rumus-##", "kinds": ["svg", "png", "wmf", "tex", "mml"]})
+    d.do("exportfiles")
+    back()
+    names = sorted(os.listdir(folder))
+    say(len(names) == 25, "export", "files", names)
+    for i, f in enumerate(formulas, 1):
+        def data(kind):
+            with open("%s/rumus-%02d.%s" % (folder, i, kind), "rb") as x:
+                return x.read()
+        say(same(data("tex").decode(), f), "export", "tex", data("tex"))
+        say(same(to_latex(read_equation(data("wmf"))), f), "export", "wmf")
+        say(data("png")[:4] == b"\x89PNG" and len(data("png")) > 300, "export", "png")
+        for kind in ("svg", "mml"):
+            minidom.parseString(data(kind))
+    d.close()
+    empty = Work(w.ctx, w.office)
+    for name in ("import", "next", "previous", "reference", "number", "fromlatex", "toggle", "numberall", "tolatex"):
+        empty.do(name)
+        say(empty.said, "empty document", name + " says something", empty.said)
+    empty.close()
+
+
+PARTS = {"inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
+FOLDER = tempfile.mkdtemp(prefix="fi-office")
+with Office(FOLDER) as running:
+    rng = random.Random(int(sys.argv[2]))
+
+    class Base:
+        ctx, office = running.ctx, running
+    for part_name in sys.argv[3:]:
+        try:
+            PARTS[part_name](Base, lambda n: rng.sample(FORMULAS, n))
+        except Exception:
+            say(False, "error", "stopped", traceback.format_exc()[-480:])

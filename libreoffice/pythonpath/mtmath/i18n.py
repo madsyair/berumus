@@ -1,0 +1,303 @@
+"""Interface language: English by default, Indonesian when the user picks it."""
+import os
+
+LANGUAGES = ("en", "id")
+_current = "en"
+
+INDONESIAN = {
+    # menu
+    "Equation editor…": "Editor persamaan…",
+    "Insert equation": "Sisipkan persamaan",
+    "In the line of text…": "Di dalam baris teks…",
+    "On its own line…": "Di baris sendiri…",
+    "Number at the right…": "Bernomor di kanan…",
+    "Number at the left…": "Bernomor di kiri…",
+    "Equation from a picture": "Persamaan dari gambar",
+    "Picture on the clipboard…": "Gambar di papan klip…",
+    "Picture file…": "Berkas gambar…",
+    "The selected picture…": "Gambar yang dipilih…",
+    "Remove the recogniser from this computer…": "Hapus pengenal dari komputer ini…",
+    "Format equations…": "Format persamaan…",
+    "Switch between equation and LaTeX": "Bolak-balik persamaan dan LaTeX",
+    "Next equation": "Persamaan berikutnya",
+    "Previous equation": "Persamaan sebelumnya",
+    "Equation numbers": "Nomor persamaan",
+    "Format numbers…": "Format nomor…",
+    "Update numbers": "Perbarui nomor",
+    "Convert": "Konversi",
+    "MathType objects to editable equations": "Objek MathType ke persamaan yang bisa diedit",
+    "LaTeX ($…$) to equations": "LaTeX ($…$) ke persamaan",
+    "All equations to LaTeX": "Semua persamaan ke LaTeX",
+    "Save": "Simpan",
+    "DOCX copy with MathType equations…": "Salinan DOCX dengan persamaan MathType…",
+    "DOCX copy with Word equations…": "Salinan DOCX dengan persamaan Word…",
+    "Equations as picture or LaTeX files…": "Persamaan sebagai berkas gambar atau LaTeX…",
+    "Number this equation": "Beri nomor persamaan ini",
+    "Number all display equations": "Beri nomor semua persamaan yang berdiri sendiri",
+    "Insert equation reference…": "Sisipkan rujukan persamaan…",
+    "Bahasa Indonesia": "English",       # the entry names the other language
+    # messages of the menu commands
+    "Open a Writer document first.": "Buka dokumen Writer terlebih dahulu.",
+    "An error occurred:": "Terjadi kesalahan:",
+    "Differences in appearance:": "Perbedaan tampilan:",
+    "%d could not be converted and were left as they are:":
+        "%d tidak dapat dikonversi dan dibiarkan:",
+    "There are no MathType equations in this document.":
+        "Tidak ada persamaan MathType di dokumen ini.",
+    "MathType equations converted: %d.": "%d persamaan MathType dikonversi.",
+    "document": "dokumen",
+    "Choose another name; the open document will not be overwritten.":
+        "Pilih nama lain; dokumen yang sedang dibuka tidak ditimpa.",
+    "Equations saved as MathType objects: %d\n%s":
+        "%d persamaan disimpan sebagai objek MathType di\n%s",
+    "There is no LaTeX between $…$, $$…$$, \\(…\\) or \\[…\\].":
+        "Tidak ada LaTeX di antara $…$, $$…$$, \\(…\\) atau \\[…\\].",
+    "LaTeX formulas converted: %d.": "%d rumus LaTeX dikonversi.",
+    "Equations turned into LaTeX text: %d.": "%d persamaan diubah menjadi teks LaTeX.",
+    "The interface is now in English. The menu follows when LibreOffice is restarted.":
+        "Tampilan sekarang berbahasa Indonesia. Menu ikut berubah setelah LibreOffice "
+        "dibuka ulang.",
+    # numbering
+    "Select an equation, or put the cursor on its line.":
+        "Pilih persamaannya, atau letakkan kursor di barisnya.",
+    "This equation already has a number.": "Persamaan ini sudah bernomor.",
+    "Only an equation on a line of its own can be numbered.":
+        "Hanya persamaan yang berdiri sendiri di barisnya yang bisa diberi nomor.",
+    "Equations numbered: %d.": "%d persamaan diberi nomor.",
+    "There are no numbered equations yet.": "Belum ada persamaan yang bernomor.",
+    "Put the cursor in the text first.": "Letakkan kursor di dalam teks dulu.",
+    "Equation Reference": "Rujukan Persamaan",
+    "Refer to equation:": "Rujuk ke persamaan:",
+    # undo list
+    "Number equation": "Beri nomor persamaan",
+    "Number equations": "Beri nomor persamaan",
+    "Equation reference": "Rujukan persamaan",
+    "Equation": "Persamaan",
+    "Convert MathType": "Konversi MathType",
+    "LaTeX to formulas": "LaTeX ke rumus",
+    "Formulas to LaTeX": "Rumus ke LaTeX",
+    # editor
+    "Equation Editor": "Editor Persamaan",
+    "Palette:": "Palet:",
+    "Next empty box □": "Kotak □ berikutnya",
+    "Open MathType…": "Buka MathType…",
+    "Open a MathType .wmf file or an OLE object (.bin)":
+        "Buka berkas .wmf MathType atau objek OLE .bin",
+    "Save MathType…": "Simpan MathType…",
+    "Save as a .wmf file that MathType can open": "Simpan sebagai .wmf yang bisa dibuka MathType",
+    "Update": "Perbarui",
+    "Insert": "Sisipkan",
+    "Cancel": "Batal",
+    "Note: %s": "Perhatian: %s",
+    "Fix the formula first: %s": "Perbaiki rumus dulu: %s",
+    "MathType picture (*.wmf)": "Gambar MathType (*.wmf)",
+    "MathType equation (*.wmf, *.bin)": "Persamaan MathType (*.wmf, *.bin)",
+    "equation.wmf": "persamaan.wmf",
+    "The file cannot be read: %s": "Berkas tidak dapat dibaca: %s",
+    "Cannot save: %s": "Tidak dapat disimpan: %s",
+    "Saved: %s": "Tersimpan: %s",
+    "The formula is still empty": "Rumus masih kosong",
+    # look of equations
+    "Format Equations": "Format Persamaan",
+    "Format equations": "Format persamaan",
+    "Look:": "Tampilan:",
+    "LaTeX (Latin Modern)": "LaTeX (Latin Modern)",
+    "Times (STIX Two)": "Times (STIX Two)",
+    "Word (Cambria Math)": "Word (Cambria Math)",
+    "LibreOffice Math formula": "Rumus LibreOffice Math",
+    "Size (points):": "Ukuran (poin):",
+    "Empty: the size of the text around it": "Kosong: mengikuti ukuran teks di sekitarnya",
+    "Colour (RRGGBB):": "Warna (RRGGBB):",
+    "The selected equation": "Persamaan yang dipilih",
+    "All equations in the document": "Semua persamaan di dokumen",
+    "Only equations made from now on": "Hanya persamaan yang dibuat sesudah ini",
+    "Also use this look for new equations": "Pakai juga untuk persamaan baru",
+    "Apply": "Terapkan",
+    "Use a size from 4 to 96 and a colour such as 0000FF.":
+        "Pakai ukuran 4 sampai 96 dan warna seperti 0000FF.",
+    "Cambria Math (or python3-fonttools) is not installed; STIX Two is used instead.":
+        "Cambria Math (atau python3-fonttools) belum terpasang; dipakai STIX Two.",
+    "Equations changed: %d.": "%d persamaan diubah.",
+    "The text kept with this equation is damaged.":
+        "Teks yang disimpan bersama persamaan ini rusak.",
+    "the text kept with this equation is damaged":
+        "teks yang disimpan bersama persamaan ini rusak",
+    "Select an equation, or put the cursor in LaTeX between $…$, $$…$$, \\(…\\) or \\[…\\].":
+        "Pilih persamaan, atau letakkan kursor di LaTeX di antara $…$, $$…$$, \\(…\\) atau "
+        "\\[…\\].",
+    "There are no equations in this document.": "Tidak ada persamaan di dokumen ini.",
+    # number format
+    "Equation Numbers": "Nomor Persamaan",
+    "Brackets:": "Kurung:",
+    "Number by chapter, such as (2.1)": "Nomori per bab, misalnya (2.1)",
+    "Format equation numbers": "Format nomor persamaan",
+    "The chapters have no numbers yet. Turn them on for level 1 in Tools > Heading Numbering; "
+    "the equation numbers follow.":
+        "Bab belum bernomor. Aktifkan untuk tingkat 1 di Alat > Penomoran Judul (Tools > "
+        "Heading Numbering); nomor persamaan akan mengikuti.",
+    # export
+    "Equations saved as Word equations: %d\n%s": "%d persamaan disimpan sebagai persamaan Word di\n%s",
+    "Equations saved in %s: %d.": "Persamaan yang disimpan di %s: %d.",
+    "Save Equations as Files": "Simpan Persamaan sebagai Berkas",
+    "Folder:": "Folder:",
+    "Choose…": "Pilih…",
+    "Names:": "Nama:",
+    "equation": "persamaan",
+    "## becomes the number": "## diganti nomor",
+    "WMF (opens in MathType)": "WMF (bisa dibuka MathType)",
+    "This folder does not exist.": "Folder ini tidak ada.",
+    "Write a file name without /.": "Tulis nama berkas tanpa /.",
+    "Choose at least one kind of file.": "Pilih sedikitnya satu jenis berkas.",
+    # equations from pictures
+    "There is no picture on the clipboard. Take a screenshot of the equation and copy it first.":
+        "Tidak ada gambar di papan klip. Ambil tangkapan layar persamaannya dan salin dulu.",
+    "Pictures": "Gambar",
+    "Select a picture in the document first.": "Pilih gambar di dokumen dulu.",
+    "This is already an equation; double-click it to edit it.":
+        "Ini sudah berupa persamaan; klik dua kali untuk mengeditnya.",
+    "Reading equations from pictures needs a recogniser that runs on this computer; your "
+    "pictures are not sent anywhere. It is downloaded once (about 250 MB, from github.com and "
+    "pypi.org).\n\nDownload it now?":
+        "Membaca persamaan dari gambar memerlukan pengenal yang berjalan di komputer ini; gambar "
+        "Anda tidak dikirim ke mana pun. Pengenal diunduh sekali saja (sekitar 250 MB, dari "
+        "github.com dan pypi.org).\n\nUnduh sekarang?",
+    "Setting up the recogniser": "Menyiapkan pengenal",
+    "Reading the equation…": "Membaca persamaan…",
+    "The recogniser is not on this computer.": "Pengenal tidak ada di komputer ini.",
+    "Remove the recogniser in %s?": "Hapus pengenal di %s?",
+    "Python 3 was not found on this computer.": "Python 3 tidak ditemukan di komputer ini.",
+    "Preparing Python…": "Menyiapkan Python…",
+    "Install the package python3-venv first:\n%s": "Pasang dulu paket python3-venv:\n%s",
+    "Downloading the program parts…": "Mengunduh bagian program…",
+    "Downloading the recogniser: %d MB": "Mengunduh pengenal: %d MB",
+    "Trying it out…": "Mencoba…",
+    "Ready.": "Siap.",
+    "Cancelled.": "Dibatalkan.",
+    "The download failed: %s": "Pengunduhan gagal: %s",
+    "The downloaded file is damaged: %s": "Berkas yang diunduh rusak: %s",
+    "No equation was found in this picture.": "Tidak ada persamaan yang ditemukan di gambar ini.",
+    "One moment…": "Sebentar…",
+    # editor
+    "My equations": "Persamaan saya",
+    "Search results": "Hasil pencarian",
+    "Search for a symbol by name": "Cari simbol menurut nama LaTeX-nya",
+    "Find": "Cari",
+    "No symbol has this name.": "Tidak ada simbol dengan nama ini.",
+    "Nothing here yet.": "Belum ada isinya.",
+    "Matrix": "Matriks",
+    "Rows × columns of a new matrix": "Baris × kolom matriks baru",
+    "Write the size of the matrix like this: 3×4": "Tulis ukuran matriks seperti ini: 3×4",
+    "Colour…": "Warna…",
+    "Colour the selected part of the source": "Warnai bagian teks yang dipilih",
+    "Select a complete part of the equation first.": "Pilih dulu bagian persamaan yang utuh.",
+    "red": "merah",
+    "blue": "biru",
+    "green": "hijau",
+    "orange": "jingga",
+    "purple": "ungu",
+    "brown": "cokelat",
+    "teal": "hijau kebiruan",
+    "magenta": "magenta",
+    "gray": "abu-abu",
+    "Add to my equations": "Tambah ke milik saya",
+    "Remove from my equations": "Hapus dari milik saya",
+    "Click the equation to remove.": "Klik persamaan yang akan dihapus.",
+    "This page is full; remove an equation first.": "Halaman ini penuh; hapus satu persamaan dulu.",
+    "Paste": "Tempel",
+    "Replace the equation with LaTeX or MathML from the clipboard":
+        "Ganti persamaan dengan LaTeX atau MathML dari papan klip",
+    "There is no text on the clipboard.": "Tidak ada teks di papan klip.",
+    "Copy": "Salin",
+    "Copied to the clipboard": "Disalin ke papan klip",
+    "Insert:": "Sisipkan:",
+    "In the line of text": "Di dalam baris teks",
+    "On its own line": "Di baris sendiri",
+    "On its own line, number at the right": "Di baris sendiri, nomor di kanan",
+    "On its own line, number at the left": "Di baris sendiri, nomor di kiri",
+    # palette pages
+    "Structures": "Struktur",
+    "Sums & integrals": "Jumlah & integral",
+    "Matrices": "Matriks",
+    "Operators": "Operator",
+    "Relations": "Relasi",
+    "Arrows": "Panah",
+    "Greek": "Yunani",
+    "Accents & letters": "Aksen & huruf",
+    # LaTeX errors
+    "%s (position %d)": "%s (posisi %d)",
+    "'%s' expected": "diharapkan '%s'",
+    "formula nested too deeply": "rumus terlalu dalam",
+    "formula is incomplete": "rumus belum lengkap",
+    "unmatched }": "kurung } tidak berpasangan",
+    "'%s' is out of place": "'%s' tidak pada tempatnya",
+    "double subscript": "subskrip ganda",
+    "double superscript": "superskrip ganda",
+    "missing argument": "argumen tidak ada",
+    "missing }": "kurung } kurang",
+    "unknown bracket: %s": "tanda kurung tidak dikenal: %s",
+    "unknown command: %s": "perintah tidak dikenal: %s",
+    "unknown environment: %s": "lingkungan tidak dikenal: %s",
+    "\\end does not match \\begin{%s}": "\\end tidak cocok dengan \\begin{%s}",
+    "unknown colour: %s": "warna tidak dikenal: %s",
+    # differences in appearance
+    "the direction of a contour integral is not shown":
+        "arah putaran integral lingkar tidak ditampilkan",
+    "a horizontal square bracket became a curly brace":
+        "kurung siku mendatar diganti kurung kurawal",
+    "a slanted strike became a horizontal strike": "coretan miring diganti coretan mendatar",
+    "the box around the formula was left out": "kotak di sekeliling rumus dihilangkan",
+    "the lines of a table were left out": "garis tabel dihilangkan",
+    # file errors
+    "%d of %d equations could not be placed": "%d dari %d persamaan tidak dapat ditempatkan",
+    "not an OLE compound file": "bukan berkas objek OLE",
+    "no MathType equation in this file": "tidak ada persamaan MathType di berkas ini",
+    "damaged MathType data": "data MathType rusak",
+    "the equation data is damaged": "data persamaan rusak",
+    "the equation cannot be handled": "persamaan ini tidak dapat diolah",
+    "the equation is too large": "persamaan terlalu besar",
+    "no equation data in this object": "tidak ada data persamaan di objek ini",
+    "MathType template %s is not supported": "bentuk MathType nomor %s tidak didukung",
+    "MathType format version %s is not supported": "format MathType versi %s tidak didukung",
+    "the MathML text is not well formed": "teks MathML tidak tersusun dengan benar",
+    "the font %s is not loaded": "huruf %s tidak termuat",
+    "LibreOffice cannot read this equation": "LibreOffice tidak dapat membaca persamaan ini",
+}
+
+
+def tr(text, *args):
+    """The text in the chosen language; args fill its % places."""
+    if _current == "id":
+        text = INDONESIAN.get(text, text)
+    return text % args if args else text
+
+
+def language():
+    return _current
+
+
+def set_language(code):
+    global _current
+    _current = code if code in LANGUAGES else "en"
+
+
+def _settings_file(ctx):
+    import uno
+    paths = ctx.ServiceManager.createInstanceWithContext(
+        "com.sun.star.util.PathSubstitution", ctx)
+    return os.path.join(uno.fileUrlToSystemPath(
+        paths.substituteVariables("$(user)", True)), "mtmath-language.txt")
+
+
+def load(ctx):
+    """Use the language saved in the LibreOffice profile."""
+    try:
+        with open(_settings_file(ctx), encoding="ascii") as f:
+            set_language(f.read().strip())
+    except (OSError, ValueError):
+        set_language("en")
+
+
+def save(ctx, code):
+    set_language(code)
+    with open(_settings_file(ctx), "w", encoding="ascii") as f:
+        f.write(_current)

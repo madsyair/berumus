@@ -1,0 +1,13 @@
+node_modules/
+target/
+__pycache__/
+/word/web/
+/word/dist/
+/word/models/
+/word/out/
+/word/server/bin/
+/word/server/obj/
+/harness/out/
+*.oxt
+*.deb
+*.exe
