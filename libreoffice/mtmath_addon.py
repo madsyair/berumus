@@ -293,7 +293,7 @@ class Commands(unohelper.Base, XJobExecutor):
         path = self.save_as(doc, "-mathtype", "Word (*.docx)", ".docx")
         if path:
             done, errors = office.export_docx(self.ctx, doc, path)
-            self.report(tr("Equations saved as MathType objects: %d\n%s", done, path), (), errors)
+            self.report(tr("Equations saved as equation objects: %d\n%s", done, path), (), errors)
 
     def do_exportword(self, doc):
         from mtmath import office

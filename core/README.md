@@ -19,7 +19,7 @@ The WebAssembly module needs `'wasm-unsafe-eval'` in the page's content security
 | op | Request | Answer |
 |---|---|---|
 | `fromLatex`, `toLatex` | `latex` / `tree` | tree / text |
-| `readFile` | `data`: MathType object (.bin) or picture (.wmf), or bare MTEF | tree |
+| `readFile` | `data`: equation object (.bin) or picture (.wmf), or bare MTEF | tree |
 | `fromMtef` | `data` | tree |
 | `toOle`, `toMtef` | `tree`, `inline`, `size` (points) | bytes |
 | `fromMathml`, `toMathml` | `xml` / `tree`, `display` | tree / text |
@@ -44,7 +44,7 @@ Documents (docx, numbering), dialogs and settings stay in the add-ins.
 
 ## Differences from the first versions
 
-Checked on 1,261 formulas. LaTeX, MathType objects, Word equations and LibreOffice Math text are the same as before. Changed on purpose:
+Checked on 1,261 formulas. LaTeX, equation objects, Word equations and LibreOffice Math text are the same as before. Changed on purpose:
 
 - One set of features for both: `\color` and `\textcolor`, sizes such as `\large`, `\overbracket`, `\overarc` and so on.
 - AsciiMath uses the names in its documentation: `bbb`, `cc`, `fr` (the Word version wrote `bb`, `cal`, `frak`).

@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `berumus-libreoffice_0.6.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.6.1_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./berumus-libreoffice_0.6.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.6.1_all.deb
 
 4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
@@ -46,7 +46,7 @@ Ini bukan add-in Word, yang punya installer sendiri. Keduanya bisa dipasang bers
 | Bolak-balik persamaan dan LaTeX | Alt+Shift+T pada persamaan atau pada teks LaTeX. |
 | Persamaan berikutnya / sebelumnya | Melompat antarpersamaan. |
 | Nomor persamaan | Memberi nomor, menyisipkan rujukan, mengatur kurung, dan menomori per bab seperti (2.1). |
-| Konversi | Objek MathType ke persamaan yang bisa diedit, LaTeX ke persamaan, dan persamaan ke LaTeX. |
+| Konversi | Objek persamaan ke persamaan yang bisa diedit, LaTeX ke persamaan, dan persamaan ke LaTeX. |
 | Simpan | Salinan DOCX dengan persamaan MathType atau persamaan Word, dan berkas SVG, PNG, WMF, LaTeX, atau MathML. |
 
 ## Gaya tampilan

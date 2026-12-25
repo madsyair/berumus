@@ -31,7 +31,7 @@ MENU = [
         ("A94", "Update numbers", "numberupdate"),
     ]),
     ("B0", "Convert", [
-        ("B00", "MathType objects to editable equations", "import"),
+        ("B00", "Equation objects to editable equations", "import"),
         ("B01", "LaTeX ($…$) to equations", "fromlatex"),
         ("B02", "All equations to LaTeX", "tolatex"),
     ]),

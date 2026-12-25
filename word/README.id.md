@@ -21,7 +21,7 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 
 ## Yang bisa dilakukan
 
-- **Editor**: rumus diketik dan diubah langsung di tampilannya, dan kode LaTeX di bawahnya selalu ikut berubah. Ketik `/` untuk pecahan, `^` untuk pangkat, `_` untuk indeks, dan `Tab` untuk pindah kotak. Semuanya juga bisa dengan klik: 14 tombol kelompok (pecahan dan akar, kurung, jumlah dan integral, matriks, aksen, Yunani, dan lain-lain) membuka simbol dan bentuknya, seperti di MathType. Hasilnya bisa berupa persamaan Word atau objek MathType.
+- **Editor**: rumus diketik dan diubah langsung di tampilannya, dan kode LaTeX di bawahnya selalu ikut berubah. Ketik `/` untuk pecahan, `^` untuk pangkat, `_` untuk indeks, dan `Tab` untuk pindah kotak. Semuanya juga bisa dengan klik: 14 tombol kelompok (pecahan dan akar, kurung, jumlah dan integral, matriks, aksen, Yunani, dan lain-lain) membuka simbol dan bentuknya, seperti di MathType. Hasilnya bisa berupa persamaan Word atau objek persamaan (Equation object).
 - **B, I, A, Huruf, Ukuran**: pilih bagian rumus, lalu jadikan tebal, miring, tegak, ℝ, skrip, atau fraktur, atau ubah ukurannya (normal, pangkat/indeks, kecil, besar).
 - **Edit selected equation**: membuka persamaan MathType, Equation Editor 3.0, atau Word yang dipilih.
 - **From picture**: membaca rumus cetak dari berkas gambar, tangkapan layar (Ctrl+V), atau gambar di dokumen.
@@ -32,7 +32,7 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 
 ## Posisi rumus di kalimat
 
-Rumus selalu berupa objek yang bisa dibuka lagi: persamaan Word, atau objek MathType (`Equation.DSMT4`). Garis dasarnya sama dengan garis dasar kata di sebelahnya, dan ukurannya mengikuti teks. Jika bagian atas rumus terpotong, ubah jarak baris paragraf dari **Exactly** ke **Single** atau **Multiple**.
+Rumus selalu berupa objek yang bisa dibuka lagi: persamaan Word, atau objek persamaan (`Equation.DSMT4`, bisa dibuka di MathType). Garis dasarnya sama dengan garis dasar kata di sebelahnya, dan ukurannya mengikuti teks. Jika bagian atas rumus terpotong, ubah jarak baris paragraf dari **Exactly** ke **Single** atau **Multiple**.
 
 ## Mengubah `$…$` menjadi `[tex]…[/tex]` untuk soal ujian
 
@@ -46,7 +46,7 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 
 - Pemasangan, tab, dan panel sudah diuji di Windows dengan tiruan Word. Di Word asli (Microsoft 365), tab, panel, dan penyisipan sudah berjalan, dan MathType 7 membuka objeknya. Bagian lain belum diuji di sana.
 - Pembaca gambar memerlukan beberapa detik (sekitar 4 sampai 15) dan masih sering salah pada matriks, bentuk per kasus, dan aksen. Bandingkan hasilnya dengan gambar.
-- Huruf Cambria Math dan huruf lain milik Anda hanya berlaku untuk persamaan Word. Objek MathType memakai huruf yang ikut dipasang; simbol yang tidak ada di huruf itu digambar dengan STIX Two.
+- Huruf Cambria Math dan huruf lain milik Anda hanya berlaku untuk persamaan Word. Objek persamaan memakai huruf yang ikut dipasang; simbol yang tidak ada di huruf itu digambar dengan STIX Two.
 - Tidak bisa dipakai di Word untuk Android, Mac, dan web.
 
 ## Membangun ulang

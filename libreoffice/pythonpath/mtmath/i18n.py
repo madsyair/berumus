@@ -25,7 +25,7 @@ INDONESIAN = {
     "Format numbers…": "Format nomor…",
     "Update numbers": "Perbarui nomor",
     "Convert": "Konversi",
-    "MathType objects to editable equations": "Objek MathType ke persamaan yang bisa diedit",
+    "Equation objects to editable equations": "Objek persamaan ke persamaan yang bisa diedit",
     "LaTeX ($…$) to equations": "LaTeX ($…$) ke persamaan",
     "All equations to LaTeX": "Semua persamaan ke LaTeX",
     "Save": "Simpan",
@@ -48,8 +48,8 @@ INDONESIAN = {
     "document": "dokumen",
     "Choose another name; the open document will not be overwritten.":
         "Pilih nama lain; dokumen yang sedang dibuka tidak ditimpa.",
-    "Equations saved as MathType objects: %d\n%s":
-        "%d persamaan disimpan sebagai objek MathType di\n%s",
+    "Equations saved as equation objects: %d\n%s":
+        "%d persamaan disimpan sebagai objek persamaan di\n%s",
     "There is no LaTeX between $…$, $$…$$, \\(…\\) or \\[…\\].":
         "Tidak ada LaTeX di antara $…$, $$…$$, \\(…\\) atau \\[…\\].",
     "LaTeX formulas converted: %d.": "%d rumus LaTeX dikonversi.",

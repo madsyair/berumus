@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `berumus-libreoffice_0.6.0_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.6.1_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./berumus-libreoffice_0.6.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.6.1_all.deb
 
 4. Open Writer. The menu bar has a **Berumus** menu.
 
@@ -46,7 +46,7 @@ The interface is in English. For Indonesian choose **Berumus > Bahasa Indonesia*
 | Switch between equation and LaTeX | Alt+Shift+T on an equation or on LaTeX text. |
 | Next / Previous equation | Jumps between equations. |
 | Equation numbers | Numbers equations, inserts references, sets the brackets, numbers by chapter as in (2.1). |
-| Convert | MathType objects to editable equations, LaTeX to equations, equations to LaTeX. |
+| Convert | Equation objects to editable equations, LaTeX to equations, equations to LaTeX. |
 | Save | DOCX copy with MathType or Word equations; SVG, PNG, WMF, LaTeX or MathML files. |
 
 ## Looks

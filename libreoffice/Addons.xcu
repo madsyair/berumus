@@ -130,7 +130,7 @@
 <node oor:name="Submenu">
 <node oor:name="B00" oor:op="replace">
 <prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?import</value></prop>
-<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">MathType objects to editable equations</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Equation objects to editable equations</value></prop>
 <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
 </node>
 <node oor:name="B01" oor:op="replace">
