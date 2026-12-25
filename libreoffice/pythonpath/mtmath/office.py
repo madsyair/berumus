@@ -10,7 +10,7 @@ from com.sun.star.embed.EmbedMapUnits import TWIP
 from com.sun.star.text.TextContentAnchorType import AS_CHARACTER
 
 from . import docx, settings
-from .equations import (insert_picture, is_picture, picture_style, picture_tree, pictures,
+from .equations import (discard, insert_picture, is_picture, picture_style, picture_tree, pictures,
                         stored, text_size, typeset)
 from .engine import (coloured, from_latex, from_mathml, read_equation, to_latex, to_mathml,
                      to_omml, to_starmath, uncoloured, write_mtef, write_ole)

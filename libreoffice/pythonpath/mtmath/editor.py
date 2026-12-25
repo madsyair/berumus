@@ -103,6 +103,7 @@ class Editor(Dialog):
         self.place = place or "inline"
         self.latex, self.busy, self.result = True, False, None
         self.icons, self.found = {}, []
+        self.icon_height = 25           # points
         self.page, self.removing = 0, False
         self.build()
         if tree is not None:
@@ -182,6 +183,7 @@ class Editor(Dialog):
 
     def run(self):
         self.show_window()
+        self.fit_icons()
         self.edit.setFocus()
         self.select_slot(0)
         try:
@@ -208,10 +210,19 @@ class Editor(Dialog):
                 m.Graphic, m.HelpText = self.icons[shown[i]], shown[i]
         self.model.getByName("forget").EnableVisible = self.page == len(PALETTE)
 
+    def fit_icons(self):
+        """Smaller symbols where the system's dialog letters make the buttons low (Windows)."""
+        button, peer = self.dialog.getControl("b0"), self.dialog.getPeer()
+        points = 72 / 25.4 * 1000 / peer.getInfo().PixelPerMeterY
+        room = (button.getPosSize().Height - 6) * points
+        if room < self.icon_height:
+            self.icon_height, self.icons = max(room, 8), {}
+            self.show_page()
+
     def icon(self, latex):
         tree = from_latex(latex)
         picture = typeset(self.ctx, tree, "mathtype", 14, display=False)
-        size = 14 * min(1, 39 / max(picture.width, 1), 25 / max(picture.height, 1))
+        size = 14 * min(1, 39 / max(picture.width, 1), self.icon_height / max(picture.height, 1))
         return self.drawn(tree, size, False, "mathtype")
 
     def change_page(self, event):

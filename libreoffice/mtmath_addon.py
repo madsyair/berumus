@@ -372,8 +372,8 @@ class Commands(unohelper.Base, XJobExecutor):
         if not ocr.ready():
             if not self.ask(tr("Reading equations from pictures needs a recogniser that runs on "
                                "this computer; your pictures are not sent anywhere. It is "
-                               "downloaded once (about 250 MB, from github.com and pypi.org).\n\n"
-                               "Download it now?")):
+                               "downloaded once (about 250 MB, from %s).\n\nDownload it now?",
+                               ocr.SITES)):
                 return
             job = ProgressDialog(self.ctx, self.window(), tr("Setting up the recogniser"),
                                  ocr.install).run()
@@ -387,7 +387,7 @@ class Commands(unohelper.Base, XJobExecutor):
             job = ProgressDialog(self.ctx, self.window(), tr("Reading the equation…"),
                                  lambda progress, stopped: ocr.read(path, stopped), False).run()
         finally:
-            os.unlink(path)
+            office.discard(path)
         if job.stopped.is_set() and not job.finished:
             return
         if job.error:

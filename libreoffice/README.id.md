@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb` diganti otomatis.
 
-3. Klik dua kali `formulaink-libreoffice_0.5.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `formulaink-libreoffice_0.5.1_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./formulaink-libreoffice_0.5.0_all.deb
+       sudo apt install ./formulaink-libreoffice_0.5.1_all.deb
 
 4. Buka Writer. Menu **FormulaInk** muncul di bilah menu.
 
@@ -24,6 +24,16 @@ Untuk melepas: `sudo apt remove formulaink-libreoffice`.
 LibreOffice dari Snap, Flatpak, atau libreoffice.org tidak membaca paket ini. Pakai `formulaink-libreoffice.oxt` lewat Perkakas > Manajer Ekstensi > Tambah.
 
 Tampilan bawaannya bahasa Inggris. Untuk berganti, pilih **FormulaInk > Bahasa Indonesia**. Dialog langsung berubah, sedangkan menu berubah setelah LibreOffice dibuka ulang.
+
+## Memasang di Windows
+
+1. Pasang LibreOffice 7.4 atau yang lebih baru jika belum ada, lalu tutup.
+2. Jalankan `FormulaInk-LibreOffice-Setup.exe`. Hak administrator tidak diperlukan. Windows bisa memperingatkan bahwa penerbitnya tidak dikenal, karena installer ini tidak bertanda tangan digital. Pilih More info, lalu Run anyway.
+3. Buka Writer. Menu **FormulaInk** muncul di bilah menu.
+
+Untuk melepas: Settings > Apps > FormulaInk for LibreOffice. Jika installer tidak menemukan LibreOffice, misalnya yang berasal dari Microsoft Store, tambahkan `formulaink-libreoffice.oxt` lewat Perkakas > Ekstensi > Tambah.
+
+Ini bukan add-in Word, yang punya installer sendiri. Keduanya bisa dipasang bersamaan.
 
 ## Isi menu FormulaInk
 
@@ -54,13 +64,13 @@ Palet simbol, pencarian simbol, matriks ukuran bebas, warna, dan halaman "Persam
 
 ## Persamaan dari gambar
 
-Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Paket `python3-venv` diperlukan.
+Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Di Ubuntu, paket `python3-venv` diperlukan. Di Windows, ekstensi juga mengunduh salinan Python sendiri dari nuget.org, dan Windows-nya harus 64-bit.
 
 Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terbaca persis. Matriks dan rumus bercabang sering salah baca. Tulisan tangan belum diuji. Selalu cocokkan hasilnya dengan gambarnya sebelum menyisipkan.
 
 ## Batasan
 
-- Diuji di LibreOffice 24.2 pada Ubuntu 24.04. Belum diuji di MathType atau Word yang asli.
+- Diuji di LibreOffice 24.2 pada Ubuntu 24.04, dan di LibreOffice 25.2 versi Windows 32-bit lewat Wine, bukan di Windows langsung. Belum diuji di MathType atau Word yang asli.
 - Persamaan diketik di kotak kode dengan pratinjau langsung, tidak langsung di atas gambarnya.
 - Hanya bekerja di Writer.
 - Dengan tampilan "Rumus LibreOffice Math", LibreOffice 24.2 sendiri bisa berhenti pada rumus panjang tertentu yang jarang ditemui (kesalahan memori di modul Math-nya; sekitar satu dari ribuan rumus acak yang panjang). Tampilan lain tidak memakai modul itu.
@@ -76,8 +86,9 @@ FormulaInk adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathTy
 
     ./build.sh formulaink-libreoffice.oxt
     ./build_deb.sh
+    ./build_windows.sh      # perlu NSIS
     python3 -m unittest discover -s tests
 
-Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `FORMULAINK_CORE=python soffice`.
+Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM serta Windows Intel/AMD). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `FORMULAINK_CORE=python soffice`.
 
 Lisensi huruf, pustaka, dan model ada di folder `licences`.

@@ -7,8 +7,10 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import urllib.request
+import zipfile
 
 from .engine import from_latex
 from .errors import LatexError
@@ -21,8 +23,18 @@ MODELS = {
     "encoder.onnx": "01bf5dc25539ca0cd5b1bd29296ea495977a6ba5f629dc4178277809d26e5e7d",
     "decoder.onnx": "bd695497bf1b22279b7626f5916c79226e1e244c84355f8da7edfd2d921d0072",
 }
-PACKAGES = ("onnxruntime", "numpy", "pillow")
 MODEL_BYTES = 179e6             # about; for the progress bar
+WINDOWS = sys.platform == "win32"
+PACKAGES = ["onnxruntime", "numpy", "pillow"]
+SITES = "github.com, pypi.org"
+if WINDOWS:
+    PACKAGES.append("msvc-runtime")     # onnxruntime needs it; Windows may lack it
+    SITES += ", nuget.org"
+# LibreOffice for Windows brings a Python without pip.  This is python.org's own package.
+PYTHON_VERSION = "3.13.17"
+PYTHON = "https://api.nuget.org/v3-flatcontainer/python/%s/python.%s.nupkg" % (
+    PYTHON_VERSION, PYTHON_VERSION)
+PYTHON_SHA256 = "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5"
 
 
 class OcrError(Exception):
@@ -30,11 +42,16 @@ class OcrError(Exception):
 
 
 def folder():
-    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    if WINDOWS:
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
     return os.path.join(base, "mtmath", "ocr")
 
 
 def _python():
+    if WINDOWS:
+        return os.path.join(folder(), "env", "tools", "python.exe")
     return os.path.join(folder(), "env", "bin", "python")
 
 
@@ -52,7 +69,8 @@ def _environment():
 def _run(command, cancelled=None):
     """Output of a command; stops it when cancelled() becomes true."""
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, env=_environment(), cwd=folder())
+                               stderr=subprocess.PIPE, env=_environment(), cwd=folder(),
+                               creationflags=subprocess.CREATE_NO_WINDOW if WINDOWS else 0)
     while True:
         try:
             out, err = process.communicate(timeout=0.5)
@@ -71,11 +89,13 @@ def install(progress, cancelled):
     """Download everything.  progress(part 0..1, text); raises OcrError."""
     home = folder()
     os.makedirs(os.path.join(home, "models"), exist_ok=True)
-    system = shutil.which("python3")
-    if system is None:
-        raise OcrError(tr("Python 3 was not found on this computer."))
     progress(0.0, tr("Preparing Python…"))
-    if not os.path.exists(os.path.join(home, "env", "bin", "pip")):
+    if WINDOWS:
+        _windows_python(cancelled)
+    elif not os.path.exists(os.path.join(home, "env", "bin", "pip")):
+        system = shutil.which("python3")
+        if system is None:
+            raise OcrError(tr("Python 3 was not found on this computer."))
         try:
             _run([system, "-m", "venv", "--clear", os.path.join(home, "env")], cancelled)
         except OcrError as e:
@@ -85,10 +105,16 @@ def install(progress, cancelled):
                               "sudo apt install python3-venv") + "\n\n" + str(e)[:300])
     progress(0.05, tr("Downloading the program parts…"))
     _run([_python(), "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
-          "--only-binary", ":all:"] + list(PACKAGES), cancelled)
+          "--only-binary", ":all:"] + PACKAGES, cancelled)
     done = 0
     for name, wanted in MODELS.items():
-        done = _download(name, wanted, done, progress, cancelled)
+        path = os.path.join(home, "models", name)
+        if not _is(path, wanted):
+            def report(size, before=done):
+                progress(0.3 + 0.66 * min(1, (before + size) / MODEL_BYTES),
+                         tr("Downloading the recogniser: %d MB", (before + size) // 1000000))
+            _download(SOURCE + name, path, wanted, report, cancelled)
+        done += os.path.getsize(path)
     progress(0.97, tr("Trying it out…"))
     _run([_python(), "-c", "import onnxruntime, numpy, PIL"], cancelled)
     with open(os.path.join(home, "ready"), "w") as f:
@@ -96,15 +122,37 @@ def install(progress, cancelled):
     progress(1.0, tr("Ready."))
 
 
-def _download(name, wanted, done, progress, cancelled):
-    target = os.path.join(folder(), "models", name)
-    if os.path.exists(target):
-        with open(target, "rb") as f:
-            if hashlib.sha256(f.read()).hexdigest() == wanted:
-                return done + os.path.getsize(target)
-    digest = hashlib.sha256()
+def _windows_python(cancelled):
+    """A Python of our own in the folder env; nothing else on the computer sees it."""
+    env = os.path.join(folder(), "env")
+    if os.path.exists(os.path.join(env, "complete")):
+        return
+    shutil.rmtree(env, ignore_errors=True)
+    package = os.path.join(folder(), "python.zip")
+    _download(PYTHON, package, PYTHON_SHA256, lambda size: None, cancelled)
     try:
-        with urllib.request.urlopen(SOURCE + name, timeout=60) as reply, \
+        with zipfile.ZipFile(package) as z:
+            z.extractall(env, [n for n in z.namelist() if n.startswith("tools/")])
+        os.remove(package)
+        with open(os.path.join(env, "complete"), "w"):
+            pass
+    except (OSError, zipfile.BadZipFile) as e:
+        raise OcrError(str(e))
+
+
+def _is(path, wanted):
+    """Whether the file is there with this SHA-256 sum."""
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest() == wanted
+
+
+def _download(url, target, wanted, report, cancelled):
+    """report(size) hears how many bytes have arrived."""
+    digest, size = hashlib.sha256(), 0
+    try:
+        with urllib.request.urlopen(url, timeout=60) as reply, \
                 open(target + ".part", "wb") as f:
             while True:
                 chunk = reply.read(1 << 18)
@@ -114,16 +162,14 @@ def _download(name, wanted, done, progress, cancelled):
                     raise OcrError(tr("Cancelled."))
                 f.write(chunk)
                 digest.update(chunk)
-                done += len(chunk)
-                progress(0.3 + 0.66 * min(1, done / MODEL_BYTES),
-                         tr("Downloading the recogniser: %d MB", done // 1000000))
+                size += len(chunk)
+                report(size)
     except OSError as e:
         raise OcrError(tr("The download failed: %s", e))
     if digest.hexdigest() != wanted:
         os.remove(target + ".part")
-        raise OcrError(tr("The downloaded file is damaged: %s", name))
+        raise OcrError(tr("The downloaded file is damaged: %s", os.path.basename(target)))
     os.replace(target + ".part", target)
-    return done
 
 
 def remove():

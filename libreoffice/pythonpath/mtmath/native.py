@@ -3,8 +3,8 @@
 Importing this raises ImportError or OSError where the library cannot run.
 Trees are the library's own JSON values; other modules only pass them on."""
 import os
-import platform
 import sys
+import sysconfig
 
 from .errors import LatexError, MtefError, UnsupportedVersion
 from .formulaink import Core, EquationError
@@ -12,12 +12,15 @@ from .i18n import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _FONTS = {"latinmodern": "latinmodern.otf", "stixtwo": "stixtwo.ttf"}
-_LIBRARIES = {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}
+# By the kind of the running Python: Windows also runs programs made for other processors.
+_LIBRARIES = {"linux-x86_64": "libformulaink-x86_64.so",
+              "linux-aarch64": "libformulaink-aarch64.so",
+              "win-amd64": "formulaink-x86_64.dll", "win32": "formulaink-i686.dll"}
 
-_machine = _LIBRARIES.get(platform.machine().lower())
-if not sys.platform.startswith("linux") or _machine is None:
+_library = _LIBRARIES.get(sysconfig.get_platform())
+if _library is None:
     raise ImportError("no library for this computer")
-_core = Core(os.path.join(HERE, "lib", "libformulaink-%s.so" % _machine))
+_core = Core(os.path.join(HERE, "lib", _library))
 _loaded = set()
 
 

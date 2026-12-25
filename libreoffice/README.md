@@ -13,15 +13,25 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb` is replaced by itself.
 
-3. Double-click `formulaink-libreoffice_0.5.0_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `formulaink-libreoffice_0.5.1_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./formulaink-libreoffice_0.5.0_all.deb
+       sudo apt install ./formulaink-libreoffice_0.5.1_all.deb
 
 4. Open Writer. The menu bar has a **FormulaInk** menu.
 
 To remove it: `sudo apt remove formulaink-libreoffice`.
 
 LibreOffice from Snap, Flatpak or libreoffice.org does not read this package. Use `formulaink-libreoffice.oxt` with Tools > Extension Manager > Add.
+
+## Install on Windows
+
+1. Install LibreOffice 7.4 or later if you do not have it, and close it.
+2. Run `FormulaInk-LibreOffice-Setup.exe`. It needs no administrator rights. Windows may warn about an unknown publisher, because the installer is not signed; choose More info, then Run anyway.
+3. Open Writer. The menu bar has a **FormulaInk** menu.
+
+To remove it: Settings > Apps > FormulaInk for LibreOffice. If the installer cannot find LibreOffice, for example the one from the Microsoft Store, add `formulaink-libreoffice.oxt` with Tools > Extensions > Add.
+
+This is not the Word add-in, which has its own installer. Both can be installed together.
 
 The interface is in English. For Indonesian choose **FormulaInk > Bahasa Indonesia**. Dialogs change at once, the menu when LibreOffice is restarted.
 
@@ -54,13 +64,13 @@ Symbol palette, symbol search, matrices of any size, colour, and a page "My equa
 
 ## Equations from pictures
 
-The recogniser runs on your own computer; pictures are not sent anywhere. At first use the extension asks to download about 250 MB from github.com and pypi.org. It needs the package `python3-venv`.
+The recogniser runs on your own computer; pictures are not sent anywhere. At first use the extension asks to download about 250 MB from github.com and pypi.org. On Ubuntu it needs the package `python3-venv`; on Windows it also downloads its own copy of Python from nuget.org and needs 64-bit Windows.
 
 Of 144 clean test pictures (18 equations, two fonts, four resolutions) 126 were read exactly. Matrices and case distinctions are often misread. Handwriting has not been tested. Always compare the result with the picture before inserting it.
 
 ## Limits
 
-- Tested with LibreOffice 24.2 on Ubuntu 24.04. Not tested in the real MathType or Word.
+- Tested with LibreOffice 24.2 on Ubuntu 24.04, and with the 32-bit LibreOffice 25.2 for Windows under Wine, not on Windows itself. Not tested in the real MathType or Word.
 - Equations are typed in the source box with a live preview, not directly on the picture.
 - Works in Writer only.
 - With the look "LibreOffice Math formula", LibreOffice 24.2 itself can stop on a rare long formula (a memory fault in its Math module; about one random long formula in thousands). The other looks do not use that module.
@@ -76,8 +86,9 @@ FormulaInk is an independent project, not made or endorsed by the owners of Math
 
     ./build.sh formulaink-libreoffice.oxt
     ./build_deb.sh
+    ./build_windows.sh      # needs NSIS
     python3 -m unittest discover -s tests
 
-Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Intel/AMD and ARM Linux). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `FORMULAINK_CORE=python soffice`.
+Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Intel/AMD and ARM Linux and for Windows on Intel/AMD). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `FORMULAINK_CORE=python soffice`.
 
 The licences of the fonts, the library and the recogniser are in the folder `licences`.

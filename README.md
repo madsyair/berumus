@@ -2,12 +2,12 @@
 
 [Bahasa Indonesia](README.id.md)
 
-Equation editor for LibreOffice Writer (Linux) and Microsoft Word (Windows). It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer.
+Equation editor for LibreOffice Writer (Linux and Windows) and Microsoft Word (Windows). It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer.
 
 | Folder | Contents |
 |---|---|
 | [`core`](core/README.md) | The Rust library both add-ins share: conversion and typesetting. Ready builds are in `core/dist` |
-| [`libreoffice`](libreoffice/README.md) | LibreOffice extension. `./build.sh` makes the `.oxt`, `./build_deb.sh` the Ubuntu package |
+| [`libreoffice`](libreoffice/README.md) | LibreOffice extension. `./build.sh` makes the `.oxt`, `./build_deb.sh` the Ubuntu package, `./build_windows.sh` the Windows installer |
 | [`word`](word/README.md) | Word add-in and its Windows installer |
 | [`harness`](harness/README.md) | Four checkers run in a loop: LaTeX results, conversions, ease of use and appearance, functions |
 
