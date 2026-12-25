@@ -522,7 +522,7 @@ def restyle(n, style):
 def from_latex(src):
     """LaTeX math (with or without $, \\[ \\]) -> equation tree."""
     src = src.strip()
-    for a, b in (("$$", "$$"), ("\\[", "\\]"), ("\\(", "\\)"), ("$", "$")):
+    for a, b in (("[tex]", "[/tex]"), ("[latex]", "[/latex]"), ("$$", "$$"), ("\\[", "\\]"), ("\\(", "\\)"), ("$", "$")):
         if src.startswith(a) and src.endswith(b) and len(src) >= len(a) + len(b):
             src = src[len(a):-len(b)]
             break
