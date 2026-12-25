@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `berumus-libreoffice_0.7.0_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.8.0_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./berumus-libreoffice_0.7.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.8.0_all.deb
 
 4. Open Writer. The menu bar has a **Berumus** menu.
 
@@ -40,13 +40,13 @@ The interface is in English. For Indonesian choose **Berumus > Bahasa Indonesia*
 | Menu | Use |
 |---|---|
 | Equation editor | Make an equation, or edit the selected one. Double-clicking an equation opens it too. |
-| Insert equation | In the line (Ctrl+Alt+Q), on its own line (Alt+Q), numbered at the right (Alt+Shift+Q) or at the left (Ctrl+Alt+Shift+Q). |
+| Insert equation | In the line (Ctrl+Alt+Q), on its own line (Alt+Q), numbered at the right (Alt+Shift+Q) or at the left (Ctrl+Alt+Shift+Q), or as a LibreOffice Math formula. |
 | Equation from a picture | Reads an equation from the clipboard, a file or the selected picture and opens it in the editor for checking. |
 | Format equations | Changes the look, size and colour of one equation or all. |
 | Switch between equation and LaTeX | Alt+Shift+T on an equation or on LaTeX text. |
 | Next / Previous equation | Jumps between equations. |
 | Equation numbers | Numbers equations; continuous (1), by chapter (2.1) or by section (2.3.1); chapter and section numbers of your own from the cursor on; references to an equation found by number or LaTeX. |
-| Convert | Equation objects to editable equations, LaTeX to equations, equations to LaTeX. |
+| Convert | Equation objects to editable equations, LaTeX (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `[tex]…[/tex]`) to equations, and equations to LaTeX. Also equations or LaTeX to LibreOffice Math formulas, and LibreOffice Math to Berumus equations: the selected one, or all when none is selected. |
 | Save | DOCX copy with MathType or Word equations; SVG, PNG, WMF, LaTeX or MathML files. |
 
 ## Looks

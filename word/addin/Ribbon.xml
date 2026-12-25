@@ -6,6 +6,7 @@
           <button id="new" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="load" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="toggle" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="fromlatex" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
         </group>
         <group id="GroupNumbers" getLabel="GetLabel">
           <button id="number" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />

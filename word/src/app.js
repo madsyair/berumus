@@ -52,7 +52,7 @@ function act(button, job) {
 
 // ------------------------------------------------------------- settings
 
-const SETTINGS = ['fontName', 'letters', 'sup', 'sub', 'font', 'size', 'colour', 'side', 'brackets', 'by', 'separator', 'marks', 'change'];
+const SETTINGS = ['fontName', 'letters', 'sup', 'sub', 'font', 'size', 'colour', 'side', 'brackets', 'by', 'separator', 'marks', 'make', 'change'];
 const setting = (n) => $('s-' + n).value;
 function look() {
   const o = {};
@@ -563,6 +563,17 @@ const JOBS = {
   export: null,
 };
 
+/** Say what became of the LaTeX in the open document. */
+function restored(result) {
+  const n = result.failed.length;
+  if (!n) {
+    status(result.done ? tr('restored', result.done) : tr('noLatex'), result.done ? 'good' : undefined);
+    return;
+  }
+  report(result);
+  status((result.done ? tr('restored', result.done) + ' ' : '') + tr('notRestored', n, result.failed[0].what.slice(0, 60), explain(result.failed[0].error)), 'error');
+}
+
 /** Give the browser time to show a message before long work. */
 const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -756,7 +767,7 @@ function ready() {
     if ($('page').value === 'favourites') showPalette();
     status(tr('favouriteDone'), 'good');
   });
-  click('toggle', () => host.toggleTex(options()).then((what) => status(tr('toggled.' + what), 'good')));
+  click('toggle', () => host.toggleTex(options()).then((what) => (what.failed ? restored(what) : status(tr('toggled.' + what), 'good'))));
   click('previous', () => host.goTo(-1));
   click('following', () => host.goTo(1));
   click('m-add', addMatrix);
@@ -793,6 +804,10 @@ function ready() {
     status(tr('numbersDone'), 'good');
     loadNumbers();
   }));
+  click('fromlatex', () => {
+    status(tr('working'));
+    return pause().then(() => host.restoreLatex(Object.assign(options(), { format: setting('make') || 'word' }), 'all')).then(restored);
+  });
   Object.keys(JOBS).forEach((j) => click('c-' + j, () => convert(j)));
   $('choose').onclick = () => $('docx').click();
   $('docx').onchange = () => {
@@ -830,6 +845,9 @@ function fromRibbon(command) {
   if (command === 'numbering') {
     openTab('number');
     $('numbering').open = true;
+  } else if (command === 'fromlatex') {
+    openTab('convert');
+    $(command).click();
   } else if (TABS.indexOf(command) > 0) openTab(command);
   else {
     openTab(command === 'renew' ? 'number' : 'edit');

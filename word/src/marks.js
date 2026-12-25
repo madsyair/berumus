@@ -13,6 +13,8 @@ export function wrap(latex, marks, display) {
 }
 
 /** Marked formulas in a text. */
+/** Marks of a formula that stands on a line of its own, when nothing else is there. */
+export const OWN_LINE = /^(\$\$|\\\[|\[tex|\[latex)/i;
 export const MARKED = /\[(tex|latex)\][\s\S]+?\[\/\1\]|\$\$[^$]+\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?:[^\s$\\]|\\\S)(?:(?:[^$\\]|\\[\s\S])*(?:[^\s$\\]|\\\S))?\$(?![0-9])/gi;
 
 /** Text with every marked formula marked another way; the formulas stay as typed.  -> { text, done } */

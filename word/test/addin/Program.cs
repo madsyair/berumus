@@ -35,7 +35,7 @@ public static class Program
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-        if (args[0] == "document") { Document(); Numbers(); }
+        if (args[0] == "document") { Document(); Numbers(); Latex(); }
         if (args[0] == "com") Com();
         if (args[0] == "pane") PaneAtWork(args[1]);
         Console.WriteLine(failed == 0 ? "all right" : failed + " failed");
@@ -169,6 +169,42 @@ public static class Program
         renumber("()", new[] { "!" });
         Check("  become continuous", w.Shown == "Satu¶x (1)¶" && w.Marks.Count == 1, w.Shown);
     }
+    static void Latex()
+    {
+        string xml = Flat("<w:p>" + Math + "</w:p>");
+        Func<WordDocument, bool, List<Dictionary<string, object>>> texts = (doc, all) =>
+            ((List<object>)((Dictionary<string, object>)doc.Do("texts", Q("all", all)))["items"]).Cast<Dictionary<string, object>>().ToList();
+        // what the pane does: every $...$ of the paragraphs it was given
+        Action<WordDocument, bool> restore = (doc, all) =>
+        {
+            var items = new System.Collections.ArrayList();
+            foreach (var p in texts(doc, all))
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches((string)p["text"], @"\$[^$]+\$"))
+                    items.Add(Q("start", p["start"], "end", p["end"], "from", m.Index, "to", m.Index + m.Length, "text", m.Value, "xml", xml));
+            doc.Do("swap", Q("items", items));
+        };
+        var w = new FakeWord("a $x$ b $y$ c\rtanpa\r$z$\rakhir $w$\r");
+        w.Select(1, 1);
+        restore(new WordDocument(w), true);
+        Check("LaTeX: all in the text", w.Text == "a ∎ b ∎ c¶tanpa¶∎¶akhir ∎¶", w.Text);
+        Check("  one undo", w.UndoRecord.Open == 0 && w.UndoRecord.Records == 1);
+        w = new FakeWord("a $x$ b $y$ c\r$z$\r");
+        w.Select(7, 15);
+        restore(new WordDocument(w), true);
+        Check("LaTeX: only in the selection", w.Text == "a $x$ b ∎ c¶$z$¶", w.Text);
+        w = new FakeWord("satu $x$\rdua $y$\r");
+        w.Select(14, 14);
+        var d = new WordDocument(w);
+        var found = (Dictionary<string, object>)d.Do("texts", Q("all", false));
+        Check("LaTeX: the paragraph of the cursor", texts(d, false).Count == 1 && (string)texts(d, false)[0]["text"] == "dua $y$" && (int)found["cursor"] == 5, found["cursor"]);
+        w = FakeWord.Written("lihat {REF Eq_a|2} dan $x$ lalu {REF Eq_a|2} $y$\r");
+        w.HideCodes = true;
+        restore(new WordDocument(w), true);
+        Check("LaTeX: beside fields", w.Shown == "lihat 2 dan ∎ lalu 2 ∎¶", w.Shown);
+        w = new FakeWord("a $x$\r");
+        d = new WordDocument(w);
+        Check("LaTeX: a changed text is noticed", Key(() => d.Do("swap", Q("items", new System.Collections.ArrayList { Q("start", 0, "end", 6, "from", 2, "to", 5, "text", "$q$", "xml", xml) }))) == "err.changed" && w.Text == "a $x$¶", w.Text);
+    }
     static string Key(Action a)
     {
         try { a(); } catch (WordDocument.Refused e) { return e.Message; }
@@ -255,7 +291,7 @@ public static class Program
         Array none = new object[0];
         ((IDTExtensibility2)addIn).OnConnection(word, 0, null, ref none);
         ((ICustomTaskPaneConsumer)addIn).CTPFactoryAvailable(factory);
-        foreach (var id in new[] { "new", "load", "toggle", "number", "numbering", "renew", "previous", "following", "convert", "settings" })
+        foreach (var id in new[] { "new", "load", "toggle", "fromlatex", "number", "numbering", "renew", "previous", "following", "convert", "settings" })
         {
             var c = new Control { Id = id };
             Check("button " + id, addIn.GetLabel(c) != id && addIn.GetTip(c) != "" && addIn.GetImage(c) != null);

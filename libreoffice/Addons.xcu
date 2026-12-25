@@ -36,6 +36,14 @@
 <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Number at the left…</value></prop>
 <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
 </node>
+<node oor:name="A14" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+</node>
+<node oor:name="A15" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?insert_math</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">As a LibreOffice Math formula…</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
 </node>
 </node>
 <node oor:name="A2" oor:op="replace">
@@ -146,6 +154,24 @@
 <node oor:name="B02" oor:op="replace">
 <prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?tolatex</value></prop>
 <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">All equations to LaTeX</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B03" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>private:separator</value></prop>
+</node>
+<node oor:name="B04" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?tomath</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Equations to LibreOffice Math</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B05" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?frommath</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">LibreOffice Math to Berumus equations</value></prop>
+<prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
+</node>
+<node oor:name="B06" oor:op="replace">
+<prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?latextomath</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">LaTeX ($…$) to LibreOffice Math</value></prop>
 <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
 </node>
 </node>

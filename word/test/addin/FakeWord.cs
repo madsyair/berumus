@@ -38,6 +38,7 @@ public class FakeWord
     public List<FakeBookmark> Marks = new List<FakeBookmark>();
     public List<string> Updated = new List<string>();
     public string Version = "16.0";
+    public bool HideCodes; // Range.Text without the codes of fields, as Word gives it while they are not shown
 
     // Every change goes through these two, so that the bookmarks move along.  What is put in at the start of a bookmark
     // comes before it, at its end after it.
@@ -267,7 +268,15 @@ public class FakeRange
     public void InsertBefore(string s) { word.Put(Start, s.Select(c => new Item { C = c }).ToList()); End += s.Length; }
     public void InsertAfter(string s) { word.Put(End, s.Select(c => new Item { C = c }).ToList()); End += s.Length; }
     public int StoryLength { get { return word.Story.Count; } }
-    public string Text { get { return End == Start ? null : string.Concat(word.Story.Skip(Start).Take(End - Start).Select(i => i.C)); } }
+    public string Text
+    {
+        get
+        {
+            if (End == Start) return null;
+            string all = string.Concat(word.Story.Skip(Start).Take(End - Start).Select(i => i.C));
+            return word.HideCodes ? System.Text.RegularExpressions.Regex.Replace(all, "\x13[^\x14]*(\x14|$)|\x15", "") : all;
+        }
+    }
     public FakeParagraphs Paragraphs { get { return new FakeParagraphs { Word = word, Start = Start, End = End }; } }
     public FakeMaths OMaths
     {

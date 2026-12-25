@@ -34,6 +34,12 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 - To set a chapter or section number yourself, put the cursor where it begins, type the number and choose **Set here**.
 - After moving equations or headings, choose **Update numbers**.
 
+## LaTeX back to equations
+
+- One formula: put the cursor in LaTeX such as `$x^2$` and choose **LaTeX / equation**. The same button turns a selected equation into LaTeX.
+- The whole text or the selection: **All LaTeX to equations**. It changes the document itself, in one step to undo. Whether it makes Word equations or equation objects is set in the **Convert** tab.
+- Marks: `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and `[tex]…[/tex]`, each within one paragraph. For LaTeX in footnotes, headers and text boxes select it first, or use **LaTeX to equations** in the Convert tab, which makes a copy.
+
 Usage and `$…$` to `[tex]…[/tex]` conversion are described in `README.id.md`.
 
 ## Licence

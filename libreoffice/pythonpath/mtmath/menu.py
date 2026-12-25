@@ -9,6 +9,8 @@ MENU = [
         ("A11", "On its own line…", "insert_display"),
         ("A12", "Number at the right…", "insert_right"),
         ("A13", "Number at the left…", "insert_left"),
+        ("A14",),
+        ("A15", "As a LibreOffice Math formula…", "insert_math"),
     ]),
     ("A2", "Equation from a picture", [
         ("A20", "Picture on the clipboard…", "ocr_clipboard"),
@@ -35,6 +37,10 @@ MENU = [
         ("B00", "Equation objects to editable equations", "import"),
         ("B01", "LaTeX ($…$) to equations", "fromlatex"),
         ("B02", "All equations to LaTeX", "tolatex"),
+        ("B03",),
+        ("B04", "Equations to LibreOffice Math", "tomath"),
+        ("B05", "LibreOffice Math to Berumus equations", "frommath"),
+        ("B06", "LaTeX ($…$) to LibreOffice Math", "latextomath"),
     ]),
     ("B1", "Save", [
         ("B10", "DOCX copy with MathType equations…", "export"),

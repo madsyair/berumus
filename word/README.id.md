@@ -39,6 +39,14 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 - **Menentukan sendiri**: letakkan kursor di awal bagian, isi nomor bab atau subbab, lalu klik **Set here**. Titik itu bisa dilihat atau dihapus di daftarnya.
 - Setelah memindahkan persamaan atau judul, klik **Update numbers**.
 
+## Mengembalikan LaTeX menjadi persamaan
+
+- **Satu rumus**: letakkan kursor di dalam LaTeX seperti `$x^2$`, lalu klik **LaTeX / equation**. Tombol yang sama mengubah persamaan yang dipilih menjadi LaTeX.
+- **Seluruh dokumen atau bagian yang dipilih**: klik **All LaTeX to equations**. Teksnya diubah langsung di dokumen, dan Undo membatalkannya sekaligus.
+- Tanda yang dikenali: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, dan `[tex]…[/tex]`, masing-masing dalam satu paragraf.
+- Hasilnya bisa dipilih di tab **Convert**: persamaan Word atau objek persamaan.
+- LaTeX di catatan kaki, header, dan kotak teks tidak ikut dengan tombol ini. Pilih bagian itu dulu, atau pakai **Convert** > **LaTeX to equations**, yang membuat salinan dokumen.
+
 ## Posisi rumus di kalimat
 
 Rumus selalu berupa objek yang bisa dibuka lagi: persamaan Word, atau objek persamaan (`Equation.DSMT4`, bisa dibuka di MathType). Garis dasarnya sama dengan garis dasar kata di sebelahnya, dan ukurannya mengikuti teks. Jika bagian atas rumus terpotong, ubah jarak baris paragraf dari **Exactly** ke **Single** atau **Multiple**.

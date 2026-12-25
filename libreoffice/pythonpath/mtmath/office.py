@@ -20,7 +20,7 @@ from .i18n import tr
 from .starmath import stored_source, with_source, without_source
 
 MATH_CLSID = "078B7ABA-54FC-457F-8551-6147e776a997"
-_LATEX = (r"\$\$[^$]+\$\$|\\\[.+?\\\]|\\\(.+?\\\)|\$(?![\s$])[^$]*(?<![\s\\])\$(?![0-9])")
+_LATEX = (r"\[(tex|latex)\].+?\[/\1\]|\$\$[^$]+\$\$|\\\[.+?\\\]|\\\(.+?\\\)|\$(?![\s$])[^$]*(?<![\s\\])\$(?![0-9])")
 
 
 def prop(name, value):
@@ -270,10 +270,35 @@ def format_equations(ctx, doc, targets, style):
     return done, sorted(warnings), errors
 
 
-def latex_to_formulas(ctx, doc, selection=None, at=None):
-    """$...$, $$...$$, \\(...\\), \\[...\\] -> equations.  -> (count, errors)
+def convert_math(ctx, doc, to_math, targets=None):
+    """Equations of any kind -> formulas of LibreOffice Math, or those -> equations in the
+    chosen look.  -> (count, warnings, errors)"""
+    done, warnings, errors = 0, set(), []
+    look = "math" if to_math else current_style(ctx)["look"]
+    if not to_math and look == "math":
+        look = settings.DEFAULTS["look"]
+    with MathEngine(ctx) as engine, Undo(doc, tr("Convert equations")):
+        for obj in objects(doc) if targets is None else targets:
+            if is_math(obj) == to_math or (to_math and not is_equation(doc, obj)):
+                continue
+            try:
+                tree = object_tree(engine, doc, obj)
+                if tree is None:
+                    raise MtefError("the text kept with this equation is damaged")
+                style = dict(style_of(ctx, doc, obj), look=look)
+                warnings.update(replace_object(ctx, doc, obj, tree, style)[1])
+                done += 1
+            except Exception as e:      # leave this one as it is
+                errors.append("%s: %s" % (obj.Name, tr(str(e))))
+    return done, sorted(warnings), errors
 
-    selection: convert only inside this range; at: only the LaTeX around this place."""
+
+def latex_to_formulas(ctx, doc, selection=None, at=None, look=None):
+    """$...$, $$...$$, \\(...\\), \\[...\\], [tex]...[/tex] -> equations.  -> (count, errors)
+
+    selection: convert only inside this range; at: only the LaTeX around this place;
+    look: another than the chosen one, such as "math" for formulas of LibreOffice Math."""
+    style = dict(current_style(ctx), look=look) if look else None
     from .numbering import lay_out
     search = doc.createSearchDescriptor()
     search.SearchRegularExpression = True
@@ -293,11 +318,12 @@ def latex_to_formulas(ctx, doc, selection=None, at=None):
             except LatexError as e:
                 errors.append("%s: %s" % (source[:60], e))
                 continue
+            display = source[:2] in ("$$", "\\[") or (
+                source[0] == "[" and paragraph_at(r).getString().strip() == source.strip())
             cursor = r.getText().createTextCursorByRange(r)
             cursor.setString("")
-            display = source[:2] in ("$$", "\\[")
             large = display or "\\displaystyle" in source[:16]
-            obj = insert_equation(ctx, doc, cursor, tree, large)[0]
+            obj = insert_equation(ctx, doc, cursor, tree, large, style)[0]
             if display and re.fullmatch(r"\s*[.,;:]?\s*",
                                         paragraph_at(obj.getAnchor()).getString()):
                 lay_out(doc, obj.getAnchor())

@@ -57,7 +57,7 @@ const work = {
       await w.page.fill('#latex', g + '+7'); const said = await w.press('#insert'), sent = await w.sent();
       say(sent.length === 1 && same(listed(sent[0]), [g + '+7']), 'update', f + ' to ' + g, said);
       // the switch between LaTeX and equation
-      await w.set({ selection: p(t('$' + f + '$')), text: '$' + f + '$' }); await w.press('#toggle');
+      await w.set({ selection: p(t(f)), text: f }); await w.press('#toggle');
       let s = await w.sent(); say(s.length === 1 && same(listed(s[0]), [f]), 'toggle', 'to equation ' + f, s.length);
       await w.set({ selection: p(eq(f)), text: '' }); await w.press('#toggle'); s = await w.sent();
       const text = s.length ? elems(child(new FlatPackage(s[0]).root('word/document.xml'), 'w:body')).map(serialize).join('').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : '';
@@ -92,6 +92,31 @@ const work = {
     for (const [q, count] of [['(2.2)', 1], ['2', 3], ['sqrt', 1], ['\\frac{a}', 1], ['zzz', 0]]) { await w.page.fill('#which', q); say(await rows() === count, 'refer', 'search ' + q, await rows()); }
     await w.page.fill('#which', '2.3'); await w.sent(); await w.page.click('#numbers .number'); await w.page.waitForTimeout(300);
     const sent = (await w.sent())[0] || ''; say(/REF Eq_3/.test(sent) && /\(<[^]*>2\.3<[^]*\)/.test(sent), 'refer', 'inserted', sent.slice(-900));
+    await w.page.close();
+  },
+  async restore() {                                   // LaTeX in the open document back to equations
+    const w = await open(), [a, b, c, e] = pick(4);
+    const texts = [`Soal $${a}$ dan \\(${b}\\) seharga $5.`, `$$${c}$$`, `lihat [tex]${e}[/tex] ya`].map((text, i) => ({ start: i * 100, end: i * 100 + text.length + 1, text, size: 11 }));
+    const asked = () => w.page.evaluate(() => { const s = window.DOC.swapped; window.DOC.swapped = null; return s || []; });
+    const check = async (name, wanted, object) => {
+      const got = await asked();
+      say(got.length === wanted.length && got.every((g, i) => { const t = texts.filter((x) => x.start === g.start)[0].text; return t.slice(g.from, g.to) === g.text; }), 'LaTeX back', name + ' places', JSON.stringify(got.map((g) => [g.from, g.to, g.text])));
+      say(same(got.map((g) => listed(g.xml)[0]), wanted), 'LaTeX back', name, got.map((g) => listed(g.xml)));
+      say(got.every((g) => /<m:oMath[ >]/.test(g.xml) !== !!object), 'LaTeX back', name + ' kind');
+      return got;
+    };
+    await w.set({ texts }); await w.page.click('#tab-convert');
+    let said = await w.press('#fromlatex'); say(/^4 /.test(said), 'LaTeX back', 'count', said);
+    const got = await check('all', [a, b, c, e]); say(got.map((g) => /<m:oMathPara/.test(g.xml)).join() === 'false,false,true,false', 'LaTeX back', 'on a line of its own', '');
+    await w.page.selectOption('#s-make', 'mathtype'); await w.press('#fromlatex'); await check('as objects', [a, b, c, e], true);
+    await w.set({ texts: [{ start: 0, end: 30, text: `$\\frac{a$ dan $${a}$`, size: 0 }] }); said = await w.press('#fromlatex');
+    say(/frac\{a/.test(said) && /^1 /.test(said) && (await asked()).length === 1, 'LaTeX back', 'a damaged one is named', said);
+    await w.set({ texts: [] }); said = await w.press('#fromlatex'); say(said.length > 10 && !(await asked()).length, 'LaTeX back', 'none', said);
+    // the switch: at the cursor, and in a selection with words around it
+    await w.page.click('#tab-edit'); await w.page.check('#f-word');
+    await w.set({ texts: texts.slice(0, 1), cursor: 7, selection: p(t('')), text: '' }); await w.press('#toggle'); await check('at the cursor', [a]);
+    await w.set({ cursor: 1 }); said = await w.press('#toggle'); say(!(await asked()).length && said.length > 10, 'LaTeX back', 'cursor beside it', said);
+    await w.set({ texts, selection: p(t('Soal $x$ dan')), text: 'Soal $x$ dan' }); await w.press('#toggle'); await check('in the selection', [a, b, c, e]);
     await w.page.close();
   },
   async wrong() {                                     // what a person can do wrong gets an answer in words

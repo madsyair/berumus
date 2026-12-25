@@ -147,20 +147,21 @@ class Commands(unohelper.Base, XJobExecutor):
             with office.Undo(doc, tr("Equation")):
                 office.replace_object(self.ctx, doc, obj, new, style)
 
-    def insert(self, doc, place="inline", source=""):
+    def insert(self, doc, place="inline", source="", look=None):
         from mtmath import numbering, office
         from mtmath.editor import Editor
-        editor = Editor(self.ctx, self.window(), place=place, source=source)
+        style = dict(office.current_style(self.ctx), look=look) if look else None
+        editor = Editor(self.ctx, self.window(), place=place, source=source, style=style)
         tree = editor.run()
         if tree is None:
             return
         cursor = self.cursor(doc)
         with office.Undo(doc, tr("Equation")):
             if editor.place == "inline":
-                office.insert_equation(self.ctx, doc, cursor.getStart(), tree, False)
+                office.insert_equation(self.ctx, doc, cursor.getStart(), tree, False, style)
             else:
                 numbering.insert_display(self.ctx, doc, cursor, tree, self.settings(),
-                                         {"right": "right", "left": "left"}.get(editor.place))
+                                         {"right": "right", "left": "left"}.get(editor.place), style)
 
     def do_insert_inline(self, doc):
         self.insert(doc, "inline")
@@ -173,6 +174,9 @@ class Commands(unohelper.Base, XJobExecutor):
 
     def do_insert_left(self, doc):
         self.insert(doc, "left")
+
+    def do_insert_math(self, doc):
+        self.insert(doc, "inline", look="math")
 
     def do_format(self, doc):
         from mtmath import office, settings
@@ -334,7 +338,7 @@ class Commands(unohelper.Base, XJobExecutor):
         done, errors = office.export_files(self.ctx, doc, **chosen)
         self.report(tr("Equations saved in %s: %d.", chosen["folder"], done), (), errors)
 
-    def do_fromlatex(self, doc):
+    def do_fromlatex(self, doc, look=None):
         from mtmath import office
         selection = None
         selected = doc.getCurrentController().getSelection()
@@ -342,11 +346,30 @@ class Commands(unohelper.Base, XJobExecutor):
                 selected.supportsService("com.sun.star.text.TextRanges") and \
                 selected.getCount() == 1 and selected.getByIndex(0).getString():
             selection = selected.getByIndex(0)
-        done, errors = office.latex_to_formulas(self.ctx, doc, selection)
+        done, errors = office.latex_to_formulas(self.ctx, doc, selection, look=look)
         if not done and not errors:
-            self.message(tr("There is no LaTeX between $…$, $$…$$, \\(…\\) or \\[…\\]."))
+            self.message(tr("There is no LaTeX between $…$, $$…$$, \\(…\\), \\[…\\] or "
+                            "[tex]…[/tex]."))
         else:
             self.report(tr("LaTeX formulas converted: %d.", done), (), errors)
+
+    def do_latextomath(self, doc):
+        self.do_fromlatex(doc, "math")
+
+    def do_tomath(self, doc, to_math=True):
+        """The selected equation, or all of them."""
+        from mtmath import office
+        obj = office.selected_equation(doc)
+        done, warnings, errors = office.convert_math(
+            self.ctx, doc, to_math, None if obj is None else [obj])
+        if done or errors:
+            self.report(tr("Equations converted: %d.", done), warnings, errors)
+        else:
+            self.message(tr("There are no equations to convert.") if to_math else tr(
+                "There are no LibreOffice Math formulas to convert."))
+
+    def do_frommath(self, doc):
+        self.do_tomath(doc, False)
 
     def do_tolatex(self, doc):
         from mtmath import office

@@ -15,10 +15,10 @@ Install one file for each program you use.
 
 | Your program | Download and install | Version |
 |---|---|---|
-| **Microsoft Word** 2019 or Microsoft 365 on Windows | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-Word-Setup.exe) | 1.6.0 |
-| **LibreOffice** on Windows | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-LibreOffice-Setup.exe) | 0.7.0 |
-| **LibreOffice** on Ubuntu or Debian | [`berumus-libreoffice_0.7.0_all.deb`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice_0.7.0_all.deb) | 0.7.0 |
-| LibreOffice from Snap, Flatpak or the Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.7.0 |
+| **Microsoft Word** 2019 or Microsoft 365 on Windows | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-Word-Setup.exe) | 1.7.0 |
+| **LibreOffice** on Windows | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-LibreOffice-Setup.exe) | 0.8.0 |
+| **LibreOffice** on Ubuntu or Debian | [`berumus-libreoffice_0.8.0_all.deb`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice_0.8.0_all.deb) | 0.8.0 |
+| LibreOffice from Snap, Flatpak or the Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.8.0 |
 
 If you use both Word and LibreOffice, install both. You need no other file of this repository.
 
@@ -27,7 +27,7 @@ If you use both Word and LibreOffice, install both. You need no other file of th
 - **Windows (`.exe`)**: close Word or LibreOffice and run the file. If "Windows protected your PC" appears, choose **More info**, then **Run anyway**. The program then has a **Berumus** tab or menu.
 - **Ubuntu or Debian (`.deb`)**: close LibreOffice and run this in the download folder:
 
-      sudo apt install ./berumus-libreoffice_0.7.0_all.deb
+      sudo apt install ./berumus-libreoffice_0.8.0_all.deb
 
 - **`.oxt`**: in LibreOffice choose **Tools > Extension Manager > Add**, pick the file, and restart LibreOffice.
 

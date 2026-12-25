@@ -6,7 +6,7 @@ import { FlatPackage, firstPicture, flatDocument, firstEquation, listEquations, 
 import { countNumbers, demand, pointName, readPoint, readPrefix } from './numbering.js';
 import { toBase64, fromBase64 } from './base64.js';
 import { fromLatex, toLatex, toOmml, writeOle, dress, coloured } from './core.js';
-import { unwrap, wrap } from './marks.js';
+import { unwrap, wrap, MARKED, OWN_LINE } from './marks.js';
 import { encode } from './xml.js';
 
 export const inWord = connected;
@@ -18,7 +18,7 @@ async function selected() {
   const own = (e, start, end) => Object.assign(e, { start, end, size, display: e.display || (e.kind === 'mathtype' && isAlone(para)) });
   if (s.xml) {
     const pkg = new FlatPackage(s.xml), found = firstEquation(pkg);
-    if (found) return own(found, s.start, s.end);
+    if (found) return own(Object.assign(found, { text }), s.start, s.end);
     if (text.trim()) return { text, size, start: s.start, end: s.end };
     const picture = firstPicture(pkg);
     if (picture) return { picture };
@@ -127,14 +127,46 @@ export async function removePoint(name) {
 }
 export const goToPoint = (name) => ask('gopoint', { name });
 
-/** Swap the selection between LaTeX text and an equation.  -> 'equation' | 'latex' */
+/** Turn marked LaTeX in the open document back into equations, in place and as one step to undo.
+ *  where: 'cursor' the formula around the cursor, 'selection', or 'all' (the selection when there is one).
+ *  -> { done, failed: [{ what, error }] } */
+export async function restoreLatex(opts, where) {
+  const { items, cursor } = await ask('texts', { all: where === 'all' }), result = { done: 0, failed: [] }, spots = [];
+  items.forEach((p) => {
+    const marked = new RegExp(MARKED.source, MARKED.flags);
+    let m;
+    while ((m = marked.exec(p.text))) {
+      const what = m[0], from = m.index, to = from + what.length;
+      if (/[\x01\x02\x07]/.test(what)) continue; // a picture or a note in between: no formula
+      if (where === 'cursor' && (cursor < from || cursor > to)) continue;
+      try {
+        const look = fitted(opts, p.size), tree = dress(fromLatex(cleanLatex(unwrap(what.replace(/\x0b/g, ' ')))), opts.look);
+        const e = equation(tree, look, p.text.trim() === what && OWN_LINE.test(what));
+        spots.push({ start: p.start, end: p.end, from, to, text: what, xml: flatDocument('<w:p>' + e.body + '</w:p>', e.objects) });
+      } catch (error) {
+        if (!error.isEq) throw error;
+        result.failed.push({ what, error });
+      }
+    }
+  });
+  if (spots.length) await ask('swap', { items: spots });
+  result.done = spots.length;
+  return result;
+}
+
+/** Swap between LaTeX text and an equation, at the cursor or in the selection.
+ *  -> 'latex', 'equation' or, for marked LaTeX, as restoreLatex */
 export async function toggleTex(opts) {
-  const s = await selected();
+  const s = await selected(), marks = new RegExp(MARKED.source, 'i');
+  if (s.text ? marks.test(s.text) : !s.tree) {
+    const result = await restoreLatex(opts, s.text ? 'selection' : 'cursor');
+    if (!result.done && !result.failed.length) throw new EqError('err.toggle');
+    return result;
+  }
   if (s.tree) {
     await replace(s, { body: '<w:r><w:t xml:space="preserve">' + encode(wrap(toLatex(s.tree), opts.marks)) + '</w:t></w:r>' });
     return 'latex';
   }
-  if (!s.text || !s.text.trim()) throw new EqError('err.select');
   await replace(s, equation(dress(fromLatex(cleanLatex(unwrap(s.text))), opts.look), fitted(opts, s.size), false));
   return 'equation';
 }

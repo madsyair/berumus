@@ -12,6 +12,8 @@ window.DOC = { events: [], sent: [], calls: [], went: null };
     above: function () { return D.body; },
     body: function () { return D.body; },
     replace: function (q) { D.sent.push(q.xml); return true; },
+    texts: function () { return { items: D.texts || [], cursor: D.cursor || 0 }; },
+    swap: function (q) { D.swapped = q.items; return true; },
     block: function (q) { D.sent.push(q.xml); return true; },
     numbers: function () { return D.events; },
     renumber: function (q) {

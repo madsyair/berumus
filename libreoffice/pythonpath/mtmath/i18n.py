@@ -50,8 +50,17 @@ INDONESIAN = {
         "Pilih nama lain; dokumen yang sedang dibuka tidak ditimpa.",
     "Equations saved as equation objects: %d\n%s":
         "%d persamaan disimpan sebagai objek persamaan di\n%s",
-    "There is no LaTeX between $…$, $$…$$, \\(…\\) or \\[…\\].":
-        "Tidak ada LaTeX di antara $…$, $$…$$, \\(…\\) atau \\[…\\].",
+    "There is no LaTeX between $…$, $$…$$, \\(…\\), \\[…\\] or [tex]…[/tex].":
+        "Tidak ada LaTeX di antara $…$, $$…$$, \\(…\\), \\[…\\], atau [tex]…[/tex].",
+    "As a LibreOffice Math formula…": "Sebagai rumus LibreOffice Math…",
+    "Equations to LibreOffice Math": "Persamaan ke LibreOffice Math",
+    "LibreOffice Math to Berumus equations": "LibreOffice Math ke persamaan Berumus",
+    "LaTeX ($…$) to LibreOffice Math": "LaTeX ($…$) ke LibreOffice Math",
+    "Convert equations": "Konversi persamaan",
+    "Equations converted: %d.": "%d persamaan dikonversi.",
+    "There are no equations to convert.": "Tidak ada persamaan yang perlu dikonversi.",
+    "There are no LibreOffice Math formulas to convert.":
+        "Tidak ada rumus LibreOffice Math yang perlu dikonversi.",
     "LaTeX formulas converted: %d.": "%d rumus LaTeX dikonversi.",
     "Equations turned into LaTeX text: %d.": "%d persamaan diubah menjadi teks LaTeX.",
     "The interface is now in English. The menu follows when LibreOffice is restarted.":

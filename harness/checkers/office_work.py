@@ -487,7 +487,67 @@ def chapters(w, pick):
     settings.save(w.ctx, brackets="()", by=0, separator=".")
 
 
-PARTS = {"chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
+def native(w, pick):
+    """LibreOffice Math: made, converted to and from, and LaTeX back again; also [tex] marks."""
+    settings.save(w.ctx, look="latex", size=0, colour="000000")
+    d = Work(w.ctx, w.office)
+    kinds = lambda: [office.is_math(o) for o in office.in_order(d.doc, office.objects(d.doc))]
+    a, b, c, e = pick(4)
+    real = editor.Editor
+    seen = []
+
+    class Answered(real):
+        def run(self):
+            seen.append(self.style["look"])
+            self.set_text(a)
+            return from_latex(a)
+    editor.Editor = Answered
+    d.write("Kata ")
+    d.do("insert_math")
+    editor.Editor = real
+    say(seen == ["math"] and kinds() == [True], "Math", "made", (seen, kinds()))
+    d.write(" lalu ")
+    d.insert(b, colour="C00000")
+    d.write("\n$$%s$$\n[tex]%s[/tex]" % (c, e))
+    d.do("latextomath")
+    say(kinds() == [True, False, True, True], "Math", "LaTeX to Math", (kinds(), d.said))
+    settings.save(w.ctx, look="latex", colour="000000")
+    before = len(d.equations())
+    d.do("tomath")
+    say(kinds() == [True] * 4 and "1" in d.said[0], "Math", "all to Math", (kinds(), d.said))
+    d.do("tomath")
+    say(kinds() == [True] * 4 and len(d.said[0]) > 10 and not re.search(r"\d", d.said[0]), "Math", "nothing left", d.said)
+    d.do("frommath")
+    say(kinds() == [False] * 4 and "4" in d.said[0], "Math", "back to pictures", (kinds(), d.said))
+    d.undo()
+    say(kinds() == [True] * 4, "Math", "one undo", kinds())
+    d.do("tolatex")
+    text = d.text.getString()
+    say(not d.equations() and "$" in text, "Math", "to LaTeX", text)
+    d.do("fromlatex")
+    say(kinds() == [False] * 4 and len(d.equations()) == before, "Math", "and back to equations", (kinds(), d.said))
+    got = d.equations()
+    say(same(got[0], a) and same(got[2], c) and same(got[3], e), "Math", "the same formulas", got)
+    # only the selected one
+    d.doc.getCurrentController().select(office.in_order(d.doc, office.objects(d.doc))[2])
+    d.do("tomath")
+    say(kinds() == [False, False, True, False], "Math", "only the selected one", kinds())
+    # a formula made with LibreOffice itself
+    office.insert_formula(d.doc, d.text, d.text.getEnd(), "int from 0 to 1 {x^2 over 2} dx")
+    d.doc.getCurrentController().select(d.text.getStart())
+    d.view().gotoEnd(False)
+    d.do("frommath")
+    say(kinds() == [False] * 5 and same(d.equations()[-1].replace("\\,", ""), r"\int\limits_{0}^{1}\frac{x^{2}}{2}dx"), "Math", "a formula of LibreOffice itself", d.equations())
+    d.close()
+    d = Work(w.ctx, w.office)
+    d.write("a [tex]%s[/tex] b [latex]%s[/latex] c $%s$" % (a, b, c))
+    d.do("fromlatex")
+    d.expect([a, b, c], "from LaTeX", "tex marks")
+    say(d.text.getString().startswith("a ") and " c " in d.text.getString() and "[" not in d.text.getString(), "from LaTeX", "tex marks gone", d.text.getString())
+    d.close()
+
+
+PARTS = {"native": native, "chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
 FOLDER = tempfile.mkdtemp(prefix="fi-office")
 with Office(FOLDER) as running:
     rng = random.Random(int(sys.argv[2]))

@@ -4,7 +4,7 @@ import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
 import { EqError } from './ast.js';
 import { parse, serialize, fragment, fragments, attr, elems, child, find, textOf, encode } from './xml.js';
 import { toOmml, fromOmml, restyleOmml, fromLatex, toLatex, parseOle, writeOle, dress, coloured, hasFont } from './core.js';
-import { wrap, remark, MARKED } from './marks.js';
+import { wrap, remark, MARKED, OWN_LINE } from './marks.js';
 import { toBase64, fromBase64 } from './base64.js';
 import { countNumbers, demand, readPoint } from './numbering.js';
 
@@ -608,7 +608,7 @@ export function latexToWord(pkg, look) {
       const tree = dress(fromLatex(cleanLatex(latex)), look), style = lookOf(rpr, look);
       if (!style.size && JSON.stringify(tree).indexOf('"t":"Size"') >= 0) style.size = sizeOf(rpr, p); // parts are sized in points
       const markup = toOmml(tree, style);
-      return fragment(alone && /^(\$\$|\\\[|\[tex|\[latex)/i.test(latex) ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
+      return fragment(alone && OWN_LINE.test(latex) ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
     }));
     if (result.done) declare(pkg, part);
   });

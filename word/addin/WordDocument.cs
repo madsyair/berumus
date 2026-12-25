@@ -28,6 +28,8 @@ namespace Berumus
                 case "document": return Convert.ToBase64String(FlatFile.ToDocx((string)word.ActiveDocument.WordOpenXML));
                 case "open": return Open(Convert.FromBase64String((string)q["data"]));
                 case "replace": return Change(() => Insert(At((int)q["start"], (int)q["end"]), (string)q["xml"]));
+                case "texts": return Texts((bool)q["all"]);
+                case "swap": return Swap(((IEnumerable)q["items"]).Cast<IDictionary<string, object>>().ToList());
                 case "block": return Change(() => Block((string)q["xml"], (bool)q["centred"]));
                 case "numbers": return NumberEvents();
                 case "renumber": return Change(() => Renumber((string)q["brackets"], ((IEnumerable)q["numbers"]).Cast<IDictionary<string, object>>().ToList()));
@@ -99,6 +101,60 @@ namespace Berumus
             // An empty paragraph is used as it is; otherwise the equation comes below this one.
             int end = last.End - last.Start <= 1 ? last.Start : last.End;
             return end == 0 ? "" : (string)At(0, end).WordOpenXML;
+        }
+
+        // ------------------------------------------------------------ LaTeX in the text
+
+        static readonly Regex Marked = new Regex(@"\$|\\[(\[]|\[/(la)?tex\]", RegexOptions.IgnoreCase);
+
+        /// <summary>The paragraphs with LaTeX in the selection, around the cursor or, for all without a selection, in the whole text.</summary>
+        object Texts(bool all)
+        {
+            dynamic range = word.Selection.Range;
+            bool chosen = range.End > range.Start;
+            if (all && !chosen && (int)range.StoryType != 1) Main(0, 0).Select(); // the text itself, not a footnote or header
+            int from = range.Start, to = range.End, cursor = 0;
+            var items = new List<object>();
+            foreach (dynamic p in (all && !chosen ? word.ActiveDocument.Content : range).Paragraphs)
+            {
+                dynamic r = p.Range;
+                int start = r.Start, end = r.End;
+                if (chosen) { start = Math.Max(start, from); end = Math.Min(end, to); r = At(start, end); }
+                string text = ((string)r.Text ?? "").TrimEnd('\r', '\a');
+                if (!Marked.IsMatch(text)) continue;
+                if (!all && !chosen) cursor = Length(start, from);
+                float size = r.Font.Size;
+                items.Add(new Dictionary<string, object> { { "start", start }, { "end", end }, { "text", text }, { "size", size > 0 && size < 1639 ? size : 0 } });
+            }
+            return new Dictionary<string, object> { { "items", items }, { "cursor", cursor } };
+        }
+
+        int Length(int start, int end) { return end <= start ? 0 : ((string)At(start, end).Text ?? "").Length; }
+
+        /// <summary>The place in the document of a character of a text.  Fields and hidden marks take room there that the
+        /// text does not show.  last: behind the character before it, else in front of the character.</summary>
+        int Place(int start, int end, int at, bool last)
+        {
+            if (Length(start, start + at) == at && Length(start, end) == end - start) return start + at;
+            int low = start, high = end; // the first place with that much text before it
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                if (Length(start, middle) < at + (last ? 0 : 1)) low = middle + 1; else high = middle;
+            }
+            return last ? low : Math.Max(start, low - 1);
+        }
+
+        /// <summary>Put markup in the place of pieces of text, all in one step.</summary>
+        object Swap(List<IDictionary<string, object>> items)
+        {
+            var places = items.Select(i =>
+            {
+                int start = (int)i["start"], end = (int)i["end"], from = Place(start, end, (int)i["from"], false), to = Place(start, end, (int)i["to"], true);
+                if (from >= to || (string)At(from, to).Text != (string)i["text"]) throw new Refused("err.changed");
+                return Tuple.Create(from, to, (string)i["xml"]);
+            }).OrderByDescending(p => p.Item1).ToList(); // backwards, so that the places of those still to come stay true
+            return Change(() => { foreach (var p in places) Insert(At(p.Item1, p.Item2), p.Item3); });
         }
 
         // ------------------------------------------------------------ writing
