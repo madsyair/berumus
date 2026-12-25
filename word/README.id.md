@@ -44,7 +44,7 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 
 ## Batasan
 
-- Pemasangan, tab, dan panel sudah diuji di Windows dengan tiruan Word. Belum diuji di Word dan MathType yang asli.
+- Pemasangan, tab, dan panel sudah diuji di Windows dengan tiruan Word. Di Word asli (Microsoft 365), tab, panel, dan penyisipan sudah berjalan, dan MathType 7 membuka objeknya. Bagian lain belum diuji di sana.
 - Pembaca gambar memerlukan beberapa detik (sekitar 4 sampai 15) dan masih sering salah pada matriks, bentuk per kasus, dan aksen. Bandingkan hasilnya dengan gambar.
 - Huruf Cambria Math dan huruf lain milik Anda hanya berlaku untuk persamaan Word. Objek MathType memakai huruf yang ikut dipasang; simbol yang tidak ada di huruf itu digambar dengan STIX Two.
 - Tidak bisa dipakai di Word untuk Android, Mac, dan web.

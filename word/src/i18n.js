@@ -172,6 +172,7 @@ const T = {
 
   inserted: ['Equation inserted.', 'Persamaan disisipkan.'],
   updated: ['Equation updated.', 'Persamaan diperbarui.'],
+  slots: ['It still has empty boxes (□).', 'Masih ada kotak kosong (□).'],
   loaded: ['Editing the selected equation.', 'Mengedit persamaan terpilih.'],
   loadedText: ['Loaded the selected LaTeX.', 'LaTeX terpilih dimuat.'],
   copied: ['{0} copied.', '{0} disalin.'],

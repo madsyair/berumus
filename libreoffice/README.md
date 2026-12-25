@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb` is replaced by itself.
 
-3. Double-click `formulaink-libreoffice_0.5.1_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `formulaink-libreoffice_0.5.2_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./formulaink-libreoffice_0.5.1_all.deb
+       sudo apt install ./formulaink-libreoffice_0.5.2_all.deb
 
 4. Open Writer. The menu bar has a **FormulaInk** menu.
 

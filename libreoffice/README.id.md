@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb` diganti otomatis.
 
-3. Klik dua kali `formulaink-libreoffice_0.5.1_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `formulaink-libreoffice_0.5.2_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./formulaink-libreoffice_0.5.1_all.deb
+       sudo apt install ./formulaink-libreoffice_0.5.2_all.deb
 
 4. Buka Writer. Menu **FormulaInk** muncul di bilah menu.
 

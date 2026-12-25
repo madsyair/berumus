@@ -10,10 +10,10 @@ InstallDir "$LOCALAPPDATA\Programs\FormulaInk"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
-VIProductVersion 1.4.0.0
+VIProductVersion 1.4.1.0
 VIAddVersionKey ProductName "${NAME}"
 VIAddVersionKey FileDescription "${NAME} setup"
-VIAddVersionKey FileVersion 1.4.0
+VIAddVersionKey FileVersion 1.4.1
 VIAddVersionKey LegalCopyright "MIT licence"
 !define MUI_ICON icon.ico
 !define MUI_UNICON icon.ico
@@ -94,7 +94,7 @@ Section "$(Main)" SecMain
   File /r /x ocr "..\web\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${KEY}" DisplayName "${NAME}"
-  WriteRegStr HKCU "${KEY}" DisplayVersion "1.4.0"
+  WriteRegStr HKCU "${KEY}" DisplayVersion "1.4.1"
   WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\icon.ico"
   WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${KEY}" NoModify 1

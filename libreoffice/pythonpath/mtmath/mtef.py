@@ -459,9 +459,15 @@ def native_mtef(data):
 
 # --------------------------------------------------------------- writer
 
+def _open(n):
+    """A slot that still has to be filled in: MathType shows its own box there."""
+    n = as_row(n)
+    return Row([]) if len(n.items) == 1 and isinstance(n.items[0], Ch) and n.items[0].c == "□" else n
+
+
 _SIZES = ("2:%s", "4:58", "4:42", "4:150", "4:100", "4:75", "4:150", "2:1")
-_SPACINGS = ("4:150 2:15 4:100 4:45 4:25 2:8 4:25 4:100 2:1 4:35 4:100 2:8 4:45 2:.5 4:8 2:8 "
-             "4:100 4:100 2:1 4:40 2:8 4:17 4:84 2:1 4:12 4:45 4:5 4:5 4:5 4:1").split()
+_SPACINGS = ("4:150 4:150 4:100 4:45 4:25 4:8 4:25 4:100 4:100 4:35 4:100 4:8 4:5 4:2.5 4:8 4:8 4:100 4:100 4:0 4:8 4:17 4:8 "
+             "4:100 4:12.5 4:45 4:5 4:5 4:5 4:5 4:10").split()
 _STYLES = ((1, 0), (1, 0), (1, 2), (2, 2), (2, 0), (2, 0), (1, 1), (1, 0), (3, 0), (1, 0),
            (4, 0), (0, 0))
 _BOLD_ITALIC = 1        # index of the only FONT_STYLE_DEF record we write
@@ -715,13 +721,13 @@ class _Writer:
             self.n_fence(Fence("(", ")", Stack([as_row(n.num), as_row(n.den)], "c")))
             return
         self.template(11, {"small": 1, "slash": 2}.get(n.kind, 0))
-        self.lines([n.num, n.den], n.kind == "small")
+        self.lines([_open(n.num), _open(n.den)], n.kind == "small")
         self.end()
         self.restore()
 
     def n_root(self, n):
         self.template(10, 0 if n.index is None else 1)
-        self.lines([n.body])
+        self.lines([_open(n.body)])
         self.lines([n.index], True)
         self.end()
         self.restore()
@@ -819,10 +825,11 @@ class _Writer:
             self.template(14, var | (4 if n.over is not None else 0)
                           | (8 if n.under is not None else 0))
             self.lines([n.over, n.under], True)
+            self.restore()
             for c in chars:
                 self.raw_char(22, c)
         else:
-            self.template(23, 0x40 | (0x10 if n.under is not None else 0)
+            self.template(23, (0x10 if n.under is not None else 0)
                           | (0x20 if n.over is not None else 0))
             self.lines([n.base])
             self.lines([n.under, n.over], True)
@@ -833,6 +840,7 @@ class _Writer:
         self.template(25 if n.square else 24, 1 if n.top else 0)
         self.lines([n.body])
         self.lines([n.note], True)
+        self.restore()
         self.raw_char(22, ((0xEC0C, 0xEC0D) if n.square else (0xFE38, 0xFE37))[bool(n.top)])
         self.end()
         self.restore()

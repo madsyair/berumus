@@ -660,8 +660,9 @@ pub fn read_file(d: &[u8]) -> Res<Node> { parse_mtef(&extract(d)?) }
 // ------------------------------------------------------------- writer
 
 const SIZE_VALUES: &str = "4:58 4:42 4:150 4:100 4:75 4:150 2:1";
-const SPACINGS: &str = "4:150 2:15 4:100 4:45 4:25 2:8 4:25 4:100 2:1 4:35 4:100 2:8 4:45 2:.5 4:8 2:8 4:100 4:100 2:1 4:40 2:8 4:17 \
-4:84 2:1 4:12 4:45 4:5 4:5 4:5 4:1";
+// As MathType writes them itself (percent of the full size), line spacing to fence gap; the 13th is the fraction bar.
+const SPACINGS: &str = "4:150 4:150 4:100 4:45 4:25 4:8 4:25 4:100 4:100 4:35 4:100 4:8 4:5 4:2.5 4:8 4:8 4:100 4:100 4:0 4:8 4:17 4:8 \
+4:100 4:12.5 4:45 4:5 4:5 4:5 4:5 4:10";
 const STYLES: [u8; 23] = [1, 0, 1, 0, 1, 2, 2, 2, 2, 0, 2, 0, 1, 1, 1, 0, 3, 0, 1, 0, 4, 0, 0];
 
 fn dimensions(values: &str) -> Vec<u8> {
@@ -685,6 +686,9 @@ fn preamble(inline: bool, size: f64) -> Vec<u8> {
     o.extend(STYLES);
     o
 }
+
+/// A slot that still has to be filled in: MathType shows its own box there.
+fn open(n: &Node) -> Node { if n.items() == [ch('□')] { empty() } else { n.clone() } }
 
 struct Writer { points: f64, out: Vec<u8>, level: u8, bold_italic: bool, colours: Vec<String>, colour: String }
 
@@ -789,12 +793,13 @@ impl Writer {
             }
             Frac { num, den, kind } => {
                 self.template(11, match *kind { "small" => 1, "slash" => 2, _ => 0 });
-                if *kind == "small" { self.small(&[Some(num), Some(den)])? } else { self.line(Some(num))?; self.line(Some(den))? }
+                let (num, den) = (Some(open(num)), Some(open(den)));
+                if *kind == "small" { self.small(&[num.as_ref(), den.as_ref()])? } else { self.line(num.as_ref())?; self.line(den.as_ref())? }
                 self.close();
             }
             Root { body, index } => {
                 self.template(10, index.is_some() as u8);
-                self.line(Some(body))?;
+                self.line(Some(&open(body)))?;
                 self.small(&[index.as_deref()])?;
                 self.close();
             }
@@ -807,6 +812,7 @@ impl Writer {
                 self.template(if *square { 25 } else { 24 }, *top as u8);
                 self.line(Some(body))?;
                 self.small(&[note.as_deref()])?;
+                self.restore();
                 self.sign(match (square, top) { (true, true) => 0xEC0D, (true, _) => 0xEC0C, (_, true) => 0xFE37, _ => 0xFE38 });
                 self.close();
             }
@@ -1014,9 +1020,10 @@ impl Writer {
         if let Some((v, signs)) = arrow {
             self.template(14, v | (over.is_some() as u8) << 2 | (under.is_some() as u8) << 3);
             self.small(&[over, under])?;
+            self.restore();
             for c in signs { self.sign(*c) }
         } else {
-            self.template(23, 0x40 | (under.is_some() as u8) << 4 | (over.is_some() as u8) << 5);
+            self.template(23, (under.is_some() as u8) << 4 | (over.is_some() as u8) << 5);
             self.line(Some(base))?;
             self.small(&[under, over])?;
         }

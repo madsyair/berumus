@@ -267,7 +267,7 @@ function refresh() {
       return;
     }
     try {
-      field.set(toLatex(current()));
+      field.set(toLatex(withSlots(current())));
       status('');
     } catch (e) { showError(e); }
     return;
@@ -358,15 +358,28 @@ function reset() {
   else $('latex').focus();
 }
 
+/** Fractions and roots that were left empty get a box, so that they can be seen. */
+function withSlots(n) {
+  if (Array.isArray(n)) return n.map(withSlots);
+  if (!n || typeof n !== 'object') return n;
+  const o = {};
+  Object.keys(n).forEach((k) => {
+    const slot = (n.t === 'Frac' && (k === 'num' || k === 'den')) || (n.t === 'Root' && k === 'body');
+    o[k] = slot && !asRow(n[k]).items.length ? asRow({ t: 'Ch', c: SLOT, style: '' }) : withSlots(n[k]);
+  });
+  return o;
+}
+
 function insert() {
-  const tree = dress(current(), look());
+  const tree = dress(withSlots(current()), look());
+  const said = (text) => (toLatex(tree).indexOf('\\square') < 0 ? status(tr(text), 'good') : status(tr(text) + ' ' + tr('slots')));
   if (state.editing !== null) {
     return host.updateEquation(tree, state.editing, options()).then(() => {
       reset();
-      status(tr('updated'), 'good');
+      said('updated');
     });
   }
-  return host.insertEquation(tree, choice('where'), options()).then(() => status(tr('inserted'), 'good'));
+  return host.insertEquation(tree, choice('where'), options()).then(() => said('inserted'));
 }
 
 function fromPicture(blob) {

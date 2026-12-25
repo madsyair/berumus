@@ -5,7 +5,7 @@
     <RootNamespace>FormulaInk</RootNamespace>
     <!-- fixed: the registration names it -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <Product>FormulaInk</Product>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <DebugType>none</DebugType>
