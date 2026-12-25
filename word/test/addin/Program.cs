@@ -161,7 +161,7 @@ static class Program
     // ------------------------------------------------------------ the pane
 
     public class Control { public string Id; }
-    public class CustomPane { public object ContentControl; public int Width; public bool Visible; }
+    public class CustomPane { public object ContentControl; public int Width { get; set; } public bool Visible { get; set; } }
     public class Factory
     {
         public Form Window;

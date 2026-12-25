@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Security.Principal;
 using Microsoft.Win32;
 
 static class Program
@@ -48,7 +49,9 @@ static class Program
         Unregister();
         RemoveOldVersion();
         Register();
-        foreach (var c in Classes) // does Windows find and start what was registered?
+        // Does Windows find and start what was registered?  For programs run as administrator it ignores a user's own classes.
+        bool elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+        foreach (var c in elevated ? new string[0][] : Classes)
             if (Activator.CreateInstance(Type.GetTypeFromProgID(c[0], true)) == null) throw new InvalidOperationException(c[0]);
         return HasWebView() ? 0 : 3;
     }

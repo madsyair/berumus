@@ -7,6 +7,7 @@ Rust standard library    MIT or Apache-2.0        https://www.rust-lang.org
 core-js                  MIT, Denis Pushkarev     https://github.com/zloirock/core-js
 fflate                   MIT, Arjun Barrett       https://github.com/101arrowz/fflate
 ONNX Runtime Web 1.31.1  MIT, Microsoft           https://github.com/microsoft/onnxruntime
+WebView2 SDK 1.0.4443.33  BSD style, Microsoft     https://aka.ms/webview (WebView2-LICENSE.txt)
 LaTeX-OCR (pix2tex)      MIT, Lukas Blecher       https://github.com/lukas-blecher/LaTeX-OCR
 RapidLaTeXOCR (models)   MIT, RapidAI             https://github.com/RapidAI/RapidLaTeXOCR
                          (weights stored here as 16-bit numbers)
@@ -14,7 +15,6 @@ Latin Modern Math        GUST Font License        https://www.gust.org.pl/projec
 TeX Gyre Math fonts      GUST Font License        https://www.gust.org.pl/projects/e-foundry/tg-math
 STIX Two Math 2.0.2      SIL Open Font License    https://github.com/stipub/stixfonts
 
-Office.js is loaded from Microsoft when the pane opens in Word.
 MathType is a trademark of Wiris. This add-in is not made or endorsed by Wiris; it was
 written from the published MTEF format description.
 

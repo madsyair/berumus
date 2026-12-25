@@ -6,10 +6,12 @@ Add-in editor persamaan untuk Word 2019 dan Microsoft 365 di Windows. Tampilanny
 
 1. Tutup Word, lalu jalankan `FormulaInk-Word-Setup.exe`. Hak administrator tidak diperlukan.
 2. Jika muncul "Windows protected your PC", pilih **More info**, lalu **Run anyway**. Pesan ini muncul karena installer belum ditandatangani secara digital.
-3. Windows menanyakan pemasangan sertifikat untuk `localhost`. Pilih **Yes**. Word hanya memuat add-in lewat sambungan aman, dan sertifikat ini hanya berlaku di komputer Anda.
-4. Buka Word, lalu cari grup **FormulaInk** di tab **Insert**. Jika belum ada, pilih **Home > Add-ins > More Add-ins > Developer Add-ins**.
+3. Jika versi 1.3.0 atau yang lebih lama pernah terpasang, Windows mungkin bertanya apakah sertifikat `localhost` boleh dihapus. Pilih **Yes**, karena sudah tidak dipakai.
+4. Buka Word, lalu pilih tab **FormulaInk** di sebelah **Insert**.
 
-Word memerlukan internet saat membuka panel karena pustaka Office diambil dari Microsoft. Isi dokumen dan gambar tidak dikirim.
+FormulaInk adalah add-in COM, sama seperti MathType. Add-in ini bekerja tanpa internet, dan isi dokumen serta gambar tetap di komputer Anda. Editornya membutuhkan Microsoft Edge WebView2 Runtime yang sudah ada di Windows 11 dan Microsoft 365. Installer memberi tahu jika belum ada.
+
+Jika tab tidak muncul, buka **File > Options > Add-ins**, pilih **COM Add-ins** di **Manage**, lalu **Go**, dan centang **FormulaInk**. Jika tercatat sebagai dinonaktifkan, pilih **Disabled Items** di tempat yang sama. Rincian untuk laporan ada di `%LOCALAPPDATA%\FormulaInk\log.txt`.
 
 Untuk menghapusnya, buka **Settings > Apps > FormulaInk**. Huruf matematika yang ikut dipasang tidak ikut terhapus.
 
@@ -42,12 +44,11 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 
 ## Batasan
 
-- Belum diuji di Word dan MathType yang asli.
+- Pemasangan, tab, dan panel sudah diuji di Windows dengan tiruan Word. Belum diuji di Word dan MathType yang asli.
 - Pembaca gambar memerlukan beberapa detik (sekitar 4 sampai 15) dan masih sering salah pada matriks, bentuk per kasus, dan aksen. Bandingkan hasilnya dengan gambar.
-- Jika mesin panel di Word 2019 terlalu lama, editor memakai kotak LaTeX dengan pratinjau. Pemasangan WebView2 Runtime dari Microsoft mengaktifkan editor langsung.
 - Huruf Cambria Math dan huruf lain milik Anda hanya berlaku untuk persamaan Word. Objek MathType memakai huruf yang ikut dipasang; simbol yang tidak ada di huruf itu digambar dengan STIX Two.
 - Tidak bisa dipakai di Word untuk Android, Mac, dan web.
 
 ## Membangun ulang
 
-Di folder `word`: `npm install`, `node build.mjs`, `dotnet build server -c Release`, lalu `makensis setup/installer.nsi`. Inti persamaan di `core` dibangun dari kode Rust di folder `core` di sebelahnya. Sebelumnya isi folder `models` dengan berkas dari rilis `v0.0.0` RapidLaTeXOCR; `setup/shrink-models.py` memperkecil ukurannya.
+Di folder `word`: `npm install`, `node build.mjs`, `dotnet build addin -c Release`, `dotnet build register -c Release`, lalu `makensis setup/installer.nsi`. Inti persamaan di `core` dibangun dari kode Rust di folder `core` di sebelahnya. Sebelumnya isi folder `models` dengan berkas dari rilis `v0.0.0` RapidLaTeXOCR; `setup/shrink-models.py` memperkecil ukurannya.

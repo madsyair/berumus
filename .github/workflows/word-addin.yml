@@ -33,15 +33,30 @@ jobs:
           $f = "$env:LOCALAPPDATA\Programs\FormulaInk"; Get-ChildItem $f | Format-Table Name, Length
           if (Test-Path $f\error.log) { Get-Content $f\error.log }
           if ($p.ExitCode) { exit 1 }
-      - name: Registration, 64-bit and 32-bit
+      # Word runs without administrator rights, and Windows ignores a user's own COM classes for administrators.
+      - name: Test as a normal user
         run: |
-          foreach ($shell in "$env:WINDIR\System32", "$env:WINDIR\SysWOW64") {
-            & "$shell\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command '[IntPtr]::Size; $a = New-Object -ComObject FormulaInk.AddIn; $a.GetCustomUI("x").Substring(0, 60); $a.GetType().Assembly.Location; New-Object -ComObject FormulaInk.Pane | Out-Null; if (-not $?) { exit 1 }'
-            if ($LASTEXITCODE) { exit 1 }
-          }
-      - run: test/addin/bin/Release/net48/AddInTest.exe document
-      - run: test/addin/bin/Release/net48/AddInTest.exe com
-      - run: test/addin/bin/Release/net48/AddInTest.exe pane out
+          @'
+          @echo off
+          cd /d %~dp0
+          set T=test\addin\bin\Release\net48\AddInTest.exe
+          (
+            "%LOCALAPPDATA%\Programs\FormulaInk\FormulaInk.exe" /install
+            call echo registration: %%errorlevel%%
+            if exist "%LOCALAPPDATA%\Programs\FormulaInk\error.log" type "%LOCALAPPDATA%\Programs\FormulaInk\error.log"
+            for %%S in (System32 SysWOW64) do %WINDIR%\%%S\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command "[IntPtr]::Size; $a = New-Object -ComObject FormulaInk.AddIn; $a.GetCustomUI('x').Substring(0, 60); $a.GetType().Assembly.Location; $p = New-Object -ComObject FormulaInk.Pane; $p.GetType().FullName"
+            %T% document
+            %T% com
+            %T% pane out
+          ) > result.txt 2>&1
+          echo done > done.txt
+          '@ | Set-Content normal.cmd
+          runas /trustlevel:0x20000 "cmd /c $pwd\normal.cmd"
+          for ($i = 0; $i -lt 300 -and -not (Test-Path done.txt); $i++) { Start-Sleep 1 }
+          Get-Content result.txt
+          if (-not (Test-Path done.txt)) { 'not finished'; exit 1 }
+          $r = Get-Content result.txt -Raw
+          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 3) -or ([regex]::Matches($r, 'FormulaInk\.Pane').Count -lt 2)) { exit 1 }
       - if: always()
         run: if (Test-Path "$env:LOCALAPPDATA\FormulaInk\log.txt") { Get-Content "$env:LOCALAPPDATA\FormulaInk\log.txt" }
       - if: always()
