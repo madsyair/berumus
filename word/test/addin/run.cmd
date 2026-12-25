@@ -12,6 +12,7 @@ start /wait FormulaInk-Word-Setup.exe /S
 echo installer: %errorlevel%
 if exist "%F%\error.log" type "%F%\error.log"
 for %%S in (System32 SysWOW64) do %WINDIR%\%%S\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command "[IntPtr]::Size; $a = New-Object -ComObject FormulaInk.AddIn; $a.GetCustomUI('x').Substring(0, 60); $a.GetType().Assembly.Location; $p = New-Object -ComObject FormulaInk.Pane; 'it is ' + $p.GetType().FullName"
+del host\FormulaInk.AddIn.dll host\Microsoft.Web.WebView2.*.dll
 host\AddInTest.exe document
 host\AddInTest.exe com
 host\AddInTest.exe pane out

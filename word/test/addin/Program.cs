@@ -28,6 +28,12 @@ public static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // The installed add-in is tested, not a copy beside this program (run.cmd removes those).
+        AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
+        {
+            string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FormulaInk", new AssemblyName(e.Name).Name + ".dll");
+            return File.Exists(file) ? Assembly.LoadFrom(file) : null;
+        };
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         if (args[0] == "document") Document();
         if (args[0] == "com") Com();
