@@ -31,7 +31,7 @@ jobs:
       - name: Install, test and uninstall as a normal user
         run: |
           $password = 'Fi-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!'
-          net user tester $password /add | Out-Null
+          New-LocalUser tester -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Add-LocalGroupMember -Group Users
           $there = 'C:\formulaink-test'; New-Item -ItemType Directory $there | Out-Null
           Copy-Item dist/FormulaInk-Word-Setup.exe, test/addin/run.cmd $there
           Copy-Item -Recurse test/addin/bin/Release/net48 $there/host
