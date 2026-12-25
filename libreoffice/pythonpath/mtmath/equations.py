@@ -87,7 +87,15 @@ def stored(ctx, picture):
         with open(path, "rb") as f:
             return f.read()
     finally:
+        discard(path)
+
+
+def discard(path):
+    """Remove a temporary file; Windows refuses while another program looks at it."""
+    try:
         os.unlink(path)
+    except OSError:
+        pass
 
 
 def typeset(ctx, tree, look, size, colour="000000", display=True, half_point=False):

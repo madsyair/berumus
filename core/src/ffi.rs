@@ -23,7 +23,7 @@ fn guarded<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<
     #[cfg(target_arch = "wasm32")]
     { Some(f()) }
     #[cfg(not(target_arch = "wasm32"))]
-    { std::thread::Builder::new().stack_size(256 << 20).spawn(f).ok()?.join().ok() }
+    { std::thread::Builder::new().stack_size(if cfg!(target_pointer_width = "32") { 64 } else { 256 } << 20).spawn(f).ok()?.join().ok() }
 }
 
 /// # Safety

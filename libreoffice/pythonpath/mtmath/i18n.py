@@ -156,11 +156,11 @@ INDONESIAN = {
     "This is already an equation; double-click it to edit it.":
         "Ini sudah berupa persamaan; klik dua kali untuk mengeditnya.",
     "Reading equations from pictures needs a recogniser that runs on this computer; your "
-    "pictures are not sent anywhere. It is downloaded once (about 250 MB, from github.com and "
-    "pypi.org).\n\nDownload it now?":
+    "pictures are not sent anywhere. It is downloaded once (about 250 MB, from %s).\n\n"
+    "Download it now?":
         "Membaca persamaan dari gambar memerlukan pengenal yang berjalan di komputer ini; gambar "
         "Anda tidak dikirim ke mana pun. Pengenal diunduh sekali saja (sekitar 250 MB, dari "
-        "github.com dan pypi.org).\n\nUnduh sekarang?",
+        "%s).\n\nUnduh sekarang?",
     "Setting up the recogniser": "Menyiapkan pengenal",
     "Reading the equation…": "Membaca persamaan…",
     "The recogniser is not on this computer.": "Pengenal tidak ada di komputer ini.",

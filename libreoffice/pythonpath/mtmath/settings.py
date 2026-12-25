@@ -1,6 +1,7 @@
 """Choices kept in the LibreOffice profile."""
 import json
 import os
+import sys
 
 DEFAULTS = {
     "look": "latex",            # latex, mathtype, word or math (LibreOffice's own)
@@ -44,6 +45,11 @@ def save(ctx, **changes):
 
 def word_font(ctx):
     """An installed Cambria Math, as a font for Picture, or None."""
+    from .engine import system_font
+    if sys.platform == "win32":
+        path = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "cambria.ttc")
+        return system_font(path, 1, os.path.dirname(_path(ctx, "x"))) \
+            if os.path.exists(path) else None
     import subprocess
     try:
         found = subprocess.run(["fc-match", "-f", "%{family}\t%{file}\t%{index}", "Cambria Math"],
@@ -52,7 +58,6 @@ def word_font(ctx):
         return None
     if len(found) != 3 or "Cambria Math" not in found[0]:
         return None
-    from .engine import system_font
     number = int(found[2]) & 0xFFFF if found[1].lower().endswith((".ttc", ".otc")) else -1
     return system_font(found[1], number, os.path.dirname(_path(ctx, "x")))
 
