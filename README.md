@@ -1,0 +1,1 @@
+Installer Berumus siap unduh: Word 1.5.0 (Windows, `Berumus-Word-Setup.exe`) dan LibreOffice 0.6.0 (Windows: `Berumus-LibreOffice-Setup.exe`; Ubuntu: `.deb`; lainnya: `.oxt`). Kodenya ada di cabang main.
