@@ -6,6 +6,7 @@ import { parse, serialize, fragment, fragments, attr, elems, child, find, textOf
 import { toOmml, fromOmml, restyleOmml, fromLatex, toLatex, parseOle, writeOle, dress, coloured, hasFont } from './core.js';
 import { wrap, remark, MARKED } from './marks.js';
 import { toBase64, fromBase64 } from './base64.js';
+import { countNumbers, demand, readPoint } from './numbering.js';
 
 const OFFICE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const PKG_REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -223,28 +224,25 @@ function displayEquation(pkg, part, p) {
   return inner.length === 1 && isObject(inner[0]) && oleOf(pkg, part, inner[0]) ? k : null;
 }
 
-/** Fields in document order: { code, texts: result w:t elements, first, last (runs), bookmarks, chapter }.
- *  chapter counts the first-level headings so far.  Bookmarks: { name, texts }. */
-export function fields(root, headings) {
-  const out = [], open = [], marks = {}, isHeading = headings || {};
-  let run = null, chapter = 0;
+/** Fields in document order: { code, texts: result w:t elements, first, last (runs), bookmarks }.
+ *  Bookmarks: { name, texts, start (the element) }. */
+export function fields(root) {
+  const out = [], open = [], marks = {};
+  let run = null;
   walk(root, (e) => {
     if (e.name === 'w:r') run = e;
-    if (e.name === 'w:p') {
-      const ppr = child(e, 'w:pPr'), st = ppr && child(ppr, 'w:pStyle');
-      if (st && isHeading[attr(st, 'w:val')] && textOf(e).trim()) chapter++;
-    } else if (e.name === 'w:bookmarkStart') {
-      marks[attr(e, 'w:id')] = { name: attr(e, 'w:name'), from: out.length, texts: [] };
+    if (e.name === 'w:bookmarkStart') {
+      marks[attr(e, 'w:id')] = { name: attr(e, 'w:name'), from: out.length, texts: [], start: e };
     } else if (e.name === 'w:bookmarkEnd') {
       const b = marks[attr(e, 'w:id')];
       if (b) out.slice(b.from).forEach((f) => { if (f.done) f.bookmarks.push(b); });
       delete marks[attr(e, 'w:id')];
     } else if (e.name === 'w:fldSimple') {
-      out.push({ code: attr(e, 'w:instr') || '', texts: find(e, 'w:t'), first: e, last: e, bookmarks: [], done: true, chapter });
+      out.push({ code: attr(e, 'w:instr') || '', texts: find(e, 'w:t'), first: e, last: e, bookmarks: [], done: true });
     } else if (e.name === 'w:fldChar') {
       const type = attr(e, 'w:fldCharType');
       if (type === 'begin') {
-        const f = { code: '', texts: [], bookmarks: [], first: run, last: null, done: false, result: false, chapter };
+        const f = { code: '', texts: [], bookmarks: [], codes: [], first: run, last: null, done: false, result: false };
         open.push(f);
         out.push(f);
       } else if (open.length && type === 'separate') open[open.length - 1].result = true;
@@ -253,8 +251,11 @@ export function fields(root, headings) {
         f.last = run;
         f.done = true;
       }
-    } else if (e.name === 'w:instrText' && open.length) open[open.length - 1].code += textOf(e);
-    else if (e.name === 'w:t') {
+    } else if (e.name === 'w:instrText' && open.length) {
+      const f = open[open.length - 1];
+      f.code += textOf(e);
+      f.codes.push(e);
+    } else if (e.name === 'w:t') {
       open.forEach((f) => { if (f.result) f.texts.push(e); });
       Object.keys(marks).forEach((k) => marks[k].texts.push(e));
     }
@@ -262,20 +263,50 @@ export function fields(root, headings) {
   return out.filter((f) => f.done);
 }
 
-/** Style ids of first-level headings. */
-function headingStyles(pkg) {
-  const root = pkg.root('word/styles.xml'), ids = { Heading1: true };
-  if (root) {
-    elems(root).forEach((s) => {
-      const n = s.name === 'w:style' && child(s, 'w:name');
-      if (n && /^heading 1$/i.test(attr(n, 'w:val'))) ids[attr(s, 'w:styleId')] = true;
+/** Headings, points where the numbers were set, and equation numbers (with their field), in order, for countNumbers. */
+function numberEvents(pkg, root) {
+  const styles = { Heading1: { heading: 1 }, Heading2: { heading: 2 } }, sheet = pkg.root('word/styles.xml');
+  const list = (e) => { // numbered by a list?
+    const ppr = e && child(e, 'w:pPr'), num = ppr && child(ppr, 'w:numPr'), id = num && child(num, 'w:numId');
+    return id ? attr(id, 'w:val') : null;
+  };
+  if (sheet) {
+    elems(sheet).forEach((s) => {
+      const n = s.name === 'w:style' && child(s, 'w:name'), m = n && /^heading ([12])$/i.exec(attr(n, 'w:val'));
+      if (m) styles[attr(s, 'w:styleId')] = { heading: +m[1], list: list(s) };
     });
   }
-  return ids;
+  const firsts = fields(root).filter(isNumber), counts = [0, 0, 0], out = [];
+  walk(root, (e) => {
+    if (e.name === 'w:p') {
+      const ppr = child(e, 'w:pPr'), st = ppr && child(ppr, 'w:pStyle'), style = st && styles[attr(st, 'w:val')];
+      if (!style || !textOf(e).trim()) return;
+      const level = style.heading, id = list(e) === null ? style.list : list(e), listed = !!id && id !== '0';
+      if (listed) {
+        counts[level]++;
+        if (level === 1) counts[2] = 0;
+      }
+      out.push({ heading: level, text: find(e, 'w:t').map(textOf).join(''), list: listed ? counts[level] : 0, letters: listed && lettered(pkg, id, level) });
+    } else if (e.name === 'w:bookmarkStart') {
+      const point = readPoint(attr(e, 'w:name'));
+      if (point) out.push(point);
+    } else if (e.name === 'w:r' || e.name === 'w:fldSimple') {
+      firsts.filter((f) => f.first === e).forEach((f) => out.push({ number: true, field: f, start: +(/\\r\s*(\d+)/i.exec(f.code) || [0, 0])[1] }));
+    }
+  });
+  return out;
 }
 
-const isNumber = (f) => new RegExp('^\\s*SEQ\\s+"?' + SEQUENCE + '"?(\\s|$)', 'i').test(f.code);
-const byChapter = (f) => /\\s\s*1\b/.test(f.code);
+/** Does this list count A, B, C? */
+function lettered(pkg, id, level) {
+  const root = pkg.root('word/numbering.xml');
+  const num = root && find(root, 'w:num').filter((n) => attr(n, 'w:numId') === id)[0], ref = num && child(num, 'w:abstractNumId');
+  const list = ref && find(root, 'w:abstractNum').filter((n) => attr(n, 'w:abstractNumId') === attr(ref, 'w:val'))[0];
+  const lvl = list && find(list, 'w:lvl').filter((l) => attr(l, 'w:ilvl') === '' + (level - 1))[0], kind = lvl && child(lvl, 'w:numFmt');
+  return !!kind && /Letter$/.test(attr(kind, 'w:val'));
+}
+
+const isNumber = (f) => new RegExp('^\\s*SEQ\\s+"?' + SEQUENCE + '"?(\\s|$)', 'i').test(f.code) && !/\\c\b/i.test(f.code);
 const joinText = (texts) => texts.map(textOf).join('');
 
 // ------------------------------------------------------------- equations as elements
@@ -350,15 +381,17 @@ const field = (code, result) => run('<w:fldChar w:fldCharType="begin"/>') + run(
   ' </w:instrText>') + run('<w:fldChar w:fldCharType="separate"/>') + run('<w:t>' + encode('' + result) + '</w:t>') +
   run('<w:fldChar w:fldCharType="end"/>');
 
-/** Number formats.  brackets: '()', '[]' or ''; chapter: '' or what stands between chapter and number. */
-export const PLAIN = { left: false, brackets: '()', chapter: '' };
+/** Number formats.  brackets: '()', '[]' or ''; by: 0 through the text, 1 by chapter, 2 by section; separator: '.' or '-'. */
+export const PLAIN = { left: false, brackets: '()', by: 0, separator: '.' };
+/** The chapter is plain text and the count starts again with \r: Word's own fields for it fail for chapters
+ *  without a number, in roman numerals, or set by hand.  Berumus keeps both up to date. */
+export const numberCode = (at) => 'SEQ ' + SEQUENCE + ' \\* ARABIC' + (at.start || at.restart ? ' \\r ' + (at.start || 1) : '');
 
 /** "(3)" or "(2.3)" with a bookmark around the number, so that it can be referred to. */
 export function numberMarkup(at, bookmark, id, format) {
-  const { brackets, chapter } = format || PLAIN;
-  return text(brackets[0]) + '<w:bookmarkStart w:id="' + id + '" w:name="' + bookmark + '"/>' +
-    (chapter ? field('STYLEREF 1 \\s', at.chapter) + text(chapter) : '') +
-    field('SEQ ' + SEQUENCE + ' \\* ARABIC' + (chapter ? ' \\s 1' : ''), at.n) + '<w:bookmarkEnd w:id="' + id + '"/>' + text(brackets[1]);
+  const { brackets } = format || PLAIN;
+  return text(brackets[0]) + '<w:bookmarkStart w:id="' + id + '" w:name="' + bookmark + '"/>' + text(at.prefix) +
+    field(numberCode(at), at.n) + '<w:bookmarkEnd w:id="' + id + '"/>' + text(brackets[1]);
 }
 export const referenceMarkup = (label, bookmark, format) => {
   const { brackets } = format || PLAIN;
@@ -369,14 +402,8 @@ const newId = () => 100000 + Math.floor(Math.random() * 1000000000);
 
 /** Number for an equation that comes after everything in pkg. */
 export function nextNumber(pkg, format) {
-  const root = pkg.root('word/document.xml');
-  if (!root) return { chapter: 0, n: 1 };
-  const heads = headingStyles(pkg);
-  // A field at the very end sees all the headings.
-  const all = fields({ name: '', attrs: [], kids: [root, fragment('<w:fldSimple w:instr="END"/>')] }, heads);
-  const { chapter } = all.pop();
-  const same = all.filter((f) => isNumber(f) && (!(format && format.chapter) || f.chapter === chapter));
-  return { chapter, n: same.length + 1 };
+  const root = pkg.root('word/document.xml'), { by, separator } = format || PLAIN;
+  return countNumbers((root ? numberEvents(pkg, root) : []).concat([{ number: true }]), by, separator).numbers.pop();
 }
 
 const latexIn = (pkg, part, box) => {
@@ -391,7 +418,7 @@ const latexIn = (pkg, part, box) => {
 export function listEquations(pkg) {
   const part = 'word/document.xml', root = pkg.root(part);
   if (!root) return [];
-  const list = fields(root, headingStyles(pkg)).filter(isNumber), out = [];
+  const list = fields(root).filter(isNumber), out = [];
   const count = { word: 0, mathtype: 0 };
   walk(root, (e, parent, chain) => {
     if (chain.some((c) => c.name === 'w:txbxContent')) return; // Word does not count these
@@ -710,6 +737,7 @@ export function equationsToLatex(pkg, marks) {
 export function numberAll(pkg, format) {
   format = format || PLAIN;
   const result = newResult(), part = 'word/document.xml', root = pkg.root(part);
+  demand(numberEvents(pkg, root), format);
   const body = child(root, 'w:body');
   const sect = find(body, 'w:sectPr').pop();
   let width = null;
@@ -728,7 +756,7 @@ export function numberAll(pkg, format) {
     const eq = displayEquation(pkg, part, p);
     if (!eq) return;
     const markup = serialize(eq.name === 'm:oMath' ? { name: 'm:oMathPara', attrs: [], kids: [eq] } : eq);
-    const table = fragment(numberedTable('', numberMarkup({ chapter: 0, n: 0 }, newBookmark(), id++, format), format.left, width > 0 ? width : null));
+    const table = fragment(numberedTable('', numberMarkup({ prefix: '', n: 0 }, newBookmark(), id++, format), format.left, width > 0 ? width : null));
     find(table, 'w:p')[1].kids.push(fragment(markup));
     const ppr = child(p, 'w:pPr'), last = ppr && child(ppr, 'w:sectPr');
     const next = elems(parent)[elems(parent).indexOf(p) + 1];
@@ -742,38 +770,56 @@ export function numberAll(pkg, format) {
   });
   place(body);
   declare(pkg, part);
-  refresh(root, headingStyles(pkg));
+  refresh(pkg, root, format);
   return result;
 }
 
-/** Recount the numbers and update what refers to them; add missing bookmarks. */
-function refresh(root, heads) {
+/** Take "2." or "2.3." away from the words just before a field.  -> what was there */
+function cutPrefix(parent, first, only) {
+  const before = parent.kids.slice(0, parent.kids.indexOf(first)).filter((k) => k.name === 'w:r').pop();
+  const t = before && elems(before).pop(), m = t && t.name === 'w:t' && /(^|[([{<\s])((?:(?:\d{1,3}|[A-Z])[.-]){1,2})$/.exec(textOf(t));
+  if (!m || (only && m[2] !== only)) return '';
+  t.kids = [encode(textOf(t).slice(0, -m[2].length))];
+  return m[2];
+}
+
+/** Count the numbers again in this format and update what refers to them; add missing bookmarks. */
+function refresh(pkg, root, format) {
   const set = (f, v) => f.texts.forEach((t, i) => { t.kids = i ? [] : [encode('' + v)]; });
   const parents = [];
   walk(root, (e, parent) => { if (e.name === 'w:r' || e.name === 'w:fldSimple') parents.push([e, parent]); });
   const parentOf = (e) => parents.filter((x) => x[0] === e)[0][1];
-  let n = 0, chapter = 0, id = newId();
-  fields(root, heads).filter(isNumber).forEach((f) => {
-    const reset = /\\r\s*(\d+)/.exec(f.code);
-    if (/\\c\b/.test(f.code) || (/\\s\b/.test(f.code) && !byChapter(f))) return; // left to Word
-    if (byChapter(f) && f.chapter !== chapter) n = 0;
-    ({ chapter } = f);
-    n = reset ? +reset[1] : n + 1;
-    set(f, n);
-    if (f.bookmarks.length) return;
-    const name = newBookmark(), a = parentOf(f.first);
-    if (a !== parentOf(f.last)) return;
-    a.kids.splice(a.kids.indexOf(f.first), 0, fragment('<w:bookmarkStart w:id="' + id + '" w:name="' + name + '"/>'));
-    a.kids.splice(a.kids.indexOf(f.last) + 1, 0, fragment('<w:bookmarkEnd w:id="' + id++ + '"/>'));
+  const events = numberEvents(pkg, root), { numbers } = countNumbers(events, format.by, format.separator), label = {}, old = {};
+  let id = newId();
+  events.filter((e) => e.number).forEach(({ field: f }, i) => {
+    const at = numbers[i], a = parentOf(f.first), own = f.bookmarks.filter((b) => a.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
+    set(f, at.n);
+    if (f.codes) f.codes.forEach((c, k) => { c.kids = k ? [] : [encode(' ' + numberCode(at) + ' ')]; });
+    else f.first.attrs.filter((x) => x[0] === 'w:instr').forEach((x) => { x[1] = numberCode(at); });
+    let from = a.kids.indexOf(f.first);
+    if (own) {
+      // Only the number of the chapter stands between the start of the bookmark and the field.
+      const start = a.kids.indexOf(own.start) + 1;
+      a.kids.splice(start, from - start);
+      from = start;
+    } else if (a === parentOf(f.last)) {
+      const typed = cutPrefix(a, f.first); // as LibreOffice writes it: outside the bookmark, also where it is referred to
+      if (typed) f.bookmarks.forEach((b) => { old[b.name] = typed; });
+      from = a.kids.indexOf(f.first);
+      const name = newBookmark();
+      a.kids.splice(from, 0, fragment('<w:bookmarkStart w:id="' + id + '" w:name="' + name + '"/>'));
+      a.kids.splice(a.kids.indexOf(f.last) + 1, 0, fragment('<w:bookmarkEnd w:id="' + id++ + '"/>'));
+      from++;
+    }
+    if (at.prefix) a.kids.splice(from, 0, fragment(text(at.prefix)));
   });
-  const all = fields(root, heads), label = {};
-  all.filter(isNumber).forEach((f) => f.bookmarks.forEach((b) => {
-    all.filter((x) => /^\s*STYLEREF\s+1\b/i.test(x.code) && x.bookmarks.indexOf(b) >= 0).forEach((x) => set(x, x.chapter));
-    label[b.name] = joinText(b.texts);
-  }));
+  const all = fields(root);
+  all.filter(isNumber).forEach((f) => f.bookmarks.forEach((b) => { label[b.name] = joinText(b.texts); }));
   all.forEach((f) => {
     const m = /^\s*REF\s+"?([^\s"]+)/i.exec(f.code);
-    if (m && label[m[1]]) set(f, label[m[1]]);
+    if (!m || !label[m[1]]) return;
+    set(f, label[m[1]]);
+    if (old[m[1]]) cutPrefix(parentOf(f.first), f.first, old[m[1]]);
   });
 }
 

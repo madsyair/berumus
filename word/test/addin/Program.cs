@@ -35,7 +35,7 @@ public static class Program
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-        if (args[0] == "document") Document();
+        if (args[0] == "document") { Document(); Numbers(); }
         if (args[0] == "com") Com();
         if (args[0] == "pane") PaneAtWork(args[1]);
         Console.WriteLine(failed == 0 ? "all right" : failed + " failed");
@@ -107,8 +107,6 @@ public static class Program
         d.Select(3, 6);
         s = (Dictionary<string, object>)doc.Do("selection", Q());
         Check("a selected paragraph goes without its mark", (int)s["end"] == 5, s["end"]);
-        doc.Do("renew", Q());
-        Check("numbers before references", string.Join(" ", d.ActiveDocument.Fields.Updated) == "SEQ REF", string.Join(" ", d.ActiveDocument.Fields.Updated));
         d.Select(3, 3);
         Check("what stands above", ((string)doc.Do("above", Q())).Contains("oMath"));
         var file = Convert.FromBase64String((string)doc.Do("document", Q()));
@@ -119,6 +117,62 @@ public static class Program
         }
         doc.Do("open", Q("data", Convert.ToBase64String(file)));
         Check("opened as a new document", d.Documents.Added != null && d.Documents.Added.SequenceEqual(file));
+    }
+
+    static void Numbers()
+    {
+        var w = FakeWord.Written("#Satu\rx ({SEQ Equation \\* ARABIC|9})\r##Sub\ry ({SEQ Equation|9})\r#Dua\rz ({SEQ Equation|9}) lihat ({REF Eq_b \\h|9}) dan {REF Eq_b|9}\r");
+        var doc = new WordDocument(w);
+        int nth = 0;
+        foreach (FakeField f in w.ActiveDocument.Fields)
+            if (f.Code.Text.StartsWith("SEQ") && nth++ > 0) w.Marks.Add(new FakeBookmark { Word = w, Name = nth == 2 ? "Eq_b" : "Eq_c", Start = f.Code.Start - 1, End = f.Result.End + 1 });
+        Func<string> events = () => string.Join(" ", ((System.Collections.IEnumerable)doc.Do("numbers", Q())).Cast<Dictionary<string, object>>().Select(e =>
+            e.ContainsKey("heading") ? "h" + e["heading"] + e["text"] : e.ContainsKey("name") ? (string)e["name"] : "n" + e["prefix"] + e["brackets"]));
+        Check("what counts, in order", events() == "h1Satu n() h2Sub n() h1Dua n()", events());
+        Action<string, string[]> renumber = (brackets, wanted) => doc.Do("renumber", Q("brackets", brackets, "numbers", new System.Collections.ArrayList(wanted.Select((p, i) =>
+            (object)Q("prefix", p.TrimStart('!'), "code", "SEQ Equation \\* ARABIC" + (p[0] == '!' ? " \\r 1" : ""), "bookmark", "Eq_new" + i)).ToArray())));
+        Action<string, string, string> see = (name, text, seen) =>
+        {
+            Check("numbers " + name, w.Shown == text, w.Shown);
+            Check("  read again", events() == seen, events());
+            Check("  bookmarks around them", w.Marks.Count(m => m.Name.StartsWith("Eq_")) == 3 && w.Marks.Where(m => m.Name.StartsWith("Eq_")).All(m => m.Range.Text.EndsWith("\x15")), string.Join(" / ", w.Marks.Select(m => m.Name + " " + m.Range.Text)));
+        };
+        renumber("()", new[] { "1.", "1.", "!2." });
+        see("by chapter", "Satu¶x (1.1)¶Sub¶y (1.2)¶Dua¶z (2.1) lihat (1.2) dan 1.2¶", "h1Satu n1.() h2Sub n1.() h1Dua n2.()");
+        Check("  one undo", w.UndoRecord.Open == 0 && w.UndoRecord.Records == 1);
+        renumber("[]", new[] { "1.0.", "!1.1.", "!2.0." });
+        see("by section, other brackets", "Satu¶x [1.0.1]¶Sub¶y [1.1.1]¶Dua¶z [2.0.1] lihat [1.1.1] dan 1.1.1¶", "h1Satu n1.0.[] h2Sub n1.1.[] h1Dua n2.0.[]");
+        renumber("", new[] { "1-", "1-", "!2-" });
+        see("without brackets", "Satu¶x 1-1¶Sub¶y 1-2¶Dua¶z 2-1 lihat 1-2 dan 1-2¶", "h1Satu n1- h2Sub n1- h1Dua n2-");
+        renumber("()", new[] { "!", "!", "!" });
+        Check("a changed text is noticed", Key(() => renumber("()", new[] { "1." })) == "err.changed");
+        int at = w.Text.IndexOf("Dua");
+        w.Select(at, at);
+        doc.Do("point", Q("name", "EqSet_4_x_a"));
+        doc.Do("point", Q("name", "EqSet_5_2_b"));
+        Check("one point in a paragraph", w.Marks.Count(m => m.Name.StartsWith("EqSet_")) == 1 && events().Contains("h1Dua EqSet_5_2_b"), events());
+        doc.Do("gopoint", Q("name", "EqSet_5_2_b"));
+        doc.Do("unpoint", Q("name", "EqSet_5_2_b"));
+        Check("point taken away", !events().Contains("EqSet"), events());
+
+        // as versions up to 1.5.1 made them
+        w = FakeWord.Written("#Satu\rx ({STYLEREF 1 \\s|1}.{SEQ Equation \\* ARABIC \\s 1|1})\r");
+        doc = new WordDocument(w);
+        w.Marks.Add(new FakeBookmark { Word = w, Name = "Eq_a", Start = w.Text.IndexOf('(') + 1, End = w.Text.IndexOf(')') });
+        Check("older chapter numbers", events() == "h1Satu n1.()", events());
+        renumber("()", new[] { "1." });
+        Check("  become text", w.Shown == "Satu¶x (1.1)¶" && !w.Text.Contains("STYLEREF"), w.Text);
+        // as LibreOffice writes them
+        w = FakeWord.Written("#Satu\rx (2.3.{SEQ Equation|1})\r");
+        doc = new WordDocument(w);
+        Check("numbers without a bookmark", events() == "h1Satu n2.3.()", events());
+        renumber("()", new[] { "!" });
+        Check("  become continuous", w.Shown == "Satu¶x (1)¶" && w.Marks.Count == 1, w.Shown);
+    }
+    static string Key(Action a)
+    {
+        try { a(); } catch (WordDocument.Refused e) { return e.Message; }
+        return null;
     }
 
     // ------------------------------------------------------------ COM
@@ -201,7 +255,7 @@ public static class Program
         Array none = new object[0];
         ((IDTExtensibility2)addIn).OnConnection(word, 0, null, ref none);
         ((ICustomTaskPaneConsumer)addIn).CTPFactoryAvailable(factory);
-        foreach (var id in new[] { "new", "load", "toggle", "number", "renew", "previous", "following", "convert", "settings" })
+        foreach (var id in new[] { "new", "load", "toggle", "number", "numbering", "renew", "previous", "following", "convert", "settings" })
         {
             var c = new Control { Id = id };
             Check("button " + id, addIn.GetLabel(c) != id && addIn.GetTip(c) != "" && addIn.GetImage(c) != null);

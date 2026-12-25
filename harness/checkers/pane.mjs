@@ -71,9 +71,17 @@ await Promise.all([300, 340, 480].map(async (width) => {
     for (const tab of ['edit', 'number', 'convert', 'settings']) {
       await page.click('#tab-' + tab);
       if (tab === 'edit') { await page.fill('#latex', '\\frac{a}{b}'); await page.waitForTimeout(150); }
+      if (tab === 'number') {        // with everything unfolded
+        await page.evaluate(() => { document.getElementById('numbering').open = true; });
+        await page.selectOption('#s-by', '1');
+        await page.fill('#p-chapter', '3'); await page.click('#p-set');
+        await page.waitForFunction(() => document.querySelectorAll('#points .entry').length === 1);
+        await page.selectOption('#s-by', '2'); await page.waitForTimeout(100);
+      }
       say(await page.getAttribute('#tab-' + tab, 'aria-selected') === 'true', 'tab state', tab);
       for (const f of await page.evaluate(inspect)) say(f.ok, f.kind, `${language} ${width} ${tab} ${f.item}`, f.detail);
       await page.screenshot({ path: `${out}/pane-${language}-${width}-${tab}.png` });
+      if (tab === 'number') { await page.evaluate(() => { window.DOC.events = []; }); await page.selectOption('#s-by', '0'); }
       if (tab === 'edit' && width === 340) {
         const values = await page.$$eval('#groups button', (b) => b.map((x) => x.value));
         for (const v of values) {     // every group of symbols

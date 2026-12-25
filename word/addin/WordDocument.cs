@@ -1,5 +1,6 @@
 // What the pane can do with the open document.  Word's objects are called by name, so that this runs in any version.
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -28,7 +29,11 @@ namespace Berumus
                 case "open": return Open(Convert.FromBase64String((string)q["data"]));
                 case "replace": return Change(() => Insert(At((int)q["start"], (int)q["end"]), (string)q["xml"]));
                 case "block": return Change(() => Block((string)q["xml"], (bool)q["centred"]));
-                case "renew": return Change(Renew);
+                case "numbers": return NumberEvents();
+                case "renumber": return Change(() => Renumber((string)q["brackets"], ((IEnumerable)q["numbers"]).Cast<IDictionary<string, object>>().ToList()));
+                case "point": return Change(() => SetPoint((string)q["name"]));
+                case "unpoint": return Change(() => word.ActiveDocument.Bookmarks[(string)q["name"]].Delete());
+                case "gopoint": return Show(word.ActiveDocument.Bookmarks[(string)q["name"]].Range) != null;
                 case "step": return Step((int)q["by"]);
                 case "goto": return GoTo((string)q["kind"], (int)q["nth"]);
             }
@@ -133,14 +138,173 @@ namespace Berumus
             Insert(At(para.Range.Start, para.Range.Start), xml);
         }
 
-        /// <summary>Update the numbers, then what refers to them.</summary>
-        void Renew()
+        // ------------------------------------------------------------ equation numbers (src/numbering.js decides what they are)
+
+        class Number
         {
-            dynamic fields = word.ActiveDocument.Fields;
-            int count = fields.Count;
-            foreach (string kind in new[] { @"^\s*(SEQ\s+""?Equation|STYLEREF\s)", @"^\s*REF\s" })
-                for (int i = 1; i <= count; i++)
-                    if (Regex.IsMatch((string)fields[i].Code.Text ?? "", kind, RegexOptions.IgnoreCase)) fields[i].Update();
+            public dynamic Field;
+            public string Code, Mark, Prefix;
+            public int From, Start, End; // the number of the chapter, the field
+        }
+
+        const string Openers = "([{<", Closers = ")]}>";
+        static readonly Regex Typed = new Regex(@"(?:^|[(\[{<\s])((?:(?:\d{1,3}|[A-Z])[.\-]){1,2})$");
+
+        /// <summary>A range in the main text, wherever the cursor is.</summary>
+        dynamic Main(int start, int end) { return word.ActiveDocument.Range(start, end); }
+        string TextAt(int start, int end)
+        {
+            if (start < 0 || end > (int)word.ActiveDocument.Content.End) return "";
+            return (string)Main(start, end).Text ?? "";
+        }
+
+        List<Number> Numbers()
+        {
+            dynamic doc = word.ActiveDocument;
+            var marks = new List<Tuple<string, int, int>>();
+            foreach (dynamic b in doc.Bookmarks)
+                if (((string)b.Name).StartsWith("Eq_", StringComparison.Ordinal)) marks.Add(Tuple.Create((string)b.Name, (int)b.Start, (int)b.End));
+            var found = new List<Number>();
+            foreach (dynamic f in doc.Fields)
+            {
+                string code = (string)f.Code.Text ?? "";
+                if (!Regex.IsMatch(code, @"^\s*SEQ\s+""?Equation""?(\s|$)", RegexOptions.IgnoreCase) || Regex.IsMatch(code, @"\\c\b", RegexOptions.IgnoreCase)) continue;
+                var n = new Number { Field = f, Code = code.Trim(), Start = (int)f.Code.Start - 1, End = (int)f.Result.End + 1 };
+                var mark = marks.Where(m => m.Item2 <= n.Start && m.Item3 >= n.End).OrderBy(m => m.Item3 - m.Item2).FirstOrDefault();
+                if (mark != null) { n.Mark = mark.Item1; n.From = mark.Item2; }
+                else
+                {
+                    int before = Math.Max((int)Main(n.Start, n.Start).Paragraphs[1].Range.Start, n.Start - 10);
+                    var typed = Typed.Match(before < n.Start ? TextAt(before, n.Start) : "");
+                    n.From = n.Start - (typed.Success ? typed.Groups[1].Length : 0);
+                }
+                // Up to 1.5.1 the chapter was a field of its own; what it shows is wanted, not its code.
+                n.Prefix = n.From == n.Start ? "" : Regex.Replace(TextAt(n.From, n.Start), "\x13[^\x14\x15]*\x14|[\x13-\x15]", "").Trim();
+                if (Regex.IsMatch(code, @"\\s\b") && !Regex.IsMatch(n.Prefix, @"^(\d+|[A-Z])[.\-]")) n.Prefix = "1" + (n.Prefix.EndsWith("-", StringComparison.Ordinal) ? "-" : ".");
+                found.Add(n);
+            }
+            return found.OrderBy(n => n.Start).ToList();
+        }
+
+        object NumberEvents()
+        {
+            var all = new List<Tuple<int, Dictionary<string, object>>>();
+            for (int level = 1; level <= 2; level++) Headings(level, all);
+            foreach (dynamic b in word.ActiveDocument.Bookmarks)
+            {
+                string name = b.Name;
+                if (!name.StartsWith("EqSet_", StringComparison.Ordinal)) continue;
+                string text = (string)b.Range.Paragraphs[1].Range.Text ?? "";
+                all.Add(Tuple.Create((int)b.Start, new Dictionary<string, object> { { "name", name }, { "text", text.Trim() } }));
+            }
+            foreach (var n in Numbers())
+            {
+                var from = Regex.Match(n.Code, @"\\r\s*(\d+)", RegexOptions.IgnoreCase); // a start chosen by the user
+                all.Add(Tuple.Create(n.Start, new Dictionary<string, object> { { "number", true }, { "prefix", n.Prefix }, { "brackets", Around(n.From, n.End) },
+                    { "start", from.Success ? int.Parse(from.Groups[1].Value) : 0 } }));
+            }
+            // A point in a heading comes after that heading.
+            return all.OrderBy(e => e.Item1).Select(e => e.Item2).ToList();
+        }
+
+        /// <summary>The paragraphs with the style Heading 1 or 2, with the number a list gives them.</summary>
+        void Headings(int level, List<Tuple<int, Dictionary<string, object>>> all)
+        {
+            const int Style = -1;
+            dynamic range = word.ActiveDocument.Content, find = range.Find;
+            find.ClearFormatting();
+            find.Text = "";
+            find.Format = true;
+            find.Forward = true;
+            find.Wrap = 0;
+            find.Style = word.ActiveDocument.Styles[Style - level];
+            int last = -1;
+            while ((bool)find.Execute() && (int)range.End > last)
+            {
+                foreach (dynamic p in range.Paragraphs)
+                {
+                    dynamic r = p.Range;
+                    string text = ((string)r.Text ?? "").Trim('\r', '\a', ' ');
+                    if ((int)r.Start < last || text == "") continue;
+                    int kind = r.ListFormat.ListType, value = kind == 0 || kind == 2 || kind == 6 ? 0 : (int)r.ListFormat.ListValue; // 2, 6: bullets
+                    string shown = value == 0 ? "" : (string)r.ListFormat.ListString ?? "";
+                    var letter = Regex.Match(shown, @"(?:^|[^A-Za-z])([A-Za-z])[^A-Za-z]*$");
+                    all.Add(Tuple.Create((int)r.Start, new Dictionary<string, object> { { "heading", level }, { "text", text }, { "list", value },
+                        { "letters", letter.Success && char.ToUpperInvariant(letter.Groups[1].Value[0]) - 'A' + 1 == value } }));
+                }
+                last = range.End;
+                range.Collapse(0);
+            }
+        }
+
+        void Renumber(string brackets, List<IDictionary<string, object>> wanted)
+        {
+            dynamic doc = word.ActiveDocument;
+            var numbers = Numbers();
+            if (numbers.Count != wanted.Count) throw new Refused("err.changed");
+            if (numbers.Count == 0) return;
+            string old = Around(numbers[0].From, numbers[0].End);
+            // Backwards, so that the places of those still to come stay true.
+            for (int i = numbers.Count - 1; i >= 0; i--)
+            {
+                var n = numbers[i];
+                string prefix = (string)wanted[i]["prefix"], code = (string)wanted[i]["code"];
+                if (Regex.Replace(n.Code, @"\s+", " ") != code) n.Field.Code.Text = " " + code + " ";
+                int end = (int)n.Field.Result.End + 1, length = end - n.Start;
+                string there = TextAt(n.From, n.Start);
+                if (there != prefix || (n.Start > n.From && (int)Main(n.From, n.Start).Fields.Count > 0))
+                {
+                    if (n.Start > n.From) Main(n.From, n.Start).Delete();
+                    if (prefix != "") Main(n.From, n.From).InsertBefore(prefix);
+                }
+                length += prefix.Length;
+                int from = n.From + Bracket(n.From, n.From + length, brackets);
+                // What was put in at its ends may have changed the bookmark.
+                doc.Bookmarks.Add(n.Mark ?? (string)wanted[i]["bookmark"], Main(from, from + length));
+            }
+            // References had the brackets of the numbers; where the user took them away they stay away.
+            var references = new List<dynamic>();
+            foreach (dynamic f in doc.Fields)
+                if (Regex.IsMatch((string)f.Code.Text ?? "", @"^\s*REF\s+""?Eq_", RegexOptions.IgnoreCase)) references.Add(f);
+            foreach (dynamic f in references.OrderByDescending(f => (int)f.Code.Start))
+            {
+                int start = (int)f.Code.Start - 1, stop = (int)f.Result.End + 1;
+                if (old != brackets && Around(start, stop) == old) Bracket(start, stop, brackets);
+            }
+            foreach (var n in Numbers()) n.Field.Update();
+            foreach (dynamic f in doc.Fields)
+                if (Regex.IsMatch((string)f.Code.Text ?? "", @"^\s*REF\s", RegexOptions.IgnoreCase)) f.Update();
+        }
+
+        /// <summary>The brackets right around a place: "()", "[]", or "" when there is no pair.</summary>
+        string Around(int start, int end)
+        {
+            string open = TextAt(start - 1, start), close = TextAt(end, end + 1);
+            return open.Length == 1 && close.Length == 1 && Openers.IndexOf(open) >= 0 && Openers.IndexOf(open) == Closers.IndexOf(close) ? open + close : "";
+        }
+
+        /// <summary>Put other brackets around a place.  -> how far the place moved</summary>
+        int Bracket(int start, int end, string brackets)
+        {
+            string there = Around(start, end);
+            if (there == brackets) return 0;
+            if (there != "") Main(end, end + 1).Delete();
+            if (brackets != "") Main(end, end).InsertAfter(brackets.Substring(1));
+            if (there != "") Main(start - 1, start).Delete();
+            start -= there.Length / 2;
+            if (brackets != "") Main(start, start).InsertBefore(brackets.Substring(0, 1));
+            return (brackets.Length - there.Length) / 2;
+        }
+
+        void SetPoint(string name)
+        {
+            dynamic doc = word.ActiveDocument, range = word.Selection.Range;
+            if ((int)range.StoryType != 1) throw new Refused("err.maintext"); // a footnote, a header ...
+            dynamic para = range.Paragraphs[1].Range;
+            var old = new List<string>(); // one in a paragraph
+            foreach (dynamic b in para.Bookmarks) if (((string)b.Name).StartsWith("EqSet_", StringComparison.Ordinal)) old.Add((string)b.Name);
+            foreach (string o in old) doc.Bookmarks[o].Delete();
+            doc.Bookmarks.Add(name, Main((int)range.Start, (int)range.Start));
         }
 
         bool Open(byte[] data)

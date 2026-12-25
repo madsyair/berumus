@@ -2,7 +2,8 @@
 import { EqError } from './ast.js';
 import { ask, connected } from './bridge.js';
 import { FlatPackage, firstPicture, flatDocument, firstEquation, listEquations, nextNumber, objectRun, numberedTable, numberMarkup,
-  referenceMarkup, newBookmark, cleanLatex } from './docx.js';
+  referenceMarkup, newBookmark, numberCode, cleanLatex } from './docx.js';
+import { countNumbers, demand, pointName, readPoint, readPrefix } from './numbering.js';
 import { toBase64, fromBase64 } from './base64.js';
 import { fromLatex, toLatex, toOmml, writeOle, dress, coloured } from './core.js';
 import { unwrap, wrap } from './marks.js';
@@ -68,12 +69,13 @@ export async function insertEquation(tree, place, opts) {
   if (place === 'inline') return replace(s, e);
   // On a line of its own, below the paragraph with the cursor unless that one is empty.
   if (place === 'display') return ask('block', { xml: flatDocument('<w:p>' + e.body + '</w:p>', e.objects), centred: opts.format === 'mathtype' });
-  const above = await ask('above');
-  const at = nextNumber(new FlatPackage(above || flatDocument('<w:p/>')), opts.number);
+  const events = await readNumbers(), format = Object.assign({}, opts.number, formatOf(events)), above = await ask('above');
+  if (!formatOf(events)) demand(events, format);
+  const at = nextNumber(new FlatPackage(above || flatDocument('<w:p/>')), format);
   const id = 1 + Math.floor(Math.random() * 1e9);
   await ask('block', { centred: false,
-    xml: flatDocument(numberedTable(e.body, numberMarkup(at, newBookmark(), id, opts.number), opts.number.left) + '<w:p/>', e.objects) });
-  return ask('renew'); // numbers further down move up by one
+    xml: flatDocument(numberedTable(e.body, numberMarkup(at, newBookmark(), id, format), format.left) + '<w:p/>', e.objects) });
+  return renumber(format); // numbers further down move up by one
 }
 
 /** Replace the selected equation, provided it is still the one that was loaded. */
@@ -83,8 +85,47 @@ export async function updateEquation(tree, original, opts) {
   return replace(s, equation(tree, fitted(opts, s.size), s.display));
 }
 
-/** Update number and reference fields. */
-export const updateNumbers = () => ask('renew');
+// ------------------------------------------------------------- numbers
+
+/** What counts, in order: headings, points { name, set, chapter, section }, numbers { number, prefix, brackets, bookmark }. */
+const readNumbers = async () => (await ask('numbers')).map((e) => (e.name ? Object.assign(e, readPoint(e.name)) : e));
+const formatOf = (events) => {
+  const [first] = events.filter((e) => e.number);
+  return first ? Object.assign(readPrefix(first.prefix), { brackets: first.brackets }) : null;
+};
+/** How the numbers of the open document look: { by, separator, brackets }, or null when it has none. */
+export const documentFormat = async () => formatOf(await readNumbers());
+
+/** The points where the numbers were set: [{ name, chapter, section, text }] */
+export const readPoints = async () => (await readNumbers()).filter((e) => e.set);
+
+async function renumber(format, strict) {
+  const events = await readNumbers(), found = countNumbers(events, format.by, format.separator);
+  if (strict) demand(events, format);
+  await ask('renumber', { brackets: format.brackets,
+    numbers: found.numbers.map((n) => ({ prefix: n.prefix, code: numberCode(n), bookmark: newBookmark() })) });
+  return found.numbers.length;
+}
+
+/** Give all numbers and references of the open document this format.  -> how many numbers */
+export const applyFormat = (format) => renumber(format, true);
+
+/** Count again and update what refers to the numbers. */
+export async function updateNumbers() {
+  const format = await documentFormat();
+  return format ? renumber(format) : 0;
+}
+
+/** Set the chapter and section from the cursor on; null leaves one as it is. */
+export async function setPoint(chapter, section, format) {
+  await ask('point', { name: pointName(chapter, section) });
+  return renumber(format, true);
+}
+export async function removePoint(name) {
+  await ask('unpoint', { name });
+  return updateNumbers();
+}
+export const goToPoint = (name) => ask('gopoint', { name });
 
 /** Swap the selection between LaTeX text and an equation.  -> 'equation' | 'latex' */
 export async function toggleTex(opts) {

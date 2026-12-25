@@ -7,7 +7,26 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
-public class Item { public char C; public XElement Xml; public bool Table; }
+public class Item { public char C; public XElement Xml; public bool Table; public int Heading; }
+[ComVisible(true)]
+public class FakeBookmark
+{
+    public FakeWord Word; public string Name; public int Start, End;
+    public FakeRange Range { get { return new FakeRange(Word, Start, End); } }
+    public void Delete() { Word.Marks.Remove(this); }
+}
+[ComVisible(true)]
+public class FakeBookmarks : IEnumerable
+{
+    public FakeWord Word; public int From, To;
+    public FakeBookmark this[object name] { get { return Word.Marks.First(m => m.Name == (string)name); } }
+    public void Add(string name, FakeRange range)
+    {
+        Word.Marks.RemoveAll(m => m.Name == name);
+        Word.Marks.Add(new FakeBookmark { Word = Word, Name = name, Start = range.Start, End = range.End });
+    }
+    public IEnumerator GetEnumerator() { return Word.Marks.Where(m => m.Start >= From && m.End <= To).ToList().GetEnumerator(); }
+}
 
 [ComVisible(true)]
 public class FakeWord
@@ -16,7 +35,39 @@ public class FakeWord
         O = "urn:schemas-microsoft-com:office:office", P = "http://schemas.microsoft.com/office/2006/xmlPackage", R = "http://schemas.openxmlformats.org/package/2006/relationships";
     public List<Item> Story = new List<Item>();
     public List<XElement> Files = new List<XElement>(); // objects and pictures that came with inserted markup
+    public List<FakeBookmark> Marks = new List<FakeBookmark>();
+    public List<string> Updated = new List<string>();
     public string Version = "16.0";
+
+    // Every change goes through these two, so that the bookmarks move along.  What is put in at the start of a bookmark
+    // comes before it, at its end after it.
+    public void Put(int at, IList<Item> items)
+    {
+        Story.InsertRange(at, items);
+        foreach (var m in Marks)
+        {
+            if (m.End > at || (m.Start == m.End && m.End == at)) m.End += items.Count;
+            if (m.Start >= at) m.Start += items.Count;
+        }
+    }
+    public void Take(int at, int n)
+    {
+        Story.RemoveRange(at, n);
+        foreach (var m in Marks) { m.Start -= Math.Max(0, Math.Min(n, m.Start - at)); m.End -= Math.Max(0, Math.Min(n, m.End - at)); }
+    }
+    /// <summary>Text with fields {code|result}, headings # and ##.</summary>
+    public static FakeWord Written(string text)
+    {
+        var w = new FakeWord("");
+        foreach (string line in text.Split('\r').Where(l => l != ""))
+        {
+            int level = line.TakeWhile(c => c == '#').Count();
+            foreach (char c in line.Substring(level) + "\r") w.Story.Add(new Item { C = c == '{' ? '\x13' : c == '|' ? '\x14' : c == '}' ? '\x15' : c, Heading = level });
+        }
+        return w;
+    }
+    /// <summary>What a reader sees.</summary>
+    public string Shown { get { return System.Text.RegularExpressions.Regex.Replace(Text, "\x13[^\x14]*\x14([^\x15]*)\x15", "$1"); } }
     public bool ScreenUpdating = true;
     public FakeOptions Options = new FakeOptions();
     public FakeUndo UndoRecord = new FakeUndo();
@@ -53,7 +104,10 @@ public class FakeDocument
     public FakeWord Word;
     public FakeRange Content { get { return new FakeRange(Word, 0, Word.Story.Count); } }
     public string WordOpenXML { get { return Content.WordOpenXML; } }
-    public FakeFields Fields = new FakeFields();
+    public FakeFields Fields { get { return Content.Fields; } }
+    public FakeBookmarks Bookmarks { get { return new FakeBookmarks { Word = Word, From = 0, To = int.MaxValue }; } }
+    public FakeRange Range(int start, int end) { var r = new FakeRange(Word, 0, 0); r.SetRange(start, end); return r; }
+    public FakeStyles Styles = new FakeStyles();
     public FakeMaths OMaths { get { return Content.OMaths; } }
     public IEnumerable InlineShapes
     {
@@ -62,9 +116,101 @@ public class FakeDocument
 }
 [ComVisible(true)] public class FakeShape { public int Type = 1; public FakeOle OLEFormat = new FakeOle(); public FakeRange Range; }
 [ComVisible(true)] public class FakeOle { public string ProgID = "Equation.DSMT4"; }
-[ComVisible(true)] public class FakeFields { public int Count = 2; public List<string> Updated = new List<string>(); public FakeField this[int i] { get { return new FakeField { Code = new FakeCode { Text = i == 1 ? " REF Eq_1 \\h " : " SEQ Equation " }, All = this }; } } }
-[ComVisible(true)] public class FakeCode { public string Text; }
-[ComVisible(true)] public class FakeField { public FakeCode Code; public FakeFields All; public void Update() { All.Updated.Add(Code.Text.Trim().Split(' ')[0]); } }
+[ComVisible(true)]
+public class FakeFields : IEnumerable
+{
+    readonly List<FakeField> all = new List<FakeField>();
+    public FakeFields(FakeWord w, int from, int to)
+    {
+        var open = new Stack<FakeField>();
+        for (int i = from; i < to; i++)
+        {
+            if (w.Story[i].C == '\x13') { var f = new FakeField { Word = w, Begin = w.Story[i] }; open.Push(f); all.Add(f); }
+            if (w.Story[i].C == '\x14' && open.Count > 0) open.Peek().Middle = w.Story[i];
+            if (w.Story[i].C == '\x15' && open.Count > 0) open.Pop().Last = w.Story[i];
+        }
+        all.RemoveAll(f => f.Last == null);
+    }
+    public int Count { get { return all.Count; } }
+    public FakeField this[int i] { get { return all[i - 1]; } }
+    public IEnumerator GetEnumerator() { return all.GetEnumerator(); }
+}
+[ComVisible(true)]
+public class FakeField
+{
+    public FakeWord Word; public Item Begin, Middle, Last;
+    int At(Item i) { return Word.Story.IndexOf(i); }
+    public FakePart Code { get { return new FakePart(Word, At(Begin) + 1, At(Middle)); } }
+    public FakePart Result { get { return new FakePart(Word, At(Middle) + 1, At(Last)); } }
+    /// <summary>SEQ counts, REF takes what its bookmark shows.</summary>
+    public void Update()
+    {
+        string code = Code.Text.Trim(), shown;
+        Word.Updated.Add(code.Split(' ')[0]);
+        var start = System.Text.RegularExpressions.Regex.Match(code, @"\\r (\d+)");
+        if (code.StartsWith("SEQ"))
+        {
+            int n = 0;
+            foreach (FakeField f in Word.ActiveDocument.Fields)
+            {
+                string c = f.Code.Text.Trim();
+                if (!c.StartsWith("SEQ")) continue;
+                var r = System.Text.RegularExpressions.Regex.Match(c, @"\\r (\d+)");
+                n = r.Success ? int.Parse(r.Groups[1].Value) : n + 1;
+                if (f.Begin == Begin) break;
+            }
+            shown = n.ToString();
+        }
+        else
+        {
+            var mark = Word.Marks.First(m => m.Name == code.Split(' ')[1]);
+            shown = System.Text.RegularExpressions.Regex.Replace(mark.Range.Text, "\x13[^\x14]*\x14|[\x13-\x15]", "");
+        }
+        Result.Text = shown;
+    }
+}
+/// <summary>The code or the result of a field.</summary>
+[ComVisible(true)]
+public class FakePart
+{
+    readonly FakeWord word; public int Start, End;
+    public FakePart(FakeWord w, int s, int e) { word = w; Start = s; End = e; }
+    public string Text
+    {
+        get { return string.Concat(word.Story.Skip(Start).Take(End - Start).Select(i => i.C)); }
+        set
+        {
+            // The marks of the field itself stay, so a bookmark around it stays around it.
+            word.Story.RemoveRange(Start, End - Start);
+            word.Story.InsertRange(Start, value.Select(c => new Item { C = c }));
+            int by = value.Length - (End - Start);
+            foreach (var m in word.Marks) { if (m.Start >= End) m.Start += by; if (m.End >= End) m.End += by; }
+            End += by;
+        }
+    }
+}
+[ComVisible(true)] public class FakeList { public int ListType = 0, ListValue = 0; public string ListString = ""; }
+[ComVisible(true)] public class FakeStyles { public int this[int i] { get { return -1 - i; } } } // -2 is Heading 1
+[ComVisible(true)]
+public class FakeFind
+{
+    public FakeWord Word; public FakeRange Range;
+    public string Text; public bool Format, Forward; public int Wrap, Style;
+    public void ClearFormatting() { }
+    bool used;
+    public bool Execute()
+    {
+        for (int i = used ? Range.End : Range.Start; i < Word.Story.Count; i++)
+        {
+            if (Word.Story[i].Heading != Style) continue;
+            int end = i;
+            while (Word.Story[end].C != '\r') end++;
+            Range.Start = i; Range.End = end + 1; used = true;
+            return true;
+        }
+        return false;
+    }
+}
 [ComVisible(true)] public class FakeSelection { public FakeWord Word; public int Start, End; public FakeRange Range { get { return new FakeRange(Word, Start, End); } } }
 [ComVisible(true)] public class FakeFont { public float Size = 11; }
 [ComVisible(true)] public class FakeMath { public FakeRange Range; }
@@ -75,8 +221,14 @@ public class FakeMaths : IEnumerable
     public IEnumerator GetEnumerator() { return All.GetEnumerator(); }
 }
 [ComVisible(true)]
-public class FakeParagraphs
+public class FakeParagraphs : IEnumerable
 {
+    public IEnumerator GetEnumerator()
+    {
+        var all = new List<FakeParagraph>();
+        for (int at = Start; at < Math.Max(End, Start + 1); at = all.Last().Range.End) all.Add(new FakeParagraph(Word, at));
+        return all.GetEnumerator();
+    }
     public FakeWord Word; public int Start, End;
     public FakeParagraph this[int i] { get { return new FakeParagraph(Word, Start); } }
     public FakeParagraph Last { get { return new FakeParagraph(Word, Math.Max(Start, End > Start ? End - 1 : End)); } }
@@ -105,6 +257,15 @@ public class FakeRange
     public int Start, End;
     public FakeRange(FakeWord w, int s, int e) { word = w; Start = s; End = e; }
     public FakeFont Font = new FakeFont();
+    public int StoryType = 1;
+    public FakeFields Fields { get { return new FakeFields(word, Start, End); } }
+    public FakeBookmarks Bookmarks { get { return new FakeBookmarks { Word = word, From = Start, To = End }; } }
+    public FakeList ListFormat = new FakeList();
+    FakeFind find;
+    public FakeFind Find { get { return find ?? (find = new FakeFind { Word = word, Range = this }); } }
+    public void Collapse(int to) { if (to == 0) Start = End; else End = Start; }
+    public void InsertBefore(string s) { word.Put(Start, s.Select(c => new Item { C = c }).ToList()); End += s.Length; }
+    public void InsertAfter(string s) { word.Put(End, s.Select(c => new Item { C = c }).ToList()); End += s.Length; }
     public int StoryLength { get { return word.Story.Count; } }
     public string Text { get { return End == Start ? null : string.Concat(word.Story.Skip(Start).Take(End - Start).Select(i => i.C)); } }
     public FakeParagraphs Paragraphs { get { return new FakeParagraphs { Word = word, Start = Start, End = End }; } }
@@ -129,10 +290,10 @@ public class FakeRange
     {
         int n = Math.Max(1, End - Start); // as in Word, an empty range takes the next character
         if (End >= word.Story.Count) n = word.Story.Count - 1 - Start; // the last paragraph mark stays
-        word.Story.RemoveRange(Start, n);
+        word.Take(Start, n);
         End = Start;
     }
-    public void InsertParagraphAfter() { word.Story.Insert(End, new Item { C = '\r' }); End++; }
+    public void InsertParagraphAfter() { word.Put(End, new[] { new Item { C = '\r' } }); End++; }
     public void InsertXML(string xml)
     {
         var parts = XDocument.Parse(xml, LoadOptions.PreserveWhitespace).Root.Elements(FakeWord.P + "part").ToList();
@@ -150,7 +311,7 @@ public class FakeRange
             }
             made.Add(new Item { C = '\r' });
         }
-        word.Story.InsertRange(Start, made);
+        word.Put(Start, made);
         End = Start + made.Count;
     }
     public string WordOpenXML

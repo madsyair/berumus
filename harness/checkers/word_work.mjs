@@ -65,6 +65,35 @@ const work = {
       await w.page.close();
     }
   },
+  async numbering() {                                 // what the settings ask of Word; the counting itself is in samples/numbering.json
+    const n = (prefix = '', brackets = '()') => ({ number: true, prefix, brackets, start: 0 }), h = (heading, text) => ({ heading, text, list: 0, letters: false });
+    const chapters = [h(1, 'BAB I'), n(), h(2, 'A. Satu'), n(), h(1, 'BAB II'), n()], w = await open({ events: chapters });
+    const asked = async () => { const q = await w.page.evaluate(() => { const r = window.DOC.renumbered; window.DOC.renumbered = null; return r; }); return q && q.brackets + ' ' + q.numbers.map((x) => x.prefix + (/\\r 1/.test(x.code) ? '!' : '')).join(' '); };
+    const wait = async () => { await w.page.waitForFunction(() => window.DOC.renumbered, null, { timeout: 5000 }).catch(() => {}); await w.page.waitForTimeout(60); return asked(); };
+    await w.page.click('#tab-number'); await w.page.click('#numbering summary');
+    const choose = async (name, value) => { await w.page.selectOption('#s-' + name, value); return wait(); };
+    let got = await choose('by', '1'); say(got === '() 1. 1. 2.!', 'numbering', 'by chapter', got);
+    await w.set({ events: [chapters[0], n('1.'), chapters[2], n('1.'), chapters[4], n('2.')] });
+    got = await choose('by', '2'); say(got === '() 1.0. 1.1.! 2.0.!', 'numbering', 'by section', got);
+    await w.set({ events: [chapters[0], n('1.0.'), chapters[2], n('1.1.'), chapters[4], n('2.0.')] });
+    got = await choose('brackets', '[]'); say(got === '[] 1.0. 1.1.! 2.0.!', 'numbering', 'brackets', got);
+    await w.set({ events: [n(), n()] });
+    await w.page.selectOption('#s-by', '1'); await w.page.waitForFunction(() => /Heading 1/.test(document.getElementById('status').innerText), null, { timeout: 5000 }).catch(() => {});
+    say(/Heading 1/.test(await w.page.innerText('#status')) && !(await asked()), 'numbering', 'no chapters', await w.page.innerText('#status'));
+    await w.page.fill('#p-chapter', '4'); await w.page.click('#p-set'); await w.page.waitForFunction(() => document.querySelector('#points .entry'), null, { timeout: 5000 }).catch(() => {});
+    say((await w.page.innerText('#points')).includes('4'), 'numbering', 'a chapter set by hand', await w.page.innerText('#points') + await w.page.innerText('#status'));
+    await w.page.fill('#p-chapter', 'dua'); say(/\d/.test(await w.press('#p-set')), 'numbering', 'not a number', '');
+    // the search
+    const body = (l, i) => '<w:p><m:oMathPara>' + eq(l) + '</m:oMathPara>' + t(' (') + '<w:bookmarkStart w:id="' + i + '" w:name="Eq_' + i + '"/>' + t('2.') + '<w:fldSimple w:instr="SEQ Equation"><w:r><w:t>' + i + '</w:t></w:r></w:fldSimple><w:bookmarkEnd w:id="' + i + '"/>' + t(')') + '</w:p>';
+    await w.set({ body: flatDocument(['x^2', '\\frac{a}{b}', '\\sqrt{y}'].map((l, i) => body(l, i + 1)).join('')), events: [h(1, 'BAB 2'), n('2.'), n('2.'), n('2.')] });
+    await w.press('#reload').catch(() => {}); await w.page.waitForFunction(() => document.querySelectorAll('#numbers .entry').length === 3, null, { timeout: 5000 }).catch(() => {});
+    const rows = () => w.page.$$eval('#numbers .entry', (e) => e.length);
+    say(await rows() === 3, 'refer', 'list', await rows());
+    for (const [q, count] of [['(2.2)', 1], ['2', 3], ['sqrt', 1], ['\\frac{a}', 1], ['zzz', 0]]) { await w.page.fill('#which', q); say(await rows() === count, 'refer', 'search ' + q, await rows()); }
+    await w.page.fill('#which', '2.3'); await w.sent(); await w.page.click('#numbers .number'); await w.page.waitForTimeout(300);
+    const sent = (await w.sent())[0] || ''; say(/REF Eq_3/.test(sent) && /\(<[^]*>2\.3<[^]*\)/.test(sent), 'refer', 'inserted', sent.slice(-900));
+    await w.page.close();
+  },
   async wrong() {                                     // what a person can do wrong gets an answer in words
     const w = await open();
     for (const [id, latex] of [['#insert', ''], ['#insert', '\\frac{a}{'], ['#insert', '\\tidakada'], ['#load', 'x'], ['#toggle', 'x']]) {
@@ -84,8 +113,10 @@ const work = {
     files['word/document.xml'] = strToU8(head + formulas.map((f, i) => '<w:p>' + (i % 3 ? t('Soal ' + i + ' ') + t(`$${f}$`) + t(' ya') : t(`$$${f}$$`)) + '</w:p>').join('') + '</w:body></w:document>');
     const start = `${out}/start-${seedText}.docx`; fs.writeFileSync(start, zipSync(files));
     const run = async (file, job, name, settings = {}) => {
-      const page = await pane(); await page.click('#tab-settings');
-      for (const k of ['font', 'size', 'colour', 'side', 'brackets', 'chapter']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
+      const page = await pane(); await page.click('#tab-number'); await page.evaluate(() => { document.getElementById('numbering').open = true; });
+      for (const k of ['by', 'separator', 'side', 'brackets']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
+      await page.click('#tab-settings');
+      for (const k of ['font', 'size', 'colour']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
       await page.click('#tab-convert'); for (const k of ['marks', 'change']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
       await page.setInputFiles('#docx', file);
       const wait = page.waitForEvent('download', { timeout: 25000 }).catch(() => null); await page.click('#c-' + job); const f = await wait;
@@ -101,6 +132,15 @@ const work = {
       run(word, 'format', 'format.docx', { size: '16', colour: 'C00000', font: 'Latin Modern Math' }), run(word, 'tolatex', 'tex.docx', { marks: 'tex' }), run(word, 'export', 'files.zip')]);
     check(mathtype, 'Word to MathType'); check(numbered, 'numbering'); check(styled, 'format');
     say(listEquations(pack(numbered)).map((e) => e.number).filter(Boolean).join() === '1,2,3', 'number', 'numbers', listEquations(pack(numbered)).map((e) => e.number));
+    // by chapter, with one set by hand, and back again
+    const inner = unzipSync(new Uint8Array(fs.readFileSync(numbered))), doc = strFromU8(inner['word/document.xml']), at = [...doc.matchAll(/<w:bookmarkStart [^>]*w:name="Eq_/g)].map((m) => doc.lastIndexOf('<w:tbl>', m.index));
+    if (at.every((x) => x >= 0)) {
+      inner['word/document.xml'] = strToU8(doc.slice(0, at[1]) + '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>' + t('Bab lama') + '</w:p><w:p><w:bookmarkStart w:id="9001" w:name="EqSet_3_x_a"/><w:bookmarkEnd w:id="9001"/></w:p>' + doc.slice(at[1], at[2]) + '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>' + t('Bab baru') + '</w:p>' + doc.slice(at[2]));
+      const file = `${out}/chapters-${seedText}.docx`; fs.writeFileSync(file, zipSync(inner));
+      const by = await run(file, 'number', 'by.docx', { by: '1', separator: '-' }), labels = (f) => listEquations(pack(f)).map((e) => e.number).filter(Boolean).join();
+      say(labels(by) === '0-1,3-1,4-1', 'number', 'by chapter', labels(by)); check(by, 'numbering by chapter');
+      const on = await run(by, 'number', 'on.docx', { by: '0' }); say(labels(on) === '1,2,3', 'number', 'back to continuous', labels(on));
+    } else say(false, 'number', 'tables', at);
     say(/\[1\][^]*\[2\][^]*\[3\]/.test(text(numbered)), 'number', 'brackets', text(numbered).slice(0, 300));
     say(text(tex).split('[tex]').length === 9 && !listEquations(pack(tex)).length, 'convert', 'to [tex]', text(tex).slice(0, 300));
     const names = Object.entries(unzipSync(new Uint8Array(fs.readFileSync(zip)))), wmf = names.filter(([n]) => /\.wmf$/.test(n)).sort((a, b) => (a[0] < b[0] ? -1 : 1));

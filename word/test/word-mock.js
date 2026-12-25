@@ -1,5 +1,5 @@
 // A stand-in for the add-in in Word: answers the questions of src/bridge.js from window.DOC and keeps what was sent.
-window.DOC = { sent: [], calls: [], went: null };
+window.DOC = { events: [], sent: [], calls: [], went: null };
 (function () {
   var D = window.DOC, told = [];
   function base64(bytes) { return btoa(bytes.map(function (b) { return String.fromCharCode(b); }).join('')); }
@@ -13,7 +13,15 @@ window.DOC = { sent: [], calls: [], went: null };
     body: function () { return D.body; },
     replace: function (q) { D.sent.push(q.xml); return true; },
     block: function (q) { D.sent.push(q.xml); return true; },
-    renew: function () { return true; },
+    numbers: function () { return D.events; },
+    renumber: function (q) {
+      D.renumbered = q;
+      D.events.filter(function (e) { return e.number; }).forEach(function (e, i) { e.prefix = q.numbers[i].prefix; e.brackets = q.brackets; });
+      return true;
+    },
+    point: function (q) { D.events.push({ name: q.name, text: 'Bab' }); return true; },
+    unpoint: function (q) { D.events = D.events.filter(function (e) { return e.name !== q.name; }); return true; },
+    gopoint: function (q) { D.went = q.name; return true; },
     step: function () { throw 'err.nomore'; },
     goto: function (q) { D.went = q.kind + q.nth; return D.around; },
     document: function () { return base64(D.file); },

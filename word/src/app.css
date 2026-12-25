@@ -78,9 +78,21 @@ body.alone .needs-word, body.alone #place, body.alone #document, body.alone #for
 .entry .number { border-bottom: 0; flex: 1 1 auto; width: auto; min-width: 0; }
 .entry .number:disabled { opacity: 1; background: #fff; }
 .entry .link { flex: none; margin: 0 0 0 8px; }
+details { border: 1px solid #c8c8c8; border-radius: 4px; padding: 8px 10px; margin-bottom: 16px; }
+details[open] { padding-bottom: 2px; }
+summary { cursor: pointer; }
+details[open] summary { margin-bottom: 10px; }
+#how { color: #555; margin-left: 6px; }
+#point { border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 8px 0; margin-bottom: 10px; }
+#point p { margin: 0 0 8px; }
+#point input { width: 44px; }
+#points .m { flex: 1 1 auto; min-width: 0; padding: 6px 0; }
+#which { width: 100%; margin-bottom: 8px; }
 h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
 .row + h2, .hint + h2 { margin-top: 18px; }
 .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.row select, #which, #point input { box-sizing: border-box; }
+#which, #point input { border: 1px solid #8a8a8a; border-radius: 3px; padding: 4px 7px; }
 .row select { border: 1px solid #8a8a8a; border-radius: 3px; background: #fff; padding: 4px; width: 200px; }
 #s-colour { width: 172px; }
 #swatch { display: inline-block; width: 20px; height: 20px; margin-left: 8px; border: 1px solid #8a8a8a; border-radius: 3px; vertical-align: middle; }

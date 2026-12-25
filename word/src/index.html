@@ -85,7 +85,30 @@
 </section>
 
 <section id="view-number" role="tabpanel" aria-labelledby="tab-number" hidden>
+  <details id="numbering">
+    <summary><b data-t="numbering"></b> <span id="how"></span></summary>
+    <div class="row"><label for="s-by" data-t="by"></label>
+      <select id="s-by"><option value="0" data-t="by.0"></option><option value="1" data-t="by.1"></option><option value="2" data-t="by.2"></option></select></div>
+    <div id="by-chapter">
+      <div class="row"><label for="s-separator" data-t="separator"></label>
+        <select id="s-separator"><option value=".">2.1</option><option value="-">2-1</option></select></div>
+      <p class="hint" data-t="chapterHint"></p>
+      <div id="point" class="needs-word">
+        <p data-t="point"></p>
+        <div class="line"><label><span data-t="chapter"></span> <input type="text" id="p-chapter" maxlength="3" autocomplete="off"></label>
+          <label id="p-sections"><span data-t="section"></span> <input type="text" id="p-section" maxlength="3" autocomplete="off"></label>
+          <button type="button" id="p-set" class="plain" data-t="pointSet"></button></div>
+        <div id="points"></div>
+      </div>
+    </div>
+    <div class="row"><label for="s-brackets" data-t="brackets"></label>
+      <select id="s-brackets"><option value="()">(1)</option><option value="[]">[1]</option><option value="none" data-t="none"></option></select></div>
+    <div class="row"><label for="s-side" data-t="side"></label>
+      <select id="s-side"><option value="" data-t="right"></option><option value="left" data-t="left"></option></select></div>
+  </details>
+  <h2 data-t="refer"></h2>
   <p class="hint" data-t="numberIntro"></p>
+  <input type="search" id="which" data-hint="which" autocomplete="off">
   <div class="line">
     <button type="button" id="reload" class="plain" data-t="reload"></button>
     <button type="button" id="renew" class="plain" data-t="updateNumbers"></button>
@@ -141,14 +164,6 @@
   <div class="row"><label for="s-sub" data-t="subSize"></label>
     <select id="s-sub"><option value="" data-t="standard"></option><option value="0.85" data-t="k.small"></option><option value="1.2" data-t="k.large"></option><option value="1.44" data-t="k.Large"></option></select></div>
   <p class="hint" data-t="scriptsHint"></p>
-  <h2 data-t="numbering"></h2>
-  <div class="row"><label for="s-side" data-t="side"></label>
-    <select id="s-side"><option value="" data-t="right"></option><option value="left" data-t="left"></option></select></div>
-  <div class="row"><label for="s-brackets" data-t="brackets"></label>
-    <select id="s-brackets"><option value="()">(1)</option><option value="[]">[1]</option><option value="none" data-t="none"></option></select></div>
-  <div class="row"><label for="s-chapter" data-t="chapter"></label>
-    <select id="s-chapter"><option value="" data-t="chapter.none"></option><option value=".">2.1</option><option value="-">2-1</option></select></div>
-  <p class="hint" data-t="chapterHint"></p>
 </section>
 </main>
 

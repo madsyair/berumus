@@ -17,7 +17,7 @@ import { EqError, Size, SIZES, simplify, asRow, is } from './ast.js';
 const $ = (id) => document.getElementById(id);
 const WMF_TYPE = 'image/x-wmf';
 const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const state = { editing: null, kind: null, file: null, numbers: null, result: null };
+const state = { editing: null, kind: null, file: null, numbers: null, points: [], result: null };
 
 const stored = {
   get(k) { try { return window.localStorage.getItem('equations.' + k); } catch (e) { return null; } },
@@ -52,7 +52,7 @@ function act(button, job) {
 
 // ------------------------------------------------------------- settings
 
-const SETTINGS = ['fontName', 'letters', 'sup', 'sub', 'font', 'size', 'colour', 'side', 'brackets', 'chapter', 'marks', 'change'];
+const SETTINGS = ['fontName', 'letters', 'sup', 'sub', 'font', 'size', 'colour', 'side', 'brackets', 'by', 'separator', 'marks', 'change'];
 const setting = (n) => $('s-' + n).value;
 function look() {
   const o = {};
@@ -65,7 +65,7 @@ function look() {
   if (setting('colour')) o.color = setting('colour');
   return o;
 }
-const numberFormat = () => ({ left: setting('side') === 'left', chapter: setting('chapter'),
+const numberFormat = () => ({ left: setting('side') === 'left', by: +setting('by'), separator: setting('separator'),
   brackets: setting('brackets') === 'none' ? '' : setting('brackets') });
 const marks = () => setting('marks') || 'dollar';
 const options = () => ({ format: choice('format'), look: look(), number: numberFormat(), marks: marks(), draw: picture });
@@ -451,14 +451,40 @@ function download(bytes, name, type) {
 
 // ------------------------------------------------------------- numbers
 
+/** What the settings above the list say, for when they are folded away. */
+function showFormat() {
+  const f = numberFormat(), n = ['1', '2' + f.separator + '1', '2' + f.separator + '3' + f.separator + '1'][f.by];
+  $('how').innerText = (f.brackets[0] || '') + n + (f.brackets[1] || '');
+  $('by-chapter').hidden = !f.by;
+  $('p-sections').hidden = f.by < 2;
+}
+
 function showNumbers() {
-  const list = $('numbers');
+  showFormat();
+  const points = $('points');
+  clear(points);
+  state.points.forEach((p) => {
+    const line = make('div', 'entry'), values = [];
+    if (p.chapter !== null) values.push(tr('chapter') + ' ' + p.chapter);
+    if (p.section !== null) values.push(tr('section') + ' ' + p.section);
+    const m = make('span', 'm', tr('pointAt', values.join(', ')) + (p.text ? ' \u2013 ' + p.text.slice(0, 40) : ''));
+    line.appendChild(m);
+    [['goto', () => host.goToPoint(p.name)], ['remove', () => host.removePoint(p.name).then(loadNumbers)]].forEach(([name, job]) => {
+      const b = make('button', 'link', tr(name));
+      b.type = 'button';
+      b.onclick = () => act(b, job);
+      line.appendChild(b);
+    });
+    points.appendChild(line);
+  });
+  const list = $('numbers'), wanted = $('which').value.replace(/[\s()[\]]/g, '').toLowerCase();
   clear(list);
-  if (!state.numbers.length) {
-    list.appendChild(make('p', 'hint', tr('noNumbers')));
+  const shown = state.numbers.filter((n) => !wanted || n.number.toLowerCase().indexOf(wanted) === 0 || n.latex.replace(/\s/g, '').toLowerCase().indexOf(wanted) >= 0);
+  if (!shown.length) {
+    list.appendChild(make('p', 'hint', tr(state.numbers.length ? 'noEquation' : 'noNumbers')));
     return;
   }
-  state.numbers.forEach((n) => {
+  shown.forEach((n) => {
     const b = make('button', 'number');
     b.type = 'button';
     b.appendChild(make('span', 'n', n.number ? '(' + n.number + ')' : ''));
@@ -478,10 +504,48 @@ function showNumbers() {
     list.appendChild(line);
   });
 }
-const loadNumbers = () => act($('reload'), () => host.readEquations().then((n) => {
-  state.numbers = n;
+const loadNumbers = () => act($('reload'), async () => {
+  state.numbers = await host.readEquations();
+  state.points = await host.readPoints();
+  const f = await host.documentFormat();
+  if (f) { // the document knows best how its numbers look
+    $('s-by').value = f.by;
+    if (f.by) $('s-separator').value = f.separator;
+    $('s-brackets').value = f.brackets === '()' || f.brackets === '[]' ? f.brackets : 'none';
+  }
   showNumbers();
-}));
+});
+
+/** One of the number settings was changed: it holds for the whole document at once. */
+function reformat(select) {
+  showFormat();
+  if (!host.inWord()) return;
+  act(select, () => host.applyFormat(numberFormat()).then((n) => {
+    status(n ? tr('formatDone', n) : tr('formatNew'), 'good');
+    return loadNumbers();
+  }, (e) => {
+    if (!e.isEq || !/^err\.no(chapters|sections)$/.test(e.key)) throw e;
+    showError(e); // the setting stays, so that the numbers can be set here
+  }));
+}
+
+function setPoint() {
+  const read = (id) => {
+    const v = $(id).offsetParent ? $(id).value.trim().toUpperCase() : '';
+    if (v && !/^(\d{1,3}|[A-Z])$/.test(v)) throw new EqError('err.point');
+    return v ? (/\d/.test(v) ? +v : v) : null;
+  };
+  const chapter = read('p-chapter'), section = read('p-section');
+  if (chapter === null && section === null) throw new EqError('err.point');
+  return host.setPoint(chapter, section, numberFormat()).then(() => {
+    status(tr('pointDone'), 'good');
+    return loadNumbers();
+  }, (e) => host.readPoints().then((points) => { // set, but there is more to set
+    state.points = points;
+    showNumbers();
+    throw e;
+  }));
+}
 
 // ------------------------------------------------------------- whole documents
 
@@ -628,7 +692,7 @@ function ready() {
     const v = stored.get(n);
     if (v !== null) $('s-' + n).value = v;
     if ($('s-' + n).options && $('s-' + n).selectedIndex < 0) $('s-' + n).selectedIndex = 0;
-    $('s-' + n).onchange = () => { stored.set(n, setting(n)); showLook(); prepareFont(look().font); };
+    $('s-' + n).onchange = () => { stored.set(n, setting(n)); showLook(); prepareFont(look().font); if (['by', 'separator', 'brackets'].indexOf(n) >= 0) reformat($('s-' + n)); };
   });
   showLook();
   prepareFont(core.PICTURE_FONT);
@@ -722,6 +786,9 @@ function ready() {
     status(tr('remarked', r.done), 'good');
   });
   $('reload').onclick = loadNumbers;
+  $('which').oninput = showNumbers;
+  click('p-set', setPoint);
+  showFormat();
   click('renew', () => host.updateNumbers().then(() => {
     status(tr('numbersDone'), 'good');
     loadNumbers();
@@ -760,7 +827,10 @@ const tellLanguage = () => host.inWord() && ask('language', { value: language() 
 
 /** A button of Berumus's tab in Word: it opens a view here, or presses the button with the same name. */
 function fromRibbon(command) {
-  if (TABS.indexOf(command) > 0) openTab(command);
+  if (command === 'numbering') {
+    openTab('number');
+    $('numbering').open = true;
+  } else if (TABS.indexOf(command) > 0) openTab(command);
   else {
     openTab(command === 'renew' ? 'number' : 'edit');
     $(command).click();

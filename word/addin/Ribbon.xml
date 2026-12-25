@@ -9,6 +9,7 @@
         </group>
         <group id="GroupNumbers" getLabel="GetLabel">
           <button id="number" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="numbering" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="renew" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="previous" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="following" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
