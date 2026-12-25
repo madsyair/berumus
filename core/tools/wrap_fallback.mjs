@@ -1,4 +1,4 @@
-// wasm2js output -> one ES5 script that defines FormulaInkFallback().   wrap_fallback.mjs <node_modules> <in> <out>
+// wasm2js output -> one ES5 script that defines BerumusFallback().   wrap_fallback.mjs <node_modules> <in> <out>
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const [modules, from, to] = process.argv.slice(2), need = createRequire(path.resolve(modules) + '/');
 let s = fs.readFileSync(from, 'utf8');
@@ -13,7 +13,7 @@ if (!M.imul || !M.clz32 || !M.fround || !M.trunc) {
   M.trunc = Math.trunc || function (x) { return x < 0 ? Math.ceil(x) : Math.floor(x); };
   var f = new Float32Array(1); M.fround = Math.fround || function (x) { f[0] = x; return f[0]; };
 }`;
-s = `(function (root) {\nroot.FormulaInkFallback = function () {\n${math}\nreturn (function (Math) {\n${s.slice(0, cut)}\nreturn asmFunc({});\n})(M);\n};\n})(typeof self !== 'undefined' ? self : this);\n`;
+s = `(function (root) {\nroot.BerumusFallback = function () {\n${math}\nreturn (function (Math) {\n${s.slice(0, cut)}\nreturn asmFunc({});\n})(M);\n};\n})(typeof self !== 'undefined' ? self : this);\n`;
 const { minify } = need('terser');
 const out = await minify(s, { ecma: 5, compress: false, mangle: true, format: { ascii_only: true, comments: false } });
 need('acorn').parse(out.code, { ecmaVersion: 5 });

@@ -123,6 +123,14 @@ Section
     SetErrorLevel 2
     Abort
   ${EndIf}
+  ; Up to 0.5.2 this was called FormulaInk.  LibreOffice has replaced that extension by now (they share their id);
+  ; its uninstaller would remove this one and the picture reader, so its files are deleted here.
+  !define OLD "$LOCALAPPDATA\Programs\FormulaInk-LibreOffice"
+  Delete "${OLD}\FormulaInk.oxt"
+  Delete "${OLD}\icon.ico"
+  Delete "${OLD}\Uninstall.exe"
+  RMDir "${OLD}"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\FormulaInk-LibreOffice"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${KEY}" DisplayName "${TITLE}"
   WriteRegStr HKCU "${KEY}" DisplayVersion "${VERSION}"

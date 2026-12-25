@@ -2,7 +2,7 @@
 import json, re, struct, sys
 from collections import defaultdict
 sys.path.insert(0, "bindings")
-from formulaink import Core, EquationError
+from berumus import Core, EquationError
 core = Core(sys.argv[1]); js, py = (json.load(open(f)) for f in sys.argv[2:4])
 assert core.load_font("lm", sys.argv[4])
 only = sys.argv[5] if len(sys.argv) > 5 else ""; show = int(sys.argv[6]) if len(sys.argv) > 6 else 0

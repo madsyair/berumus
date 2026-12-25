@@ -12,7 +12,7 @@ const { code } = await babel.transformAsync(outputFiles[0].text, {
   configFile: false, babelrc: false, compact: false, sourceType: 'script', comments: false,
   presets: [['@babel/preset-env', { targets: { ie: '11' }, modules: false }]],
 });
-fs.writeFileSync(out + '/app.js', '/* FormulaInk. MIT licence. Third-party parts: see THIRD-PARTY.txt */\n' + code);
+fs.writeFileSync(out + '/app.js', '/* Berumus. MIT licence. Third-party parts: see THIRD-PARTY.txt */\n' + code);
 fs.copyFileSync('node_modules/core-js-bundle/minified.js', out + '/lib/polyfill.js');
 const MATHJAX = ['startup.js', 'core.js', 'input/tex-full.js', 'output/svg.js', 'output/svg/fonts/tex.js'];
 MATHJAX.forEach((f) => fs.cpSync('node_modules/mathjax/es5/' + f, out + '/lib/mathjax/' + f));
@@ -32,7 +32,7 @@ await esbuild.build({ entryPoints: ['src/ocr-worker.js'], bundle: true, format: 
   .forEach((f) => fs.copyFileSync('node_modules/onnxruntime-web/dist/' + f, out + '/lib/ocr/' + f));
 fs.readdirSync('models').forEach((f) => fs.copyFileSync('models/' + f, out + '/lib/ocr/' + f));
 fs.cpSync('assets', out + '/assets', { recursive: true });
-['app.js', 'lib/polyfill.js', 'lib/core/formulaink.js', 'lib/core/formulaink-fallback.js'].concat(MATHJAX.map((f) => 'lib/mathjax/' + f)).forEach((f) => {
+['app.js', 'lib/polyfill.js', 'lib/core/berumus.js', 'lib/core/berumus-fallback.js'].concat(MATHJAX.map((f) => 'lib/mathjax/' + f)).forEach((f) => {
   acorn.parse(fs.readFileSync(out + '/' + f, 'utf8'), { ecmaVersion: 5 });
 });
 console.log('web/ built; all scripts are ES5');

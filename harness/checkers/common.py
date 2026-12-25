@@ -9,15 +9,15 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CORE = os.environ.get("FI_CORE", os.path.join(HERE, "..", "core"))
-LO = os.environ.get("FI_LO", os.path.join(HERE, "..", "libreoffice"))
-WORD = os.environ.get("FI_WORD", os.path.join(HERE, "..", "word"))
-OUT = os.environ.get("FI_OUT", os.path.join(HERE, "out"))
-SEED = int(os.environ.get("FI_SEED", "1"))
+CORE = os.environ.get("EQ_CORE", os.path.join(HERE, "..", "core"))
+LO = os.environ.get("EQ_LO", os.path.join(HERE, "..", "libreoffice"))
+WORD = os.environ.get("EQ_WORD", os.path.join(HERE, "..", "word"))
+OUT = os.environ.get("EQ_OUT", os.path.join(HERE, "out"))
+SEED = int(os.environ.get("EQ_SEED", "1"))
 sys.path.insert(0, os.path.join(CORE, "bindings"))
-from formulaink import Core, EquationError  # noqa: E402
+from berumus import Core, EquationError  # noqa: E402
 
-LIBRARY = os.environ.get("FI_LIB", os.path.join(CORE, "dist/libformulaink-x86_64.so"))
+LIBRARY = os.environ.get("EQ_LIB", os.path.join(CORE, "dist/libberumus-x86_64.so"))
 FONT = os.path.join(WORD, "fonts/latinmodern-math.otf")
 
 
@@ -113,7 +113,7 @@ def as_display(latex):
     return s
 
 
-# The same font file as FormulaInk's own drawings, so that only the layout can differ.
+# The same font file as Berumus's own drawings, so that only the layout can differ.
 UNICODE = r"""\documentclass[10pt]{article}
 \usepackage{amsmath,cancel,mathtools}
 \usepackage[math-style=TeX,mathbf=sym]{unicode-math}

@@ -2,11 +2,11 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <AssemblyName>FormulaInk</AssemblyName>
-    <RootNamespace>FormulaInk</RootNamespace>
+    <AssemblyName>Berumus</AssemblyName>
+    <RootNamespace>Berumus</RootNamespace>
     <ApplicationIcon>..\setup\icon.ico</ApplicationIcon>
-    <Version>1.4.1</Version>
-    <Product>FormulaInk</Product>
+    <Version>1.5.0</Version>
+    <Product>Berumus</Product>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>

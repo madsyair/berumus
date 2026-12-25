@@ -1,4 +1,4 @@
-# FormulaInk for LibreOffice
+# Berumus for LibreOffice
 
 [Bahasa Indonesia](README.id.md)
 
@@ -11,31 +11,31 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
        unopkg remove org.mtmath.libreoffice
 
-   A message that it is not installed does no harm. An earlier `.deb` is replaced by itself.
+   A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `formulaink-libreoffice_0.5.2_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.6.0_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./formulaink-libreoffice_0.5.2_all.deb
+       sudo apt install ./berumus-libreoffice_0.6.0_all.deb
 
-4. Open Writer. The menu bar has a **FormulaInk** menu.
+4. Open Writer. The menu bar has a **Berumus** menu.
 
-To remove it: `sudo apt remove formulaink-libreoffice`.
+To remove it: `sudo apt remove berumus-libreoffice`.
 
-LibreOffice from Snap, Flatpak or libreoffice.org does not read this package. Use `formulaink-libreoffice.oxt` with Tools > Extension Manager > Add.
+LibreOffice from Snap, Flatpak or libreoffice.org does not read this package. Use `berumus-libreoffice.oxt` with Tools > Extension Manager > Add.
 
 ## Install on Windows
 
 1. Install LibreOffice 7.4 or later if you do not have it, and close it.
-2. Run `FormulaInk-LibreOffice-Setup.exe`. It needs no administrator rights. Windows may warn about an unknown publisher, because the installer is not signed; choose More info, then Run anyway.
-3. Open Writer. The menu bar has a **FormulaInk** menu.
+2. Run `Berumus-LibreOffice-Setup.exe`. It needs no administrator rights. Windows may warn about an unknown publisher, because the installer is not signed; choose More info, then Run anyway.
+3. Open Writer. The menu bar has a **Berumus** menu.
 
-To remove it: Settings > Apps > FormulaInk for LibreOffice. If the installer cannot find LibreOffice, for example the one from the Microsoft Store, add `formulaink-libreoffice.oxt` with Tools > Extensions > Add.
+To remove it: Settings > Apps > Berumus for LibreOffice. If the installer cannot find LibreOffice, for example the one from the Microsoft Store, add `berumus-libreoffice.oxt` with Tools > Extensions > Add.
 
 This is not the Word add-in, which has its own installer. Both can be installed together.
 
-The interface is in English. For Indonesian choose **FormulaInk > Bahasa Indonesia**. Dialogs change at once, the menu when LibreOffice is restarted.
+The interface is in English. For Indonesian choose **Berumus > Bahasa Indonesia**. Dialogs change at once, the menu when LibreOffice is restarted.
 
-## The FormulaInk menu
+## The Berumus menu
 
 | Menu | Use |
 |---|---|
@@ -80,15 +80,15 @@ Of 144 clean test pictures (18 equations, two fonts, four resolutions) 126 were 
 
 ## Names
 
-FormulaInk is an independent project, not made or endorsed by the owners of MathType, Mathpix, Microsoft Word or LibreOffice. Those names belong to their owners and appear here only to say which files and programs FormulaInk works with.
+Berumus is an independent project, not made or endorsed by the owners of MathType, Mathpix, Microsoft Word or LibreOffice. Those names belong to their owners and appear here only to say which files and programs Berumus works with.
 
 ## Build
 
-    ./build.sh formulaink-libreoffice.oxt
+    ./build.sh berumus-libreoffice.oxt
     ./build_deb.sh
     ./build_windows.sh      # needs NSIS
     python3 -m unittest discover -s tests
 
-Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Intel/AMD and ARM Linux and for Windows on Intel/AMD). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `FORMULAINK_CORE=python soffice`.
+Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Intel/AMD and ARM Linux and for Windows on Intel/AMD). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `BERUMUS_CORE=python soffice`.
 
 The licences of the fonts, the library and the recogniser are in the folder `licences`.

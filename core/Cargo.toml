@@ -1,12 +1,12 @@
 [package]
-name = "formulaink-core"
-version = "0.2.1"
+name = "berumus-core"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
-description = "Equation core shared by the FormulaInk add-ins: MTEF, LaTeX, MathML, OMML, typesetting"
+description = "Equation core shared by the Berumus add-ins: MTEF, LaTeX, MathML, OMML, typesetting"
 
 [lib]
-name = "formulaink"
+name = "berumus"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

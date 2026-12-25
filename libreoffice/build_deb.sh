@@ -31,8 +31,8 @@ Maintainer: $product for LibreOffice <mtmath@localhost>
 Installed-Size: $(du -sk "$work/usr" | cut -f1)
 Depends: libreoffice-writer (>= 1:7.4), libreoffice-math (>= 1:7.4), python3-uno (>= 1:7.4), python3
 Recommends: python3-venv
-Conflicts: mathtype-libreoffice, rumuspad-libreoffice
-Replaces: mathtype-libreoffice, rumuspad-libreoffice
+Conflicts: mathtype-libreoffice, rumuspad-libreoffice, formulaink-libreoffice
+Replaces: mathtype-libreoffice, rumuspad-libreoffice, formulaink-libreoffice
 Description: equation editor for LibreOffice Writer
  Opens and edits MathType equations, inserts equations with the look of LaTeX,
  Times or Word, numbers them and refers to them, converts from and to LaTeX,

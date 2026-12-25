@@ -1,4 +1,4 @@
-use formulaink::{latex::to_latex, mtef::parse_mtef};
+use berumus::{latex::to_latex, mtef::parse_mtef};
 
 /// MathType 3 equation with one line of characters in the function typeface, each marked as a start.
 fn equation(word: &str) -> Vec<u8> {

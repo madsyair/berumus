@@ -1,6 +1,6 @@
 """The equation core.  Run: python3 tests/test_roundtrip.py
 
-Set FORMULAINK_CORE=python to test the Python modules instead of the Rust library."""
+Set BERUMUS_CORE=python to test the Python modules instead of the Rust library."""
 import os
 import sys
 import unittest

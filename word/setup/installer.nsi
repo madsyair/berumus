@@ -2,24 +2,24 @@
 Unicode true
 !include MUI2.nsh
 !include LogicLib.nsh
-!define NAME "FormulaInk"
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FormulaInk"
+!define NAME "Berumus"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Berumus"
 Name "${NAME}"
-OutFile "..\dist\FormulaInk-Word-Setup.exe"
-InstallDir "$LOCALAPPDATA\Programs\FormulaInk"
+OutFile "..\dist\Berumus-Word-Setup.exe"
+InstallDir "$LOCALAPPDATA\Programs\Berumus"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
-VIProductVersion 1.4.1.0
+VIProductVersion 1.5.0.0
 VIAddVersionKey ProductName "${NAME}"
 VIAddVersionKey FileDescription "${NAME} setup"
-VIAddVersionKey FileVersion 1.4.1
+VIAddVersionKey FileVersion 1.5.0
 VIAddVersionKey LegalCopyright "MIT licence"
 !define MUI_ICON icon.ico
 !define MUI_UNICON icon.ico
 !define MUI_WELCOMEPAGE_TEXT "$(Welcome)"
 !define MUI_FINISHPAGE_TEXT "$(Finish)"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\FormulaInk.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Berumus.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "$(RunWord)"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -30,10 +30,10 @@ VIAddVersionKey LegalCopyright "MIT licence"
 !insertmacro MUI_LANGUAGE English
 !insertmacro MUI_LANGUAGE Indonesian
 
-LangString Welcome ${LANG_ENGLISH} "This adds the FormulaInk tab, with an equation editor, to Word 2019 and Microsoft 365 for your Windows account. No administrator rights are needed.$\r$\n$\r$\nClose Word first. If an earlier version of FormulaInk is installed, Windows may ask whether to delete its certificate for $\"localhost$\". Choose Yes: it is no longer needed."
-LangString Welcome ${LANG_INDONESIAN} "Program ini menambahkan tab FormulaInk, dengan editor persamaan, ke Word 2019 dan Microsoft 365 untuk akun Windows Anda. Hak administrator tidak diperlukan.$\r$\n$\r$\nTutup Word lebih dahulu. Jika FormulaInk versi lama terpasang, Windows mungkin bertanya apakah sertifikat $\"localhost$\" miliknya boleh dihapus. Pilih Yes/Ya, karena sudah tidak diperlukan."
-LangString Finish ${LANG_ENGLISH} "Open Word and choose the FormulaInk tab, beside Insert."
-LangString Finish ${LANG_INDONESIAN} "Buka Word dan pilih tab FormulaInk, di sebelah Insert (Sisipkan)."
+LangString Welcome ${LANG_ENGLISH} "This adds the Berumus tab, with an equation editor, to Word 2019 and Microsoft 365 for your Windows account. No administrator rights are needed.$\r$\n$\r$\nClose Word first. If an earlier version of Berumus is installed, Windows may ask whether to delete its certificate for $\"localhost$\". Choose Yes: it is no longer needed."
+LangString Welcome ${LANG_INDONESIAN} "Program ini menambahkan tab Berumus, dengan editor persamaan, ke Word 2019 dan Microsoft 365 untuk akun Windows Anda. Hak administrator tidak diperlukan.$\r$\n$\r$\nTutup Word lebih dahulu. Jika Berumus versi lama terpasang, Windows mungkin bertanya apakah sertifikat $\"localhost$\" miliknya boleh dihapus. Pilih Yes/Ya, karena sudah tidak diperlukan."
+LangString Finish ${LANG_ENGLISH} "Open Word and choose the Berumus tab, beside Insert."
+LangString Finish ${LANG_INDONESIAN} "Buka Word dan pilih tab Berumus, di sebelah Insert (Sisipkan)."
 LangString RunWord ${LANG_ENGLISH} "Open Word now"
 LangString RunWord ${LANG_INDONESIAN} "Buka Word sekarang"
 LangString Main ${LANG_ENGLISH} "Equation editor"
@@ -42,8 +42,8 @@ LangString Reader ${LANG_ENGLISH} "Formula from picture"
 LangString Reader ${LANG_INDONESIAN} "Rumus dari gambar"
 LangString Fonts ${LANG_ENGLISH} "Maths fonts (LaTeX, Times, Palatino, Century, Bookman)"
 LangString Fonts ${LANG_INDONESIAN} "Huruf matematika (LaTeX, Times, Palatino, Century, Bookman)"
-LangString Runtime ${LANG_ENGLISH} "FormulaInk is installed, but its editor needs the free Microsoft Edge WebView2 Runtime. Open Microsoft's download page?"
-LangString Runtime ${LANG_INDONESIAN} "FormulaInk sudah terpasang, tetapi editornya membutuhkan Microsoft Edge WebView2 Runtime yang gratis. Buka halaman unduhan Microsoft?"
+LangString Runtime ${LANG_ENGLISH} "Berumus is installed, but its editor needs the free Microsoft Edge WebView2 Runtime. Open Microsoft's download page?"
+LangString Runtime ${LANG_INDONESIAN} "Berumus sudah terpasang, tetapi editornya membutuhkan Microsoft Edge WebView2 Runtime yang gratis. Buka halaman unduhan Microsoft?"
 LangString Failed ${LANG_ENGLISH} "The registration failed. Details are in error.log in the installation folder."
 LangString Failed ${LANG_INDONESIAN} "Pendaftaran gagal. Rinciannya ada di error.log di folder pemasangan."
 LangString OpenWord ${LANG_ENGLISH} "Word is still open. Close it, then choose OK."
@@ -53,6 +53,14 @@ Function .onInit
   !insertmacro MUI_LANGDLL_DISPLAY
 FunctionEnd
 
+!macro REPLACE folder
+  ${If} ${FileExists} "$LOCALAPPDATA\Programs\${folder}\Uninstall.exe"
+    ExecWait '"$LOCALAPPDATA\Programs\${folder}\Uninstall.exe" /S _?=$LOCALAPPDATA\Programs\${folder}'
+    Delete "$LOCALAPPDATA\Programs\${folder}\Uninstall.exe"
+    RMDir "$LOCALAPPDATA\Programs\${folder}"
+  ${EndIf}
+!macroend
+
 Section "$(Main)" SecMain
   SectionIn RO
   check:
@@ -60,23 +68,34 @@ Section "$(Main)" SecMain
   ${If} $0 <> 0
     MessageBox MB_OKCANCEL|MB_ICONINFORMATION "$(OpenWord)" /SD IDCANCEL IDOK check
   ${EndIf}
-  ; an earlier version may be running
-  ${If} ${FileExists} "$INSTDIR\FormulaInk.exe"
-    nsExec::Exec 'taskkill /F /IM FormulaInk.exe'
+  ; Up to 1.1.0 this program was called Equations for Word, up to 1.4.1 FormulaInk.
+  ; Settings and favourites move along, before the old uninstaller deletes them.
+  ReadRegStr $0 HKCU "Software\FormulaInk" "Language"
+  ${If} $0 != ""
+    WriteRegStr HKCU "Software\Berumus" "Language" $0
+  ${EndIf}
+  DeleteRegKey HKCU "Software\FormulaInk"
+  ${If} ${FileExists} "$LOCALAPPDATA\Programs\FormulaInk\FormulaInk.exe"
+    nsExec::Exec 'taskkill /F /IM FormulaInk.exe' ; up to 1.3.0 it kept running
     Pop $0
-    Sleep 500
   ${EndIf}
-  ; up to 1.1.0 this program was called Equations for Word
-  !define OLD "$LOCALAPPDATA\Programs\EquationsForWord"
-  ${If} ${FileExists} "${OLD}\Uninstall.exe"
-    ExecWait '"${OLD}\Uninstall.exe" /S _?=${OLD}'
-    Delete "${OLD}\Uninstall.exe"
-    RMDir "${OLD}"
+  ${If} ${FileExists} "$LOCALAPPDATA\FormulaInk\*.*"
+  ${AndIfNot} ${FileExists} "$LOCALAPPDATA\Berumus\*.*"
+    ${For} $1 1 10 ; the browser engine may need a moment to end after Word is closed
+      ClearErrors
+      Rename "$LOCALAPPDATA\FormulaInk" "$LOCALAPPDATA\Berumus"
+      ${IfNot} ${Errors}
+        ${Break}
+      ${EndIf}
+      Sleep 500
+    ${Next}
   ${EndIf}
+  !insertmacro REPLACE "EquationsForWord"
+  !insertmacro REPLACE "FormulaInk"
   SetOutPath "$INSTDIR"
-  File "..\register\bin\Release\net48\FormulaInk.exe"
-  File "..\register\bin\Release\net48\FormulaInk.exe.config"
-  File "..\addin\bin\Release\net48\FormulaInk.AddIn.dll"
+  File "..\register\bin\Release\net48\Berumus.exe"
+  File "..\register\bin\Release\net48\Berumus.exe.config"
+  File "..\addin\bin\Release\net48\Berumus.AddIn.dll"
   File "..\addin\bin\Release\net48\Microsoft.Web.WebView2.Core.dll"
   File "..\addin\bin\Release\net48\Microsoft.Web.WebView2.WinForms.dll"
   File /oname=WebView2-LICENSE.txt "..\addin\WebView2-LICENSE.txt"
@@ -94,7 +113,7 @@ Section "$(Main)" SecMain
   File /r /x ocr "..\web\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${KEY}" DisplayName "${NAME}"
-  WriteRegStr HKCU "${KEY}" DisplayVersion "1.4.1"
+  WriteRegStr HKCU "${KEY}" DisplayVersion "1.5.0"
   WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\icon.ico"
   WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${KEY}" NoModify 1
@@ -127,7 +146,7 @@ SectionEnd
 
 Section -Register
   SetOutPath "$INSTDIR"
-  ExecWait '"$INSTDIR\FormulaInk.exe" /install' $0
+  ExecWait '"$INSTDIR\Berumus.exe" /install' $0
   ${If} $0 = 3
     MessageBox MB_YESNO|MB_ICONINFORMATION "$(Runtime)" /SD IDNO IDNO done
     ExecShell open "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
@@ -140,17 +159,17 @@ Section -Register
 SectionEnd
 
 Section Uninstall
-  ExecWait '"$INSTDIR\FormulaInk.exe" /uninstall'
+  ExecWait '"$INSTDIR\Berumus.exe" /uninstall'
   Sleep 500
   RMDir /r "$INSTDIR\web"
-  Delete "$INSTDIR\FormulaInk.exe"
-  Delete "$INSTDIR\FormulaInk.exe.config"
-  Delete "$INSTDIR\FormulaInk.AddIn.dll"
+  Delete "$INSTDIR\Berumus.exe"
+  Delete "$INSTDIR\Berumus.exe.config"
+  Delete "$INSTDIR\Berumus.AddIn.dll"
   Delete "$INSTDIR\Microsoft.Web.WebView2.Core.dll"
   Delete "$INSTDIR\Microsoft.Web.WebView2.WinForms.dll"
   Delete "$INSTDIR\WebView2-LICENSE.txt"
   RMDir /r "$INSTDIR\runtimes"
-  RMDir /r "$LOCALAPPDATA\FormulaInk"
+  RMDir /r "$LOCALAPPDATA\Berumus"
   Delete "$INSTDIR\icon.ico"
   Delete "$INSTDIR\THIRD-PARTY.txt"
   Delete "$INSTDIR\OFL-STIX.txt"
@@ -161,4 +180,5 @@ Section Uninstall
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${NAME}.url"
   DeleteRegKey HKCU "${KEY}"
+  DeleteRegKey HKCU "Software\Berumus"
 SectionEnd

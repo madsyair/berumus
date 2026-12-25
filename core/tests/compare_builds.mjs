@@ -8,10 +8,10 @@ if (kind === 'ie') vm.runInContext(`['imul','clz32','fround','trunc','hypot','si
   ['Symbol','Map','Set','Promise','Reflect','Proxy','WebAssembly','BigInt'].forEach(function (k) { delete this[k]; }, this); delete Object.assign; delete Array.from; delete String.prototype.includes;`, scope);
 else { scope.TextEncoder = TextEncoder; scope.TextDecoder = TextDecoder; }
 scope.self = scope;
-vm.runInContext(read('bindings/formulaink.js').toString(), scope);
+vm.runInContext(read('bindings/berumus.js').toString(), scope);
 let t = Date.now(), core;
-if (kind === 'wasm') { scope.wasm = read('dist/formulaink.wasm'); core = scope.FormulaInk.fromWasm(new Uint8Array(scope.wasm)); }
-else { vm.runInContext(read('dist/formulaink-fallback.js').toString(), scope); core = scope.FormulaInk.fromFallback(scope.FormulaInkFallback); }
+if (kind === 'wasm') { scope.wasm = read('dist/berumus.wasm'); core = scope.Berumus.fromWasm(new Uint8Array(scope.wasm)); }
+else { vm.runInContext(read('dist/berumus-fallback.js').toString(), scope); core = scope.Berumus.fromFallback(scope.BerumusFallback); }
 scope.font = null; const bytes = vm.runInContext('(function (n) { return new Uint8Array(n); })', scope);
 const data = fs.readFileSync(font), copy = bytes(data.length); copy.set(data);
 if (!core.loadFont('lm', copy)) throw new Error('font'); console.log(kind, 'ready after', Date.now() - t, 'ms');

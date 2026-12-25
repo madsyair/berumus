@@ -1,6 +1,6 @@
-"""FormulaInk's core library for Python (ctypes, no other packages needed).
+"""Berumus's core library for Python (ctypes, no other packages needed).
 
-    core = Core("/path/libformulaink.so")
+    core = Core("/path/libberumus.so")
     tree = core.call("fromLatex", latex=r"\\frac{1}{2}")
     core.load_font("lm", "/path/latinmodern-math.otf")
     picture = core.call("picture", tree=tree, font="lm", size=12, svg=True)
@@ -22,19 +22,19 @@ class EquationError(ValueError):
 class Core:
     def __init__(self, path):
         lib = self._lib = ctypes.CDLL(path)
-        lib.fi_call.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-        lib.fi_call.restype = ctypes.c_void_p
-        lib.fi_free.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-        lib.fi_free.restype = None
-        lib.fi_load_font.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
-        lib.fi_load_font.restype = ctypes.c_int
+        lib.eq_call.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+        lib.eq_call.restype = ctypes.c_void_p
+        lib.eq_free.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        lib.eq_free.restype = None
+        lib.eq_load_font.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
+        lib.eq_load_font.restype = ctypes.c_int
 
     def load_font(self, name, path):
         """-> False if the file is not a font with a MATH table"""
         with open(path, "rb") as f:
             data = f.read()
         name = name.encode()
-        return bool(self._lib.fi_load_font(name, len(name), data, len(data)))
+        return bool(self._lib.eq_load_font(name, len(name), data, len(data)))
 
     def call(self, op, **request):
         """Bytes may be given as data=; answers of toOle, toMtef and picture's wmf are bytes."""
@@ -42,14 +42,14 @@ class Core:
         if isinstance(request.get("data"), (bytes, bytearray)):
             request["data"] = base64.b64encode(request["data"]).decode()
         raw = json.dumps(request).encode()
-        p = self._lib.fi_call(raw, len(raw))
+        p = self._lib.eq_call(raw, len(raw))
         if not p:
             raise MemoryError
         n = struct.unpack("<I", ctypes.string_at(p, 4))[0]
         try:
             answer = json.loads(ctypes.string_at(p + 4, n))
         finally:
-            self._lib.fi_free(p, 4 + n)
+            self._lib.eq_free(p, 4 + n)
         if "error" in answer:
             e = answer["error"]
             raise EquationError(e["key"], e["message"], e["arg"], e["position"])

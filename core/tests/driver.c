@@ -6,9 +6,9 @@
 int main(int n, char **v) {
   void *h = dlopen(v[1], RTLD_NOW);
   if (!h) return puts(dlerror()), 1;
-  unsigned char *(*call)(const char *, size_t) = dlsym(h, "fi_call");
-  void (*release)(void *, size_t) = dlsym(h, "fi_free");
-  int (*font)(const char *, size_t, const char *, size_t) = dlsym(h, "fi_load_font");
+  unsigned char *(*call)(const char *, size_t) = dlsym(h, "eq_call");
+  void (*release)(void *, size_t) = dlsym(h, "eq_free");
+  int (*font)(const char *, size_t, const char *, size_t) = dlsym(h, "eq_load_font");
   FILE *f = fopen(v[2], "rb");
   char *data = malloc(1 << 25), *line = NULL;
   if (font("lm", 2, data, fread(data, 1, 1 << 25, f)) != 1) return 2;

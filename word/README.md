@@ -1,23 +1,23 @@
-# FormulaInk
+# Berumus
 
 Equation editor add-in for Word 2019 and Microsoft 365 on Windows. English by default; switch to Indonesian with EN/ID at the top right of the pane.
 
 ## Install
 
-1. Close Word and run `FormulaInk-Word-Setup.exe`. No administrator rights needed.
+1. Close Word and run `Berumus-Word-Setup.exe`. No administrator rights needed.
 2. If "Windows protected your PC" appears, choose **More info**, then **Run anyway**. The installer has no digital signature.
 3. If version 1.3.0 or older was installed, Windows may ask whether to delete its `localhost` certificate. Choose **Yes**; it is no longer used.
-4. Open Word and choose the **FormulaInk** tab, beside **Insert**.
+4. Open Word and choose the **Berumus** tab, beside **Insert**.
 
-FormulaInk is a COM add-in, like MathType. It works without internet, and documents and pictures stay on your computer. The editor needs the Microsoft Edge WebView2 Runtime, which Windows 11 and Microsoft 365 bring along; the installer tells you if it is missing.
+Berumus is a COM add-in, like MathType. It works without internet, and documents and pictures stay on your computer. The editor needs the Microsoft Edge WebView2 Runtime, which Windows 11 and Microsoft 365 bring along; the installer tells you if it is missing.
 
-If the tab is missing, open **File > Options > Add-ins**, choose **COM Add-ins** under **Manage**, then **Go**, and tick **FormulaInk**. If it is listed as disabled, choose **Disabled Items** there. Details for a report are in `%LOCALAPPDATA%\FormulaInk\log.txt`.
+If the tab is missing, open **File > Options > Add-ins**, choose **COM Add-ins** under **Manage**, then **Go**, and tick **Berumus**. If it is listed as disabled, choose **Disabled Items** there. Details for a report are in `%LOCALAPPDATA%\Berumus\log.txt`.
 
 Uninstall from **Settings > Apps**. The maths fonts stay installed.
 
-An installed older version, named "Equations for Word", is replaced.
+FormulaInk (the earlier name of Berumus) and "Equations for Word" are removed by this installer. Your language and favourites move along, and equations made with them stay editable.
 
-MathType is a trademark of Wiris, Word of Microsoft. FormulaInk is not made or endorsed by them; the name MathType only describes format compatibility.
+MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endorsed by them; the name MathType only describes format compatibility.
 
 ## Limits
 

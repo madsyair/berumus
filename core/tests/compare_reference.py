@@ -1,7 +1,7 @@
 """Compare with the first versions' answers: ref.json = [latex, latex again | null, OLE hex | error, latex after OLE | message]"""
 import json, sys
 sys.path.insert(0, "bindings")
-from formulaink import Core, EquationError
+from berumus import Core, EquationError
 c = Core(sys.argv[1]); bad = {"latex": [], "ole": [], "round": [], "error": []}
 ref = json.load(open(sys.argv[2]))
 for src, out, ole, back in ref:

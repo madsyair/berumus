@@ -1,4 +1,9 @@
-# FormulaInk
+# Berumus
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logo/berumus-logo-dark.svg">
+  <img src="logo/berumus-logo.svg" alt="Berumus" height="72">
+</picture>
 
 [Bahasa Indonesia](README.id.md)
 
@@ -13,4 +18,4 @@ Equation editor for LibreOffice Writer (Linux and Windows) and Microsoft Word (W
 
 Not in the repository: the models of the Word add-in's picture reader (90 MB; `word/README.id.md` tells where they come from) and the built installers.
 
-The Word add-in is installed and run on Windows with a stand-in for Word at each change. Not yet tested in real Word or MathType. The name is provisional. MathType is a trademark of Wiris; the name only describes format compatibility.
+The Word add-in is installed and run on Windows with a stand-in for Word at each change. Version 1.4.0 also ran in real Word (Microsoft 365). MathType is a trademark of Wiris; the name only describes format compatibility.

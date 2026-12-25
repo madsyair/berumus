@@ -597,7 +597,7 @@ function prepareFont(name) {
 
 /** Load the core, then the rest. */
 function begin() {
-  window.FormulaInk.start('lib/core/', (error, loaded) => {
+  window.Berumus.start('lib/core/', (error, loaded) => {
     if (error) {
       setLanguage(stored.get('language') || 'en');
       status(tr('err.core'), 'bad');
@@ -758,7 +758,7 @@ function ready() {
 /** The tab in Word follows the language of the pane. */
 const tellLanguage = () => host.inWord() && ask('language', { value: language() });
 
-/** A button of FormulaInk's tab in Word: it opens a view here, or presses the button with the same name. */
+/** A button of Berumus's tab in Word: it opens a view here, or presses the button with the same name. */
 function fromRibbon(command) {
   if (TABS.indexOf(command) > 0) openTab(command);
   else {

@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace FormulaInk
+namespace Berumus
 {
     public class WordDocument
     {
@@ -40,7 +40,7 @@ namespace FormulaInk
         {
             dynamic undo = word.UndoRecord, options = word.Options;
             bool smart = options.SmartCutPaste, live = word.ScreenUpdating;
-            undo.StartCustomRecord("FormulaInk");
+            undo.StartCustomRecord("Berumus");
             try
             {
                 options.SmartCutPaste = false; // else Word also takes the space beside what is deleted
@@ -145,7 +145,7 @@ namespace FormulaInk
 
         bool Open(byte[] data)
         {
-            string folder = Path.Combine(Path.GetTempPath(), "FormulaInk"), file = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".docx");
+            string folder = Path.Combine(Path.GetTempPath(), "Berumus"), file = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".docx");
             Directory.CreateDirectory(folder);
             File.WriteAllBytes(file, data);
             try { word.Documents.Add(file); } // a new document without a name; the open one stays as it is

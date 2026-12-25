@@ -1,4 +1,4 @@
-// FormulaInk's shared core (Rust; see core/): reading, writing, converting and drawing equations.
+// Berumus's shared core (Rust; see core/): reading, writing, converting and drawing equations.
 // It is loaded once, by start(), as WebAssembly or, in old engines, as plain JavaScript.
 import { EqError, Row, asRow, is, simplify } from './ast.js';
 import { toBase64, fromBase64 } from './base64.js';

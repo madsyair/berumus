@@ -6,7 +6,7 @@ Trees of the two are different, so take all of these functions from here."""
 import os
 
 try:
-    if os.environ.get("FORMULAINK_CORE") == "python":       # for tests
+    if os.environ.get("BERUMUS_CORE") == "python":       # for tests
         raise ImportError
     from .native import (Picture, coloured, command_names, from_latex, from_mathml,
                          read_equation, system_font, to_asciimath, to_latex, to_mathml,

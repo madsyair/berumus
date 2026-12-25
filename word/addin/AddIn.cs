@@ -1,4 +1,4 @@
-// FormulaInk inside Word: a COM add-in with its own tab on the ribbon and a task pane.
+// Berumus inside Word: a COM add-in with its own tab on the ribbon and a task pane.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,9 +8,9 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace FormulaInk
+namespace Berumus
 {
-    [ComVisible(true), Guid("3E1B6C52-8E0F-4B7B-9A53-6D1C7F20A4E1"), ProgId("FormulaInk.AddIn"), ClassInterface(ClassInterfaceType.AutoDispatch)]
+    [ComVisible(true), Guid("2EFF51DF-016D-4D8D-9DBB-C50FC0F417F8"), ProgId("Berumus.AddIn"), ClassInterface(ClassInterfaceType.AutoDispatch)]
     public class AddIn : IDTExtensibility2, IRibbonExtensibility, ICustomTaskPaneConsumer
     {
         dynamic word, factory, ribbon;
@@ -23,7 +23,7 @@ namespace FormulaInk
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {
                 var name = new AssemblyName(e.Name).Name;
-                if (!name.StartsWith("Microsoft.Web.WebView2", StringComparison.Ordinal) && name != "FormulaInk.AddIn") return null;
+                if (!name.StartsWith("Microsoft.Web.WebView2", StringComparison.Ordinal) && name != "Berumus.AddIn") return null;
                 string file = Path.Combine(Log.Home, name + ".dll");
                 return File.Exists(file) ? Assembly.LoadFrom(file) : null;
             };
@@ -75,7 +75,7 @@ namespace FormulaInk
             catch (Exception e)
             {
                 Log.Write(e.ToString());
-                MessageBox.Show(Texts.Get("failed", 0) + "\n\n" + e.Message, "FormulaInk", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Texts.Get("failed", 0) + "\n\n" + e.Message, "Berumus", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -93,7 +93,7 @@ namespace FormulaInk
                 catch (COMException) { panes.Remove(key); } // its window was closed and the number used again
                 catch (InvalidComObjectException) { panes.Remove(key); }
             }
-            pane = factory.CreateCTP("FormulaInk.Pane", "FormulaInk", window);
+            pane = factory.CreateCTP("Berumus.Pane", "Berumus", window);
             var control = (Pane)pane.ContentControl;
             control.Start(new WordDocument(word), Relabel);
             pane.Width = 420;
@@ -121,7 +121,7 @@ namespace FormulaInk
     static class Log
     {
         public static readonly string Home = Path.GetDirectoryName(new Uri(typeof(Log).Assembly.CodeBase).LocalPath);
-        public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FormulaInk");
+        public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Berumus");
 
         public static void Write(string text)
         {
@@ -145,7 +145,7 @@ namespace FormulaInk
 
     static class Texts
     {
-        const string Key = @"Software\FormulaInk";
+        const string Key = @"Software\Berumus";
         static string language;
 
         public static string Language
@@ -184,7 +184,7 @@ namespace FormulaInk
             { "following", new[] { "Next equation", "Go to the equation after the cursor.", "Persamaan berikutnya", "Pergi ke persamaan setelah kursor." } },
             { "convert", new[] { "Convert document", "Convert all equations of a document between Word, MathType and LaTeX, also to [tex]…[/tex].", "Konversi dokumen", "Mengonversi semua persamaan antara Word, MathType, dan LaTeX, juga ke [tex]…[/tex]." } },
             { "settings", new[] { "Settings", "Font, size, colour and number format.", "Setelan", "Huruf, ukuran, warna, dan format nomor." } },
-            { "failed", new[] { "FormulaInk could not do this.", "", "FormulaInk tidak bisa melakukan ini.", "" } },
+            { "failed", new[] { "Berumus could not do this.", "", "Berumus tidak bisa melakukan ini.", "" } },
             { "runtime", new[] { "The editor needs the free Microsoft Edge WebView2 Runtime. Install it, then choose the button again.", "Download from Microsoft",
                 "Editor membutuhkan Microsoft Edge WebView2 Runtime yang gratis. Pasang dahulu, lalu tekan lagi tombolnya.", "Unduh dari Microsoft" } },
         };

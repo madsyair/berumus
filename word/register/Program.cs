@@ -1,7 +1,7 @@
 // Registers the add-in with Word for the current Windows user, as Word expects of COM add-ins.
-//   FormulaInk.exe             open Word
-//   FormulaInk.exe /install    exit code 0 done, 3 done but the WebView2 Runtime is missing, 1 failed (see error.log)
-//   FormulaInk.exe /uninstall
+//   Berumus.exe             open Word
+//   Berumus.exe /install    exit code 0 done, 3 done but the WebView2 Runtime is missing, 1 failed (see error.log)
+//   Berumus.exe /uninstall
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -14,14 +14,14 @@ using Microsoft.Win32;
 
 static class Program
 {
-    const string AddInName = "FormulaInk.AddIn", Library = "FormulaInk.AddIn.dll";
+    const string AddInName = "Berumus.AddIn", Library = "Berumus.AddIn.dll";
     const string AddInKey = @"Software\Microsoft\Office\Word\Addins\" + AddInName;
     const string Resiliency = @"Software\Microsoft\Office\16.0\Word\Resiliency";
     /// <summary>name in the registry, class, id; the ids stand in the source of the add-in too</summary>
     static readonly string[][] Classes =
     {
-        new[] { AddInName, "FormulaInk.AddIn", "{3E1B6C52-8E0F-4B7B-9A53-6D1C7F20A4E1}" },
-        new[] { "FormulaInk.Pane", "FormulaInk.Pane", "{A7D0C3F4-52B9-4D0E-8C1D-2B9E60F7D3A8}" },
+        new[] { AddInName, "Berumus.AddIn", "{2EFF51DF-016D-4D8D-9DBB-C50FC0F417F8}" },
+        new[] { "Berumus.Pane", "Berumus.Pane", "{D15664A1-2C24-40A9-9704-24962A4D9C64}" },
     };
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
 
@@ -87,12 +87,12 @@ static class Program
             {
                 using (var k = user.CreateSubKey(@"Software\Classes\" + c[0]))
                 {
-                    k.SetValue("", "FormulaInk");
+                    k.SetValue("", "Berumus");
                     using (var id = k.CreateSubKey("CLSID")) id.SetValue("", c[2]);
                 }
                 using (var k = user.CreateSubKey(@"Software\Classes\CLSID\" + c[2]))
                 {
-                    k.SetValue("", "FormulaInk");
+                    k.SetValue("", "Berumus");
                     using (var id = k.CreateSubKey("ProgId")) id.SetValue("", c[0]);
                     using (var s = k.CreateSubKey("InprocServer32"))
                     {
@@ -108,7 +108,7 @@ static class Program
         });
         using (var k = Registry.CurrentUser.CreateSubKey(AddInKey))
         {
-            k.SetValue("FriendlyName", "FormulaInk");
+            k.SetValue("FriendlyName", "Berumus");
             k.SetValue("Description", "Equation editor");
             k.SetValue("LoadBehavior", 3, RegistryValueKind.DWord); // load when Word starts
         }
@@ -147,11 +147,13 @@ static class Program
         });
     }
 
-    // ---------------------------------------------------------------- up to 1.3.0
+    // ---------------------------------------------------------------- FormulaInk
 
-    /// <summary>Those versions were web add-ins: a small server, its certificate and an entry among Word's developer add-ins.</summary>
+    /// <summary>Up to 1.4.1 this program was called FormulaInk.  Its uninstaller has run already; this takes away what may be left.
+    /// Up to 1.3.0 it was a web add-in: a small server, its certificate and an entry among Word's developer add-ins.</summary>
     static void RemoveOldVersion()
     {
+        Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Office\Word\Addins\FormulaInk.AddIn", false);
         const string id = "6f0a4c1e-3b52-4e0b-9d5e-7c2a81d6b94f";
         using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) if (k != null) k.DeleteValue("FormulaInk", false);
         using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Office\16.0\WEF\Developer", true))

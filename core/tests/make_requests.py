@@ -2,7 +2,7 @@
 make_requests.py <library> <js.json> <font> <out.json>"""
 import base64, ctypes, json, random, sys, time
 sys.path.insert(0, "bindings")
-from formulaink import Core, EquationError
+from berumus import Core, EquationError
 core = Core(sys.argv[1]); core.load_font("lm", sys.argv[3]); rnd = random.Random(5); rows = json.load(open(sys.argv[2]))
 out, slow = [], []
 def ask(op, **k):

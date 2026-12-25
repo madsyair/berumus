@@ -30,19 +30,20 @@ jobs:
       - name: Install as administrator
         run: |
           "account control: $((Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA)"
-          $p = Start-Process dist/FormulaInk-Word-Setup.exe /S -Wait -PassThru; "exit code $($p.ExitCode)"
-          $f = "$env:LOCALAPPDATA\Programs\FormulaInk"
+          $p = Start-Process dist/Berumus-Word-Setup.exe /S -Wait -PassThru; "exit code $($p.ExitCode)"
+          $f = "$env:LOCALAPPDATA\Programs\Berumus"
           if (Test-Path $f\error.log) { Get-Content $f\error.log }
           if ($p.ExitCode) { exit 1 }
           Start-Process "$f\Uninstall.exe" /S -Wait; Start-Sleep 5
-          if (Test-Path HKLM:\Software\Classes\FormulaInk.AddIn) { 'still registered'; exit 1 }
+          if (Test-Path HKLM:\Software\Classes\Berumus.AddIn) { 'still registered'; exit 1 }
       # Windows ignores a user's own COM classes for administrators, and Word does not run as one.
       - name: Install, test and uninstall as a normal user
         run: |
-          $password = 'Fi-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!'
+          $password = 'Eq-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!'
           New-LocalUser tester -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Add-LocalGroupMember -Group Users
-          $there = 'C:\formulaink-test'; New-Item -ItemType Directory $there | Out-Null
-          Copy-Item dist/FormulaInk-Word-Setup.exe, test/addin/run.cmd $there
+          $there = 'C:\berumus-test'; New-Item -ItemType Directory $there | Out-Null
+          Copy-Item dist/Berumus-Word-Setup.exe, test/addin/run.cmd $there
+          Invoke-WebRequest https://github.com/madsyair/formulaink/raw/download/FormulaInk-Word-Setup.exe -OutFile $there/FormulaInk-Word-Setup.exe
           Copy-Item -Recurse test/addin/bin/Release/net48 $there/host
           icacls $there /grant 'tester:(OI)(CI)F' | Out-Null
           $login = New-Object PSCredential 'tester', (ConvertTo-SecureString $password -AsPlainText -Force)
@@ -52,9 +53,9 @@ jobs:
           Get-Content $there/result.txt
           if (-not (Test-Path $there/done.txt)) { 'not finished'; exit 1 }
           $r = Get-Content $there/result.txt -Raw
-          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 3) -or ([regex]::Matches($r, 'it is FormulaInk\.Pane').Count -ne 2) -or $r -notmatch 'nothing left') { exit 1 }
+          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 3) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or $r -notmatch 'FormulaInk was there' -or $r -notmatch 'favourites moved' -or $r -notmatch 'nothing left') { exit 1 }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: pictures, path: 'C:\formulaink-test\out' }
+        with: { name: pictures, path: 'C:\berumus-test\out' }
       - if: always()
-        run: Get-ChildItem C:\formulaink-test\out | ForEach-Object { "PIC $($_.Name) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }
+        run: Get-ChildItem C:\berumus-test\out | ForEach-Object { "PIC $($_.Name) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }

@@ -1,4 +1,4 @@
-FormulaInk (MIT licence) contains or uses:
+Berumus (MIT licence) contains or uses:
 
 MathJax 3.2.2            Apache License 2.0       https://github.com/mathjax/MathJax
 MathLive 0.111.4          MIT, Arno Gourdol        https://github.com/arnog/mathlive

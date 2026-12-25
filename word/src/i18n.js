@@ -1,6 +1,6 @@
 // Interface texts.  English is the default; Indonesian can be chosen in the pane.
 const T = {
-  title: ['FormulaInk', 'FormulaInk'],
+  title: ['Berumus', 'Berumus'],
   'tab.edit': ['Editor', 'Editor'],
   'tab.number': ['Numbers', 'Nomor'],
   'tab.settings': ['Settings', 'Setelan'],

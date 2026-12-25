@@ -21,7 +21,7 @@ MATH = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
 WORD = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
 items = []
-for group, source in corpus(int(os.environ.get("FI_RANDOM", "150"))):
+for group, source in corpus(int(os.environ.get("EQ_RANDOM", "150"))):
     try:
         tree = c.call("fromLatex", latex=source)
         items.append((source, tree, c.call("toLatex", tree=tree)))
@@ -236,7 +236,7 @@ print("conversion: with other programs %.0f s" % (time.time() - started))
 
 # -- damaged data: an error or a formula, never a crash or a long wait
 r, slow = random.Random(common.SEED), 0
-for n in range(int(os.environ.get("FI_DAMAGED", "4000"))):
+for n in range(int(os.environ.get("EQ_DAMAGED", "4000"))):
     i = r.randrange(len(items))
     op, key, data = r.choice([("readFile", "data", None), ("fromMtef", "data", mtef[i]), ("fromOmml", "xml", omml[i]), ("fromMathml", "xml", mathml[i]), ("fromLatex", "latex", items[i][2])])
     if data is None:

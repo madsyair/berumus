@@ -1,4 +1,4 @@
-use formulaink::{ast::*, latex::from_latex, mtef::write_mtef};
+use berumus::{ast::*, latex::from_latex, mtef::write_mtef};
 
 fn contains(d: &[u8], part: &[u8]) -> bool { d.windows(part.len()).any(|w| w == part) }
 

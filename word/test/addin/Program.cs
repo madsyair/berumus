@@ -1,6 +1,6 @@
 // Plays Word for the add-in.   AddInTest.exe document | com | pane OUT
 //   document  what the add-in does with a document, without its window
-//   com       is it registered as Word wants it, and does it answer over COM (after FormulaInk.exe /install)
+//   com       is it registered as Word wants it, and does it answer over COM (after Berumus.exe /install)
 //   pane      the ribbon and the task pane with the real pages; pictures go to OUT
 using System;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
-using FormulaInk;
+using Berumus;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -31,7 +31,7 @@ public static class Program
         // The installed add-in is tested, not a copy beside this program (run.cmd removes those).
         AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
         {
-            string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FormulaInk", new AssemblyName(e.Name).Name + ".dll");
+            string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Berumus", new AssemblyName(e.Name).Name + ".dll");
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
@@ -134,7 +134,7 @@ public static class Program
     {
         Console.WriteLine(IntPtr.Size * 8 + "-bit, " + Environment.Version);
         Guid id, unknown = new Guid("00000000-0000-0000-C000-000000000046"), dispatch = new Guid("00020400-0000-0000-C000-000000000046");
-        Check("name known", CLSIDFromProgID("FormulaInk.AddIn", out id) == 0);
+        Check("name known", CLSIDFromProgID("Berumus.AddIn", out id) == 0);
         IntPtr made;
         int result = CoCreateInstance(ref id, IntPtr.Zero, 1, ref unknown, out made);
         Check("can be started", result == 0, result.ToString("X"));
@@ -148,7 +148,7 @@ public static class Program
             {
                 string xml;
                 int answer = Slot<GetCustomUI>(face, 7)(face, "Microsoft.Word.Document", out xml); // 3 of IUnknown, 4 of IDispatch
-                Check("ribbon", answer == 0 && xml.Contains("FormulaInkTab"), answer.ToString("X") + xml);
+                Check("ribbon", answer == 0 && xml.Contains("BerumusTab"), answer.ToString("X") + xml);
                 IntPtr named;
                 Marshal.QueryInterface(made, ref dispatch, out named);
                 foreach (var name in XDocument.Parse(xml).Descendants().Attributes().Where(a => a.Name.LocalName.StartsWith("get") || a.Name.LocalName.StartsWith("on")).Select(a => a.Value).Distinct())
@@ -159,8 +159,8 @@ public static class Program
                 }
             }
         }
-        Check("task pane control", CLSIDFromProgID("FormulaInk.Pane", out id) == 0 && CoCreateInstance(ref id, IntPtr.Zero, 1, ref unknown, out made) == 0);
-        using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Office\Word\Addins\FormulaInk.AddIn"))
+        Check("task pane control", CLSIDFromProgID("Berumus.Pane", out id) == 0 && CoCreateInstance(ref id, IntPtr.Zero, 1, ref unknown, out made) == 0);
+        using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Office\Word\Addins\Berumus.AddIn"))
             Check("Word loads it at the start", k != null && (int)k.GetValue("LoadBehavior") == 3);
     }
 
@@ -197,7 +197,7 @@ public static class Program
         var word = new FakeWord("Nilai  dan $\\frac{1}{2}$ selesai.\rBaris kedua.\r");
         word.Select(6, 6);
         var factory = new Factory();
-        dynamic addIn = Activator.CreateInstance(Type.GetTypeFromProgID("FormulaInk.AddIn", true));
+        dynamic addIn = Activator.CreateInstance(Type.GetTypeFromProgID("Berumus.AddIn", true));
         Array none = new object[0];
         ((IDTExtensibility2)addIn).OnConnection(word, 0, null, ref none);
         ((ICustomTaskPaneConsumer)addIn).CTPFactoryAvailable(factory);

@@ -1,23 +1,23 @@
-# FormulaInk
+# Berumus
 
 Add-in editor persamaan untuk Word 2019 dan Microsoft 365 di Windows. Tampilannya berbahasa Inggris dan bisa diganti ke bahasa Indonesia lewat pilihan EN/ID di kanan atas panel.
 
 ## Memasang
 
-1. Tutup Word, lalu jalankan `FormulaInk-Word-Setup.exe`. Hak administrator tidak diperlukan.
+1. Tutup Word, lalu jalankan `Berumus-Word-Setup.exe`. Hak administrator tidak diperlukan.
 2. Jika muncul "Windows protected your PC", pilih **More info**, lalu **Run anyway**. Pesan ini muncul karena installer belum ditandatangani secara digital.
 3. Jika versi 1.3.0 atau yang lebih lama pernah terpasang, Windows mungkin bertanya apakah sertifikat `localhost` boleh dihapus. Pilih **Yes**, karena sudah tidak dipakai.
-4. Buka Word, lalu pilih tab **FormulaInk** di sebelah **Insert**.
+4. Buka Word, lalu pilih tab **Berumus** di sebelah **Insert**.
 
-FormulaInk adalah add-in COM, sama seperti MathType. Add-in ini bekerja tanpa internet, dan isi dokumen serta gambar tetap di komputer Anda. Editornya membutuhkan Microsoft Edge WebView2 Runtime yang sudah ada di Windows 11 dan Microsoft 365. Installer memberi tahu jika belum ada.
+Berumus adalah add-in COM, sama seperti MathType. Add-in ini bekerja tanpa internet, dan isi dokumen serta gambar tetap di komputer Anda. Editornya membutuhkan Microsoft Edge WebView2 Runtime yang sudah ada di Windows 11 dan Microsoft 365. Installer memberi tahu jika belum ada.
 
-Jika tab tidak muncul, buka **File > Options > Add-ins**, pilih **COM Add-ins** di **Manage**, lalu **Go**, dan centang **FormulaInk**. Jika tercatat sebagai dinonaktifkan, pilih **Disabled Items** di tempat yang sama. Rincian untuk laporan ada di `%LOCALAPPDATA%\FormulaInk\log.txt`.
+Jika tab tidak muncul, buka **File > Options > Add-ins**, pilih **COM Add-ins** di **Manage**, lalu **Go**, dan centang **Berumus**. Jika tercatat sebagai dinonaktifkan, pilih **Disabled Items** di tempat yang sama. Rincian untuk laporan ada di `%LOCALAPPDATA%\Berumus\log.txt`.
 
-Untuk menghapusnya, buka **Settings > Apps > FormulaInk**. Huruf matematika yang ikut dipasang tidak ikut terhapus.
+Untuk menghapusnya, buka **Settings > Apps > Berumus**. Huruf matematika yang ikut dipasang tidak ikut terhapus.
 
-Jika versi lama bernama "Equations for Word" sudah terpasang, installer ini menggantikannya.
+Jika FormulaInk (nama lama Berumus) atau "Equations for Word" terpasang, installer ini melepasnya. Bahasa dan rumus favorit Anda ikut pindah, dan persamaan yang dibuat dengannya tetap bisa diedit.
 
-MathType adalah merek dagang Wiris, Word merek dagang Microsoft. FormulaInk bukan produk mereka dan tidak didukung oleh mereka. Nama MathType di sini hanya menjelaskan kecocokan format.
+MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan produk mereka dan tidak didukung oleh mereka. Nama MathType di sini hanya menjelaskan kecocokan format.
 
 ## Yang bisa dilakukan
 

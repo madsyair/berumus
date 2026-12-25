@@ -1,4 +1,4 @@
-# FormulaInk untuk LibreOffice
+# Berumus untuk LibreOffice
 
 [English](README.md)
 
@@ -11,31 +11,31 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
        unopkg remove org.mtmath.libreoffice
 
-   Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb` diganti otomatis.
+   Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `formulaink-libreoffice_0.5.2_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.6.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./formulaink-libreoffice_0.5.2_all.deb
+       sudo apt install ./berumus-libreoffice_0.6.0_all.deb
 
-4. Buka Writer. Menu **FormulaInk** muncul di bilah menu.
+4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
-Untuk melepas: `sudo apt remove formulaink-libreoffice`.
+Untuk melepas: `sudo apt remove berumus-libreoffice`.
 
-LibreOffice dari Snap, Flatpak, atau libreoffice.org tidak membaca paket ini. Pakai `formulaink-libreoffice.oxt` lewat Perkakas > Manajer Ekstensi > Tambah.
+LibreOffice dari Snap, Flatpak, atau libreoffice.org tidak membaca paket ini. Pakai `berumus-libreoffice.oxt` lewat Perkakas > Manajer Ekstensi > Tambah.
 
-Tampilan bawaannya bahasa Inggris. Untuk berganti, pilih **FormulaInk > Bahasa Indonesia**. Dialog langsung berubah, sedangkan menu berubah setelah LibreOffice dibuka ulang.
+Tampilan bawaannya bahasa Inggris. Untuk berganti, pilih **Berumus > Bahasa Indonesia**. Dialog langsung berubah, sedangkan menu berubah setelah LibreOffice dibuka ulang.
 
 ## Memasang di Windows
 
 1. Pasang LibreOffice 7.4 atau yang lebih baru jika belum ada, lalu tutup.
-2. Jalankan `FormulaInk-LibreOffice-Setup.exe`. Hak administrator tidak diperlukan. Windows bisa memperingatkan bahwa penerbitnya tidak dikenal, karena installer ini tidak bertanda tangan digital. Pilih More info, lalu Run anyway.
-3. Buka Writer. Menu **FormulaInk** muncul di bilah menu.
+2. Jalankan `Berumus-LibreOffice-Setup.exe`. Hak administrator tidak diperlukan. Windows bisa memperingatkan bahwa penerbitnya tidak dikenal, karena installer ini tidak bertanda tangan digital. Pilih More info, lalu Run anyway.
+3. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
-Untuk melepas: Settings > Apps > FormulaInk for LibreOffice. Jika installer tidak menemukan LibreOffice, misalnya yang berasal dari Microsoft Store, tambahkan `formulaink-libreoffice.oxt` lewat Perkakas > Ekstensi > Tambah.
+Untuk melepas: Settings > Apps > Berumus for LibreOffice. Jika installer tidak menemukan LibreOffice, misalnya yang berasal dari Microsoft Store, tambahkan `berumus-libreoffice.oxt` lewat Perkakas > Ekstensi > Tambah.
 
 Ini bukan add-in Word, yang punya installer sendiri. Keduanya bisa dipasang bersamaan.
 
-## Isi menu FormulaInk
+## Isi menu Berumus
 
 | Menu | Kegunaan |
 |---|---|
@@ -80,15 +80,15 @@ Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terba
 
 ## Nama
 
-FormulaInk adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathType, Mathpix, Microsoft Word, atau LibreOffice. Nama-nama itu milik pemiliknya masing-masing dan disebut hanya untuk menjelaskan berkas dan program yang didukung.
+Berumus adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathType, Mathpix, Microsoft Word, atau LibreOffice. Nama-nama itu milik pemiliknya masing-masing dan disebut hanya untuk menjelaskan berkas dan program yang didukung.
 
 ## Membangun ulang
 
-    ./build.sh formulaink-libreoffice.oxt
+    ./build.sh berumus-libreoffice.oxt
     ./build_deb.sh
     ./build_windows.sh      # perlu NSIS
     python3 -m unittest discover -s tests
 
-Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM serta Windows Intel/AMD). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `FORMULAINK_CORE=python soffice`.
+Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM serta Windows Intel/AMD). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `BERUMUS_CORE=python soffice`.
 
 Lisensi huruf, pustaka, dan model ada di folder `licences`.

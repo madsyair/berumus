@@ -1,7 +1,7 @@
-/* FormulaInk's core for web pages: WebAssembly where the browser has it, else the same code as plain
+/* Berumus's core for web pages: WebAssembly where the browser has it, else the same code as plain
  * JavaScript (the Internet Explorer engine that Word 2019 may use).  Written in ES5.
  *
- *   FormulaInk.start('core/', function (error, core) {       // folder with the two builds
+ *   Berumus.start('core/', function (error, core) {       // folder with the two builds
  *     var tree = core.call('fromLatex', { latex: '\\frac{1}{2}' });
  *     core.loadFont('lm', bytes);                            // Uint8Array of an OpenType math font
  *     var picture = core.call('picture', { tree: tree, font: 'lm', size: 12, svg: true });
@@ -11,7 +11,7 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(root);
-  else root.FormulaInk = factory(root);
+  else root.Berumus = factory(root);
 })(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
@@ -46,7 +46,7 @@
   }
 
   Core.prototype._put = function (bytes) {
-    var p = this._x.fi_alloc(bytes.length) >>> 0;
+    var p = this._x.eq_alloc(bytes.length) >>> 0;
     if (!p) throw new Error('out of memory');
     new Uint8Array(this._x.memory.buffer).set(bytes, p);
     return p;
@@ -54,9 +54,9 @@
 
   Core.prototype._font = function (name, bytes) {
     var n = encode(name), p = this._put(n), q = this._put(bytes);
-    var ok = this._x.fi_load_font(p, n.length, q, bytes.length);
-    this._x.fi_free(p, n.length);
-    this._x.fi_free(q, bytes.length);
+    var ok = this._x.eq_load_font(p, n.length, q, bytes.length);
+    this._x.eq_free(p, n.length);
+    this._x.eq_free(q, bytes.length);
     return !!ok;
   };
 
@@ -80,11 +80,11 @@
     for (var k in request) if (Object.prototype.hasOwnProperty.call(request, k)) r[k] = request[k];
     var bytes = encode(JSON.stringify(r));
     try {
-      var p = this._put(bytes), q = this._x.fi_call(p, bytes.length) >>> 0;
-      this._x.fi_free(p, bytes.length);
+      var p = this._put(bytes), q = this._x.eq_call(p, bytes.length) >>> 0;
+      this._x.eq_free(p, bytes.length);
       var all = new Uint8Array(this._x.memory.buffer), n = (all[q] | all[q + 1] << 8 | all[q + 2] << 16 | all[q + 3] << 24) >>> 0;
       answer = JSON.parse(decode(all.subarray(q + 4, q + 4 + n)));
-      this._x.fi_free(q, 4 + n);
+      this._x.eq_free(q, 4 + n);
     } catch (e) {
       this._restart();
       answer = { error: { key: 'err.damaged', message: 'the equation cannot be handled', arg: null, position: null } };
@@ -98,12 +98,12 @@
     throw e2;
   };
 
-  /** wasm: the bytes of formulaink.wasm */
+  /** wasm: the bytes of berumus.wasm */
   function fromWasm(wasm) {
     var module = new WebAssembly.Module(wasm);
     return new Core(function () { return new WebAssembly.Instance(module, {}).exports; }, 'wasm');
   }
-  /** make: FormulaInkFallback, defined by formulaink-fallback.js */
+  /** make: BerumusFallback, defined by berumus-fallback.js */
   function fromFallback(make) { return new Core(make, 'js'); }
 
   /** Load whichever build works here.  done(error, core) */
@@ -112,14 +112,14 @@
     function finish(error, core) { if (!called) { called = true; done(error, core); } }
     function fallback() {
       var s = document.createElement('script');
-      s.src = folder + 'formulaink-fallback.js';
-      s.onload = function () { var c; try { c = fromFallback(root.FormulaInkFallback); } catch (e) { return finish(e); } finish(null, c); };
+      s.src = folder + 'berumus-fallback.js';
+      s.onload = function () { var c; try { c = fromFallback(root.BerumusFallback); } catch (e) { return finish(e); } finish(null, c); };
       s.onerror = function () { finish(new Error('cannot load ' + s.src)); };
       document.head.appendChild(s);
     }
     if (typeof WebAssembly !== 'object') return fallback();
     var x = new XMLHttpRequest();
-    x.open('GET', folder + 'formulaink.wasm');
+    x.open('GET', folder + 'berumus.wasm');
     x.responseType = 'arraybuffer';
     x.onerror = fallback;
     x.onload = function () {

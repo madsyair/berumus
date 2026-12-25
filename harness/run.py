@@ -10,7 +10,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get("FI_OUT", os.path.join(HERE, "out"))
+OUT = os.environ.get("EQ_OUT", os.path.join(HERE, "out"))
 CHECKERS = ("latex", "conversion", "appearance", "functional")
 
 
@@ -29,7 +29,7 @@ def one_round(seed):
     for c in CHECKERS:
         if os.path.exists("%s/%s.json" % (folder, c)):
             os.remove("%s/%s.json" % (folder, c))
-    env, begun = {**os.environ, "FI_SEED": str(seed), "FI_OUT": folder}, time.time()
+    env, begun = {**os.environ, "EQ_SEED": str(seed), "EQ_OUT": folder}, time.time()
     jobs = {c: subprocess.Popen([sys.executable, os.path.join(HERE, "checkers", c + ".py")], env=env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for c in CHECKERS}
     result = {"seed": seed, "time": time.strftime("%Y-%m-%d %H:%M"), "checkers": {}}

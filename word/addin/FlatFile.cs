@@ -7,7 +7,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace FormulaInk
+namespace Berumus
 {
     public static class FlatFile
     {

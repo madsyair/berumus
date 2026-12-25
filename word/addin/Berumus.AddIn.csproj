@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <AssemblyName>FormulaInk.AddIn</AssemblyName>
-    <RootNamespace>FormulaInk</RootNamespace>
+    <AssemblyName>Berumus.AddIn</AssemblyName>
+    <RootNamespace>Berumus</RootNamespace>
     <!-- fixed: the registration names it -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <Version>1.4.1</Version>
-    <Product>FormulaInk</Product>
+    <Version>1.5.0</Version>
+    <Product>Berumus</Product>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <DebugType>none</DebugType>
     <LangVersion>8</LangVersion>

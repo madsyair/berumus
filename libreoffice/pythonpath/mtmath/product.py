@@ -2,4 +2,4 @@
 
 To rename: change NAME, run tools/make_menu.py and adapt the two README files."""
 
-NAME = "FormulaInk"
+NAME = "Berumus"

@@ -1,7 +1,7 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnRibbon">
   <ribbon>
     <tabs>
-      <tab id="FormulaInkTab" label="FormulaInk" insertAfterMso="TabInsert">
+      <tab id="BerumusTab" label="Berumus" insertAfterMso="TabInsert">
         <group id="GroupEquation" getLabel="GetLabel">
           <button id="new" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="load" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />

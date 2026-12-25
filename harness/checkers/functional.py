@@ -34,7 +34,7 @@ def lines(name, least, command, **env):
 
 
 def office(part, core):
-    return lines("LibreOffice" + (", Python core" if core else ""), 5, ["/usr/bin/python3", here + "/office_work.py", LO, str(SEED), part], FORMULAINK_CORE=core)
+    return lines("LibreOffice" + (", Python core" if core else ""), 5, ["/usr/bin/python3", here + "/office_work.py", LO, str(SEED), part], BERUMUS_CORE=core)
 
 
 def word():
@@ -48,7 +48,7 @@ def old(name, command, cwd):
 
 def requests():
     rng, asked = random.Random(SEED), []
-    core = Core(LO + "/pythonpath/mtmath/lib/libformulaink-x86_64.so")
+    core = Core(LO + "/pythonpath/mtmath/lib/libberumus-x86_64.so")
     core.load_font("lm", FONT)
     items = corpus(150)
     for _, latex in rng.sample(items, 300):

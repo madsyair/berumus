@@ -1,20 +1,20 @@
-# FormulaInk core
+# Berumus core
 
-One Rust library that reads, writes, converts and typesets equations, shared by the Word add-in and the LibreOffice extension. (The name FormulaInk is provisional.)
+One Rust library that reads, writes, converts and typesets equations, shared by the Word add-in and the LibreOffice extension.
 
 | File in `dist/` | For |
 |---|---|
-| `formulaink.wasm` | Word: Microsoft 365 and Word 2019 with the Edge engine |
-| `formulaink-fallback.js` | Word 2019 with the Internet Explorer engine, which has no WebAssembly. The same code as plain ES5 |
-| `libformulaink-x86_64.so`, `libformulaink-aarch64.so` | LibreOffice on Linux, glibc 2.17 or later |
-| `formulaink-x86_64.dll`, `formulaink-i686.dll` | LibreOffice on Windows 10 or later, 64-bit and 32-bit |
+| `berumus.wasm` | Word: Microsoft 365 and Word 2019 with the Edge engine |
+| `berumus-fallback.js` | Word 2019 with the Internet Explorer engine, which has no WebAssembly. The same code as plain ES5 |
+| `libberumus-x86_64.so`, `libberumus-aarch64.so` | LibreOffice on Linux, glibc 2.17 or later |
+| `berumus-x86_64.dll`, `berumus-i686.dll` | LibreOffice on Windows 10 or later, 64-bit and 32-bit |
 
-Loaders are in `bindings/`: `formulaink.js` (ES5, picks the build that works) and `formulaink.py` (ctypes only). Usage is at the top of each.
+Loaders are in `bindings/`: `berumus.js` (ES5, picks the build that works) and `berumus.py` (ctypes only). Usage is at the top of each.
 The WebAssembly module needs `'wasm-unsafe-eval'` in the page's content security policy, if the page has one.
 
 ## Requests
 
-`call(op, {...})` takes and returns JSON values. Trees have the JSON shape of the Word add-in (`{"t":"Row","items":[...]}`), plus `Color {body, colour}` and `Size {body, factor}`. Wherever `tree` is wanted, `latex` may be given instead. Bytes are base64 (`bindings/formulaink.py` converts them for you).
+`call(op, {...})` takes and returns JSON values. Trees have the JSON shape of the Word add-in (`{"t":"Row","items":[...]}`), plus `Color {body, colour}` and `Size {body, factor}`. Wherever `tree` is wanted, `latex` may be given instead. Bytes are base64 (`bindings/berumus.py` converts them for you).
 
 | op | Request | Answer |
 |---|---|---|
@@ -63,9 +63,9 @@ No output has been opened in real Word or MathType. The fallback was run with th
 
 `NODE_MODULES=/path/node_modules ./build.sh`, then, with the sources of the two add-ins:
 
-    python3 tests/compare_reference.py dist/libformulaink-x86_64.so WORD/test/ref.json
+    python3 tests/compare_reference.py dist/libberumus-x86_64.so WORD/test/ref.json
     node tests/make_reference.mjs WORD /path/node_modules/mathjax js.json      # MathJax 3
     python3 tests/make_reference.py LIBREOFFICE/pythonpath js.json py.json
-    python3 tests/compare_first_versions.py dist/libformulaink-x86_64.so js.json py.json latinmodern-math.otf
-    python3 tests/make_requests.py dist/libformulaink-x86_64.so js.json latinmodern-math.otf requests.json
+    python3 tests/compare_first_versions.py dist/libberumus-x86_64.so js.json py.json latinmodern-math.otf
+    python3 tests/make_requests.py dist/libberumus-x86_64.so js.json latinmodern-math.otf requests.json
     node tests/compare_builds.mjs wasm requests.json latinmodern-math.otf      # also: js, ie

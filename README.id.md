@@ -1,8 +1,13 @@
-# FormulaInk
+# Berumus
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logo/berumus-logo-dark.svg">
+  <img src="logo/berumus-logo.svg" alt="Berumus" height="72">
+</picture>
 
 [English](README.md)
 
-Editor persamaan untuk LibreOffice Writer (Linux dan Windows) dan Microsoft Word (Windows). FormulaInk membuka, mengubah, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, memberi nomor persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri.
+Editor persamaan untuk LibreOffice Writer (Linux dan Windows) dan Microsoft Word (Windows). Berumus membuka, mengubah, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, memberi nomor persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri.
 
 | Folder | Isi |
 |---|---|
@@ -13,4 +18,4 @@ Editor persamaan untuk LibreOffice Writer (Linux dan Windows) dan Microsoft Word
 
 Tidak disertakan di repositori: model pembaca gambar add-in Word (90 MB, asalnya dijelaskan di `word/README.id.md`) dan installer yang sudah jadi.
 
-Belum diuji di Word dan MathType yang asli. Nama ini masih sementara. MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.
+Versi 1.4.0 juga sudah berjalan di Word asli (Microsoft 365). MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.

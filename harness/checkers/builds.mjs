@@ -1,10 +1,10 @@
 // Answers requests with one build of the core.  usage: node builds.mjs CORE_FOLDER wasm|js FONT REQUESTS ANSWERS
 import fs from 'fs';
 const [, , root, kind, font, asked, answered] = process.argv, module = { exports: {} };
-new Function('module', 'exports', fs.readFileSync(root + '/formulaink.js', 'utf8'))(module, module.exports);
+new Function('module', 'exports', fs.readFileSync(root + '/berumus.js', 'utf8'))(module, module.exports);
 const core = kind === 'js'
-  ? module.exports.fromFallback(new Function(fs.readFileSync(root + '/formulaink-fallback.js', 'utf8') + ';return typeof FormulaInkFallback !== "undefined" ? FormulaInkFallback : self.FormulaInkFallback;')())
-  : module.exports.fromWasm(fs.readFileSync(root + '/formulaink.wasm'));
+  ? module.exports.fromFallback(new Function(fs.readFileSync(root + '/berumus-fallback.js', 'utf8') + ';return typeof BerumusFallback !== "undefined" ? BerumusFallback : self.BerumusFallback;')())
+  : module.exports.fromWasm(fs.readFileSync(root + '/berumus.wasm'));
 core.loadFont('lm', new Uint8Array(fs.readFileSync(font)));
 fs.writeFileSync(answered, JSON.stringify(JSON.parse(fs.readFileSync(asked, 'utf8')).map((r) => {
   const { op, ...rest } = r;

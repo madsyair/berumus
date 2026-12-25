@@ -1,4 +1,4 @@
-"""The equation functions of engine.py, done by FormulaInk's Rust library.
+"""The equation functions of engine.py, done by Berumus's Rust library.
 
 Importing this raises ImportError or OSError where the library cannot run.
 Trees are the library's own JSON values; other modules only pass them on."""
@@ -7,15 +7,15 @@ import sys
 import sysconfig
 
 from .errors import LatexError, MtefError, UnsupportedVersion
-from .formulaink import Core, EquationError
+from .berumus import Core, EquationError
 from .i18n import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _FONTS = {"latinmodern": "latinmodern.otf", "stixtwo": "stixtwo.ttf"}
 # By the kind of the running Python: Windows also runs programs made for other processors.
-_LIBRARIES = {"linux-x86_64": "libformulaink-x86_64.so",
-              "linux-aarch64": "libformulaink-aarch64.so",
-              "win-amd64": "formulaink-x86_64.dll", "win32": "formulaink-i686.dll"}
+_LIBRARIES = {"linux-x86_64": "libberumus-x86_64.so",
+              "linux-aarch64": "libberumus-aarch64.so",
+              "win-amd64": "berumus-x86_64.dll", "win32": "berumus-i686.dll"}
 
 _library = _LIBRARIES.get(sysconfig.get_platform())
 if _library is None:

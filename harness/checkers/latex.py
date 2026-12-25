@@ -11,7 +11,7 @@ import common
 from common import EquationError, Report, as_display, core, corpus, difference, tex
 
 report, c = Report("latex"), core()
-items = corpus(int(os.environ.get("FI_RANDOM", "250")))
+items = corpus(int(os.environ.get("EQ_RANDOM", "250")))
 folder = tempfile.mkdtemp(prefix="fi-latex")
 rows = []
 for group, source in items:

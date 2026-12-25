@@ -12,12 +12,14 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace FormulaInk
+namespace Berumus
 {
-    [ComVisible(true), Guid("A7D0C3F4-52B9-4D0E-8C1D-2B9E60F7D3A8"), ProgId("FormulaInk.Pane"), ClassInterface(ClassInterfaceType.AutoDispatch)]
+    [ComVisible(true), Guid("D15664A1-2C24-40A9-9704-24962A4D9C64"), ProgId("Berumus.Pane"), ClassInterface(ClassInterfaceType.AutoDispatch)]
     public class Pane : UserControl
     {
-        const string Address = "formulaink.example"; // a name that never exists on the internet (RFC 2606)
+        // A name that never exists on the internet (RFC 2606).  It is from the time when this program was called FormulaInk:
+        // the browser engine keeps favourites and settings under this name, so another one would lose them.
+        const string Address = "formulaink.example";
         const string RuntimePage = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 100 };
         readonly Queue<string> waiting = new Queue<string>();

@@ -1,4 +1,4 @@
-//! The core of FormulaInk, shared by its Word and LibreOffice add-ins.
+//! The core of Berumus, shared by its Word and LibreOffice add-ins.
 pub mod api;
 pub mod asciimath;
 pub mod ast;

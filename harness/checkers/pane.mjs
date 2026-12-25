@@ -59,7 +59,7 @@ function inspect() {
   return found;
 }
 const texts = () => [...document.querySelectorAll('[data-t], [data-title], [data-hint], option')].map((e) => [e.getAttribute('data-t') || e.getAttribute('data-title') || e.getAttribute('data-hint') || e.value, (e.innerText || e.textContent).trim(), e.title || e.placeholder || '']).filter((x) => x[1] !== x[0]);
-const SAME = /^(LaTeX|MathType|Word|SVG|PNG|WMF.*|MathML|AsciiMath|Format|Normal|[^A-Za-z]*|.*(STIX|Cambria|Latin Modern|Termes|Pagella|Times).*|FormulaInk|Editor|EN\s*ID|.*Fraktur.*|\[tex\].*|TeX Gyre.*|[0-9A-F]{6})$/;
+const SAME = /^(LaTeX|MathType|Word|SVG|PNG|WMF.*|MathML|AsciiMath|Format|Normal|[^A-Za-z]*|.*(STIX|Cambria|Latin Modern|Termes|Pagella|Times).*|Berumus|Editor|EN\s*ID|.*Fraktur.*|\[tex\].*|TeX Gyre.*|[0-9A-F]{6})$/;
 
 await Promise.all([300, 340, 480].map(async (width) => {
   const page = await pane('', mock); await page.waitForSelector('body.word');
