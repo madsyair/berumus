@@ -1,7 +1,9 @@
-Berumus (MIT licence) contains or uses:
+Berumus, copyright (c) 2026 Achmad Syahrul Choir, is under the MIT licence (LICENSE.txt).
+It contains or uses the parts below, which keep their own licences; the texts are in the folder licences.
 
 MathJax 3.2.2            Apache License 2.0       https://github.com/mathjax/MathJax
 MathLive 0.111.4          MIT, Arno Gourdol        https://github.com/arnog/mathlive
+KaTeX fonts (in MathLive)  MIT, Khan Academy      https://github.com/KaTeX/katex-fonts
 ttf-parser 0.25.1        MIT, Yevhenii Reizner    https://github.com/harfbuzz/ttf-parser
 Rust standard library    MIT or Apache-2.0        https://www.rust-lang.org
 core-js                  MIT, Denis Pushkarev     https://github.com/zloirock/core-js
@@ -17,24 +19,3 @@ STIX Two Math 2.0.2      SIL Open Font License    https://github.com/stipub/stix
 
 MathType is a trademark of Wiris. This add-in is not made or endorsed by Wiris; it was
 written from the published MTEF format description.
-
---- ttf-parser ---
-Copyright (c) 2018 Yevhenii Reizner
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.

@@ -14,7 +14,7 @@ VIProductVersion 1.5.0.0
 VIAddVersionKey ProductName "${NAME}"
 VIAddVersionKey FileDescription "${NAME} setup"
 VIAddVersionKey FileVersion 1.5.0
-VIAddVersionKey LegalCopyright "MIT licence"
+VIAddVersionKey LegalCopyright "(c) 2026 Achmad Syahrul Choir, MIT licence"
 !define MUI_ICON icon.ico
 !define MUI_UNICON icon.ico
 !define MUI_WELCOMEPAGE_TEXT "$(Welcome)"
@@ -104,7 +104,11 @@ Section "$(Main)" SecMain
   SetOutPath "$INSTDIR"
   Delete "$INSTDIR\manifest.xml"
   File icon.ico
+  File /oname=LICENSE.txt "..\..\LICENSE"
   File "..\THIRD-PARTY.txt"
+  SetOutPath "$INSTDIR\licences"
+  File "..\licences\*.txt"
+  SetOutPath "$INSTDIR"
   File "..\fonts\OFL-STIX.txt"
   File "..\fonts\README-Latin-Modern-Math.txt"
   File "..\fonts\GUST-FONT-LICENSE.txt"
@@ -171,7 +175,9 @@ Section Uninstall
   RMDir /r "$INSTDIR\runtimes"
   RMDir /r "$LOCALAPPDATA\Berumus"
   Delete "$INSTDIR\icon.ico"
+  Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\THIRD-PARTY.txt"
+  RMDir /r "$INSTDIR\licences"
   Delete "$INSTDIR\OFL-STIX.txt"
   Delete "$INSTDIR\README-Latin-Modern-Math.txt"
   Delete "$INSTDIR\GUST-FONT-LICENSE.txt"

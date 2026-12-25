@@ -27,3 +27,7 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 - Not for Word on Android, Mac or the web.
 
 Usage and `$…$` to `[tex]…[/tex]` conversion are described in `README.id.md`.
+
+## Licence
+
+Berumus is under the [MIT licence](../LICENSE), copyright (c) 2026 Achmad Syahrul Choir. The parts of others in it (fonts, libraries, picture-reader models) keep their own licences: [THIRD-PARTY.txt](THIRD-PARTY.txt).

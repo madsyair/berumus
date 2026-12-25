@@ -15,7 +15,7 @@ VIProductVersion ${VERSION}.0
 VIAddVersionKey ProductName "${TITLE}"
 VIAddVersionKey FileDescription "${TITLE} setup"
 VIAddVersionKey FileVersion ${VERSION}
-VIAddVersionKey LegalCopyright "MIT licence"
+VIAddVersionKey LegalCopyright "(c) 2026 Achmad Syahrul Choir, MIT licence"
 !define MUI_ICON ..\..\word\setup\icon.ico
 !define MUI_UNICON ..\..\word\setup\icon.ico
 !define MUI_WELCOMEPAGE_TEXT "$(Welcome)"

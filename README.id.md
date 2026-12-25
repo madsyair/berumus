@@ -19,3 +19,7 @@ Editor persamaan untuk LibreOffice Writer (Linux dan Windows) dan Microsoft Word
 Tidak disertakan di repositori: model pembaca gambar add-in Word (90 MB, asalnya dijelaskan di `word/README.id.md`) dan installer yang sudah jadi.
 
 Versi 1.4.0 juga sudah berjalan di Word asli (Microsoft 365). MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.
+
+## Lisensi
+
+Berumus berlisensi [MIT](LICENSE), hak cipta (c) 2026 Achmad Syahrul Choir. Bagian buatan pihak lain di dalamnya (huruf, pustaka, model pembaca gambar) tetap memakai lisensinya masing-masing: [Word](word/THIRD-PARTY.txt), [LibreOffice](libreoffice/licences).

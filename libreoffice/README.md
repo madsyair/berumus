@@ -91,4 +91,4 @@ Berumus is an independent project, not made or endorsed by the owners of MathTyp
 
 Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Intel/AMD and ARM Linux and for Windows on Intel/AMD). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `BERUMUS_CORE=python soffice`.
 
-The licences of the fonts, the library and the recogniser are in the folder `licences`.
+Berumus is under the MIT licence, copyright (c) 2026 Achmad Syahrul Choir. Its text and the licences of the fonts, the library and the recogniser are in the folder `licences`.

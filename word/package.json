@@ -1,7 +1,7 @@
 {
   "name": "berumus",
   "version": "1.5.0",
-  "description": "",
+  "description": "Equation editor for Word",
   "main": "index.js",
   "directories": {
     "test": "test"
@@ -10,8 +10,8 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Achmad Syahrul Choir",
+  "license": "MIT",
   "dependencies": {
     "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.1.5",

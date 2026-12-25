@@ -19,3 +19,7 @@ Equation editor for LibreOffice Writer (Linux and Windows) and Microsoft Word (W
 Not in the repository: the models of the Word add-in's picture reader (90 MB; `word/README.id.md` tells where they come from) and the built installers.
 
 The Word add-in is installed and run on Windows with a stand-in for Word at each change. Version 1.4.0 also ran in real Word (Microsoft 365). MathType is a trademark of Wiris; the name only describes format compatibility.
+
+## Licence
+
+Berumus is under the [MIT licence](LICENSE), copyright (c) 2026 Achmad Syahrul Choir. The parts of others in it (fonts, libraries, picture-reader models) keep their own licences: [Word](word/THIRD-PARTY.txt), [LibreOffice](libreoffice/licences).

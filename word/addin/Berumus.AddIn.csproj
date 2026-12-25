@@ -7,6 +7,7 @@
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <Version>1.5.0</Version>
     <Product>Berumus</Product>
+    <Copyright>(c) 2026 Achmad Syahrul Choir, MIT licence</Copyright>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <DebugType>none</DebugType>
     <LangVersion>8</LangVersion>

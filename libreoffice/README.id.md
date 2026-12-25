@@ -91,4 +91,4 @@ Berumus adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathType,
 
 Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM serta Windows Intel/AMD). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `BERUMUS_CORE=python soffice`.
 
-Lisensi huruf, pustaka, dan model ada di folder `licences`.
+Berumus berlisensi MIT, hak cipta (c) 2026 Achmad Syahrul Choir. Teksnya serta lisensi huruf, pustaka, dan model ada di folder `licences`.

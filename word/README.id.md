@@ -52,3 +52,7 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 ## Membangun ulang
 
 Di folder `word`: `npm install`, `node build.mjs`, `dotnet build addin -c Release`, `dotnet build register -c Release`, lalu `makensis setup/installer.nsi`. Inti persamaan di `core` dibangun dari kode Rust di folder `core` di sebelahnya. Sebelumnya isi folder `models` dengan berkas dari rilis `v0.0.0` RapidLaTeXOCR; `setup/shrink-models.py` memperkecil ukurannya.
+
+## Lisensi
+
+Berumus berlisensi [MIT](../LICENSE), hak cipta (c) 2026 Achmad Syahrul Choir. Bagian buatan pihak lain di dalamnya (huruf, pustaka, model pembaca gambar) tetap memakai lisensinya masing-masing: [THIRD-PARTY.txt](THIRD-PARTY.txt).

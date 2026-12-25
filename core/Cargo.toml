@@ -3,6 +3,7 @@ name = "berumus-core"
 version = "0.3.0"
 edition = "2021"
 license = "MIT"
+authors = ["Achmad Syahrul Choir"]
 description = "Equation core shared by the Berumus add-ins: MTEF, LaTeX, MathML, OMML, typesetting"
 
 [lib]
