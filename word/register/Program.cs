@@ -49,20 +49,33 @@ static class Program
         Unregister();
         RemoveOldVersion();
         Register();
-        // Does Windows find and start what was registered?  For programs run as administrator it ignores a user's own classes.
-        bool elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-        foreach (var c in elevated ? new string[0][] : Classes)
+        // Does Windows find and start what was registered?  If this runs as administrator but Word will not, there is no telling.
+        foreach (var c in Elevated && !AlwaysElevated ? new string[0][] : Classes)
             if (Activator.CreateInstance(Type.GetTypeFromProgID(c[0], true)) == null) throw new InvalidOperationException(c[0]);
         return HasWebView() ? 0 : 3;
     }
 
     // ---------------------------------------------------------------- registration
 
-    /// <summary>The part of the registry for this user, for 64-bit and for 32-bit Word.</summary>
+    static readonly bool Elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+
+    /// <summary>With user account control switched off every program of an administrator is elevated, Word too.</summary>
+    static bool AlwaysElevated
+    {
+        get
+        {
+            using (var k = Registry.LocalMachine.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Policies\System"))
+                return Elevated && k != null && Equals(k.GetValue("EnableLUA"), 0);
+        }
+    }
+
+    /// <summary>The part of the registry for this user, for 64-bit and for 32-bit Word.  Elevated programs only look at the
+    /// part for the whole computer, so there too when Word is always one.</summary>
     static void EachView(Action<RegistryKey> job)
     {
-        foreach (var view in Environment.Is64BitOperatingSystem ? new[] { RegistryView.Registry64, RegistryView.Registry32 } : new[] { RegistryView.Registry32 })
-            using (var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, view)) job(user);
+        foreach (var hive in AlwaysElevated ? new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine } : new[] { RegistryHive.CurrentUser })
+            foreach (var view in Environment.Is64BitOperatingSystem ? new[] { RegistryView.Registry64, RegistryView.Registry32 } : new[] { RegistryView.Registry32 })
+                using (var root = RegistryKey.OpenBaseKey(hive, view)) job(root);
     }
 
     static void Register()

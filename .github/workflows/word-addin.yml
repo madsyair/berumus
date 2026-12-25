@@ -27,6 +27,15 @@ jobs:
       - run: |
           choco install nsis -y --no-progress | Out-Null
           & 'C:\Program Files (x86)\NSIS\makensis.exe' -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+      - name: Install as administrator
+        run: |
+          "account control: $((Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA)"
+          $p = Start-Process dist/FormulaInk-Word-Setup.exe /S -Wait -PassThru; "exit code $($p.ExitCode)"
+          $f = "$env:LOCALAPPDATA\Programs\FormulaInk"
+          if (Test-Path $f\error.log) { Get-Content $f\error.log }
+          if ($p.ExitCode) { exit 1 }
+          Start-Process "$f\Uninstall.exe" /S -Wait; Start-Sleep 5
+          if (Test-Path HKLM:\Software\Classes\FormulaInk.AddIn) { 'still registered'; exit 1 }
       # Windows ignores a user's own COM classes for administrators, and Word does not run as one.
       - name: Install, test and uninstall as a normal user
         run: |

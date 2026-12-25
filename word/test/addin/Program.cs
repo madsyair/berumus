@@ -16,7 +16,7 @@ using FormulaInk;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-static class Program
+public static class Program
 {
     static int failed;
     static void Check(string what, bool ok, object seen = null)
