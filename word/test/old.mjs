@@ -5,7 +5,6 @@ import { browser, stop } from './ui.mjs';
 const all = async (old) => {
   const p = await browser.newPage({ viewport: { width: 340, height: 760 }, acceptDownloads: true });
   p.on('pageerror', (e) => console.log('ERR', old, e.message));
-  await p.route(/onecdn|appsforoffice/, (r) => r.abort());
   if (old) await p.addInitScript(() => { Element.prototype.attachShadow = undefined; ['WebAssembly', 'TextEncoder', 'TextDecoder'].forEach((n) => { delete window[n]; }); });
   await p.goto('http://localhost:' + process.env.PORT + '/index.html'); await p.waitForSelector('#palette svg');
   if (!old) await p.waitForSelector('math-field');

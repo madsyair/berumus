@@ -1,0 +1,276 @@
+// Plays Word for the add-in.   AddInTest.exe document | com | pane OUT
+//   document  what the add-in does with a document, without its window
+//   com       is it registered as Word wants it, and does it answer over COM (after FormulaInk.exe /install)
+//   pane      the ribbon and the task pane with the real pages; pictures go to OUT
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Xml.Linq;
+using FormulaInk;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+static class Program
+{
+    static int failed;
+    static void Check(string what, bool ok, object seen = null)
+    {
+        Console.WriteLine((ok ? "ok      " : "FAILED  ") + what + (ok || seen == null ? "" : "  -> " + seen));
+        if (!ok) failed++;
+    }
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+        if (args[0] == "document") Document();
+        if (args[0] == "com") Com();
+        if (args[0] == "pane") PaneAtWork(args[1]);
+        Console.WriteLine(failed == 0 ? "all right" : failed + " failed");
+        return failed == 0 ? 0 : 1;
+    }
+
+    // ------------------------------------------------------------ the document
+
+    const string Head = "<pkg:package xmlns:pkg='http://schemas.microsoft.com/office/2006/xmlPackage'><pkg:part pkg:name='/word/document.xml' pkg:contentType='x'><pkg:xmlData><w:document xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main' xmlns:m='http://schemas.openxmlformats.org/officeDocument/2006/math'><w:body>";
+    const string Tail = "</w:body></w:document></pkg:xmlData></pkg:part></pkg:package>";
+    const string Math = "<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>";
+    static string Flat(string body) { return Head + body + Tail; }
+    static Dictionary<string, object> Q(params object[] pairs)
+    {
+        var q = new Dictionary<string, object>();
+        for (int i = 0; i < pairs.Length; i += 2) q[(string)pairs[i]] = pairs[i + 1];
+        return q;
+    }
+
+    static void Document()
+    {
+        Action<string, string, int, int, string, int> inline = (name, text, from, to, expected, cursor) =>
+        {
+            var w = new FakeWord(text);
+            w.Select(from, to);
+            new WordDocument(w).Do("replace", Q("start", from, "end", to, "xml", Flat("<w:p>" + Math + "</w:p>")));
+            Check("inline: " + name, w.Text == expected && w.Selection.Start == cursor && w.Selection.End == cursor, w.Text + " cursor " + w.Selection.Start);
+            Check("  one undo, options as before", w.UndoRecord.Open == 0 && w.UndoRecord.Records == 1 && w.Options.SmartCutPaste && w.ScreenUpdating);
+        };
+        inline("in the middle", "ab\r", 1, 1, "a∎b¶", 2);
+        inline("at the start", "ab\rcd\r", 3, 3, "ab¶∎cd¶", 4);
+        inline("at the end", "ab\rcd\r", 2, 2, "ab∎¶cd¶", 3);
+        inline("at the end of the document", "ab\r", 2, 2, "ab∎¶", 3);
+        inline("in an empty document", "\r", 0, 0, "∎¶", 1);
+        inline("instead of words", "a $x$ b\r", 2, 5, "a ∎ b¶", 3);
+
+        Action<string, string, int, string, string> block = (name, text, at, body, expected) =>
+        {
+            var w = new FakeWord(text);
+            w.Select(at, at);
+            new WordDocument(w).Do("block", Q("xml", Flat(body), "centred", true));
+            Check("own line: " + name, w.Text == expected, w.Text);
+        };
+        string para = "<w:p><m:oMathPara>" + Math + "</m:oMathPara></w:p>", table = "<w:tbl/><w:p/>";
+        block("below the words", "ab\rcd\r", 1, para, "ab¶∎¶cd¶");
+        block("in an empty paragraph", "ab\r\rcd\r", 3, para, "ab¶∎¶cd¶");
+        block("numbered, below the words", "ab\rcd\r", 1, table, "ab¶▦¶cd¶");
+        block("numbered, at the end", "ab\r", 1, table, "ab¶▦¶");
+
+        var d = new FakeWord("a\rb\r");
+        var doc = new WordDocument(d);
+        doc.Do("replace", Q("start", 1, "end", 1, "xml", Flat("<w:p>" + Math + "</w:p>")));
+        doc.Do("replace", Q("start", 4, "end", 4, "xml", Flat("<w:p>" + Math + "</w:p>")));
+        Check("two equations", d.Text == "a∎¶b∎¶", d.Text);
+        d.Select(0, 0);
+        doc.Do("step", Q("by", 1));
+        Check("next equation", d.Selection.Start == 1 && d.Selection.End == 2, d.Selection.Start);
+        doc.Do("step", Q("by", 1));
+        Check("and the next", d.Selection.Start == 4, d.Selection.Start);
+        string key = null;
+        try { doc.Do("step", Q("by", 1)); } catch (WordDocument.Refused e) { key = e.Message; }
+        Check("no more", key == "err.nomore", key);
+        doc.Do("step", Q("by", -1));
+        Check("back", d.Selection.Start == 1, d.Selection.Start);
+        doc.Do("goto", Q("kind", "word", "nth", 1));
+        Check("go to the second", d.Selection.Start == 4, d.Selection.Start);
+        var s = (Dictionary<string, object>)doc.Do("selection", Q());
+        Check("selected equation", (int)s["start"] == 4 && (int)s["end"] == 5 && ((string)s["xml"]).Contains("oMath"), s["xml"]);
+        d.Select(3, 6);
+        s = (Dictionary<string, object>)doc.Do("selection", Q());
+        Check("a selected paragraph goes without its mark", (int)s["end"] == 5, s["end"]);
+        doc.Do("renew", Q());
+        Check("numbers before references", string.Join(" ", d.ActiveDocument.Fields.Updated) == "SEQ REF", string.Join(" ", d.ActiveDocument.Fields.Updated));
+        d.Select(3, 3);
+        Check("what stands above", ((string)doc.Do("above", Q())).Contains("oMath"));
+        var file = Convert.FromBase64String((string)doc.Do("document", Q()));
+        using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(file)))
+        {
+            Check("the document as a file", zip.GetEntry("word/document.xml") != null && zip.GetEntry("_rels/.rels") != null && zip.GetEntry("[Content_Types].xml") != null);
+            using (var r = zip.GetEntry("word/document.xml").Open()) Check("with its equations", XDocument.Load(r).Descendants(FakeWord.M + "oMath").Count() == 2);
+        }
+        doc.Do("open", Q("data", Convert.ToBase64String(file)));
+        Check("opened as a new document", d.Documents.Added != null && d.Documents.Added.SequenceEqual(file));
+    }
+
+    // ------------------------------------------------------------ COM
+
+    [DllImport("ole32.dll")] static extern int CoCreateInstance(ref Guid cls, IntPtr outer, int context, ref Guid iid, out IntPtr made);
+    [DllImport("ole32.dll", CharSet = CharSet.Unicode)] static extern int CLSIDFromProgID(string name, out Guid id);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int GetCustomUI(IntPtr self, [MarshalAs(UnmanagedType.BStr)] string id, [MarshalAs(UnmanagedType.BStr)] out string xml);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int GetIDsOfNames(IntPtr self, ref Guid zero, [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPWStr)] string[] names, int count, int locale, [MarshalAs(UnmanagedType.LPArray)] int[] ids);
+
+    static T Slot<T>(IntPtr face, int n) { return Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(face), n * IntPtr.Size)); }
+
+    static void Com()
+    {
+        Console.WriteLine(IntPtr.Size * 8 + "-bit, " + Environment.Version);
+        Guid id, unknown = new Guid("00000000-0000-0000-C000-000000000046"), dispatch = new Guid("00020400-0000-0000-C000-000000000046");
+        Check("name known", CLSIDFromProgID("FormulaInk.AddIn", out id) == 0);
+        IntPtr made;
+        int result = CoCreateInstance(ref id, IntPtr.Zero, 1, ref unknown, out made);
+        Check("can be started", result == 0, result.ToString("X"));
+        if (result != 0) return;
+        foreach (var type in new[] { typeof(IDTExtensibility2), typeof(IRibbonExtensibility), typeof(ICustomTaskPaneConsumer) })
+        {
+            Guid iid = type.GUID;
+            IntPtr face;
+            Check(type.Name, Marshal.QueryInterface(made, ref iid, out face) == 0);
+            if (type == typeof(IRibbonExtensibility))
+            {
+                string xml;
+                int answer = Slot<GetCustomUI>(face, 7)(face, "Microsoft.Word.Document", out xml); // 3 of IUnknown, 4 of IDispatch
+                Check("ribbon", answer == 0 && xml.Contains("FormulaInkTab"), answer.ToString("X") + xml);
+                IntPtr named;
+                Marshal.QueryInterface(made, ref dispatch, out named);
+                foreach (var name in XDocument.Parse(xml).Descendants().Attributes().Where(a => a.Name.LocalName.StartsWith("get") || a.Name.LocalName.StartsWith("on")).Select(a => a.Value).Distinct())
+                {
+                    var zero = Guid.Empty;
+                    var ids = new int[1];
+                    Check("  Word finds " + name, Slot<GetIDsOfNames>(named, 5)(named, ref zero, new[] { name }, 1, 0, ids) == 0);
+                }
+            }
+        }
+        Check("task pane control", CLSIDFromProgID("FormulaInk.Pane", out id) == 0 && CoCreateInstance(ref id, IntPtr.Zero, 1, ref unknown, out made) == 0);
+        using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Office\Word\Addins\FormulaInk.AddIn"))
+            Check("Word loads it at the start", k != null && (int)k.GetValue("LoadBehavior") == 3);
+    }
+
+    // ------------------------------------------------------------ the pane
+
+    public class Control { public string Id; }
+    public class CustomPane { public object ContentControl; public int Width; public bool Visible; }
+    public class Factory
+    {
+        public Form Window;
+        public CustomPane CreateCTP(string name, string title, object window)
+        {
+            var pane = (UserControl)Activator.CreateInstance(Type.GetTypeFromProgID(name, true));
+            Window = new Form { Text = title, ClientSize = new Size(420, 860), StartPosition = FormStartPosition.Manual };
+            Window.Controls.Add(pane);
+            Window.Show();
+            return new CustomPane { ContentControl = pane };
+        }
+    }
+
+    static void PaneAtWork(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        AppDomain.CurrentDomain.UnhandledException += (s, e) => Console.WriteLine("FAILED  " + e.ExceptionObject);
+        SynchronizationContext_();
+        var job = Work(folder);
+        while (!job.IsCompleted) { Application.DoEvents(); System.Threading.Thread.Sleep(5); }
+        if (job.IsFaulted) Check("the pane", false, job.Exception);
+    }
+    static void SynchronizationContext_() { System.Threading.SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext()); }
+
+    static async Task Work(string folder)
+    {
+        var word = new FakeWord("Nilai  dan $\\frac{1}{2}$ selesai.\rBaris kedua.\r");
+        word.Select(6, 6);
+        var factory = new Factory();
+        dynamic addIn = Activator.CreateInstance(Type.GetTypeFromProgID("FormulaInk.AddIn", true));
+        Array none = new object[0];
+        ((IDTExtensibility2)addIn).OnConnection(word, 0, null, ref none);
+        ((ICustomTaskPaneConsumer)addIn).CTPFactoryAvailable(factory);
+        foreach (var id in new[] { "new", "load", "toggle", "number", "renew", "previous", "following", "convert", "settings" })
+        {
+            var c = new Control { Id = id };
+            Check("button " + id, addIn.GetLabel(c) != id && addIn.GetTip(c) != "" && addIn.GetImage(c) != null);
+        }
+        addIn.OnButton(new Control { Id = "new" });
+        var pane = factory.Window.Controls[0];
+        WebView2 view = null;
+        for (int i = 0; i < 600; i++)
+        {
+            await Task.Delay(100);
+            view = pane.Controls.OfType<WebView2>().FirstOrDefault();
+            if ((bool)pane.GetType().GetField("ready", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(pane)) break;
+        }
+        Check("the editor opens", view != null && view.CoreWebView2 != null, pane.Controls.Count > 0 ? pane.Controls[0].Text : "empty");
+        if (view == null || view.CoreWebView2 == null) return;
+        Func<string, Task<string>> js = async code => await view.CoreWebView2.ExecuteScriptAsync(code);
+        Func<Task<string>> status = async () =>
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                string t = await js("document.querySelector('button:disabled:not(.number)') ? '' : document.getElementById('status').innerText");
+                if (t != "\"\"") return t;
+                await Task.Delay(50);
+            }
+            return "no answer";
+        };
+        Func<string, Task> picture = async name =>
+        {
+            using (var f = File.Create(Path.Combine(folder, name + ".png"))) await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, f);
+        };
+        Check("it knows that it is in Word", await js("document.body.className") == "\"word\"", await js("document.body.className"));
+        Check("the core runs", await js("typeof WebAssembly") == "\"object\"");
+        for (int i = 0; i < 100 && await js("!!document.querySelector('math-field')") != "true"; i++) await Task.Delay(100);
+        Check("typing in the formula itself", await js("!!document.querySelector('math-field')") == "true");
+        Func<string, Task> type = async latex => await js("(function(){var l=document.getElementById('latex');l.value=" + "'" + latex.Replace("\\", "\\\\") + "'" + ";l.dispatchEvent(new Event('input'));}())");
+
+        await type("\\sqrt{x^2+1}");
+        await Task.Delay(500);
+        await picture("editor");
+        await js("document.getElementById('status').innerText='';document.getElementById('insert').click()");
+        string said = await status();
+        Check("insert a Word equation", word.Text.StartsWith("Nilai ∎ dan"), said + word.Text);
+        await js("document.getElementById('f-mathtype').click()");
+        await js("document.getElementById('status').innerText='';document.getElementById('insert').click()");
+        said = await status();
+        Check("insert a MathType object", word.Text.StartsWith("Nilai ∎∎ dan"), said + word.Text);
+        word.Select(7, 8);
+        addIn.OnButton(new Control { Id = "load" });
+        await Task.Delay(300);
+        said = await status();
+        Check("edit the MathType object", (await js("document.getElementById('latex').value")).Contains("sqrt"), said + await js("document.getElementById('latex').value"));
+        await picture("edit");
+        int from = word.Text.IndexOf('$'), to = word.Text.LastIndexOf('$') + 1;
+        word.Select(from, to);
+        addIn.OnButton(new Control { Id = "toggle" });
+        await Task.Delay(500);
+        said = await status();
+        Check("LaTeX to equation", word.Text.StartsWith("Nilai ∎∎ dan ∎ selesai.¶"), said + word.Text);
+        addIn.OnButton(new Control { Id = "number" });
+        await Task.Delay(1500);
+        Check("list of equations", await js("document.querySelectorAll('.entry').length") == "3", await js("document.getElementById('numbers').innerText") + await status());
+        await picture("numbers");
+        addIn.OnButton(new Control { Id = "convert" });
+        await Task.Delay(300);
+        await js("document.getElementById('c-tolatex').click()");
+        for (int i = 0; i < 100 && word.Documents.Added == null; i++) await Task.Delay(100);
+        Check("convert the document", word.Documents.Added != null, await status());
+        await picture("convert");
+        await js("(function(){var l=document.getElementById('language');l.value='id';l.onchange();}())");
+        await Task.Delay(300);
+        Check("the tab follows the language", addIn.GetLabel(new Control { Id = "new" }) == "Persamaan baru", addIn.GetLabel(new Control { Id = "new" }));
+        await js("(function(){var l=document.getElementById('language');l.value='en';l.onchange();}())");
+        addIn.OnButton(new Control { Id = "settings" });
+        await Task.Delay(300);
+        await picture("settings");
+        ((IDTExtensibility2)addIn).OnDisconnection(0, ref none);
+    }
+}

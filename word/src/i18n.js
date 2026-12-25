@@ -104,8 +104,6 @@ const T = {
   noBookmark: ['Cannot be referred to yet. Run "Number all equations" on the Convert tab first.',
     'Belum bisa dirujuk. Jalankan "Nomori semua persamaan" di tab Konversi dahulu.'],
   numbersDone: ['Numbers and references are up to date.', 'Nomor dan rujukan sudah diperbarui.'],
-  numbersManual: ['This version of Word cannot do that from an add-in. Press Ctrl+A, then F9.',
-    'Versi Word ini tidak mengizinkannya dari add-in. Tekan Ctrl+A, lalu F9.'],
   refDone: ['Reference to ({0}) inserted.', 'Rujukan ke ({0}) disisipkan.'],
 
   convertIntro: ['Converts a copy. Your document is not changed.', 'Yang diubah adalah salinan. Dokumen Anda tetap utuh.'],
@@ -181,6 +179,7 @@ const T = {
 
   'err.word': ['Open this pane in Word to use this. Converting a .docx file works here too.',
     'Buka panel ini di Word untuk memakainya. Konversi berkas .docx tetap bisa di sini.'],
+  'err.nodocument': ['No document is open.', 'Tidak ada dokumen yang terbuka.'],
   'err.select': ['Select one equation in the document first.', 'Pilih dahulu satu persamaan di dokumen.'],
   'err.picture': ['This picture cannot be opened.', 'Gambar ini tidak bisa dibuka.'],
   'err.blank': ['No formula found in this picture.', 'Tidak ada rumus yang ditemukan di gambar ini.'],
@@ -191,7 +190,6 @@ const T = {
   'err.nofont': ['Choose a font, size or colour in Settings first.', 'Pilih dahulu huruf, ukuran, atau warna di Setelan.'],
   'err.changed': ['The selection has changed. Select the equation again.', 'Pilihan berubah. Pilih lagi persamaannya.'],
   'err.empty': ['The equation is empty.', 'Persamaannya masih kosong.'],
-  'err.api': ['This needs Word 2019 or newer.', 'Ini membutuhkan Word 2019 atau yang lebih baru.'],
   'err.core': ['The equation core could not be loaded. Run the installer again.', 'Inti persamaan tidak bisa dimuat. Jalankan lagi installer.'],
   'err.colour': ['{0} is not a colour.', '{0} bukan warna.'],
   'err.font': ['The font {0} is not loaded.', 'Huruf {0} belum dimuat.'],

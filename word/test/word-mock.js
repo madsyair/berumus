@@ -1,23 +1,32 @@
-window.DOC = { sent: [], went: null };
+// A stand-in for the add-in in Word: answers the questions of src/bridge.js from window.DOC and keeps what was sent.
+window.DOC = { sent: [], calls: [], went: null };
 (function () {
-  var D = window.DOC, P = { items: [{ select: function () { D.went = 0; } }, { select: function () { D.went = 1; } }, { select: function () { D.went = 2; } }, { select: function () { D.went = 3; } }, { select: function () { D.went = 4; } }, { select: function () { D.went = 5; } }], load: function () {} };
-  function range(kind) {
-    var r = { font: { size: 11 }, load: function () {}, getOoxml: function () { return { value: D[kind] }; }, getRange: function () { return range(kind); }, expandTo: function () { return range('body'); },
-      delete: function () {}, select: function () {}, insertOoxml: function (x) { D.sent.push(x); return range('selection'); },
-      insertParagraph: function () { return range('around'); }, getNextOrNullObject: function () { return { isNullObject: true, load: function () {} }; } };
-    Object.defineProperty(r, 'text', { get: function () { return kind === 'around' ? 'teks' : D.text; } });
-    r.paragraphs = kind === 'body' ? P : { items: [1], load: function () {}, getFirst: function () { return range('around'); }, getLast: function () { return range('around'); } };
-    r.parentBody = { paragraphs: P };
-    return r;
-  }
-  var fields = { items: [{ code: ' SEQ Equation ', updateResult: function () {} }], load: function () {} };
-  window.Word = { run: function (f) {
-    var body = range('body'); body.fields = fields;
-    return f({ sync: function () { return Promise.resolve(); }, document: { body: body, getSelection: function () { return range('selection'); } },
-      application: { createDocument: function (b) { return { open: function () { D.opened = b.length; } }; } } });
-  } };
-  window.Office = { onReady: function (f) { setTimeout(function () { f({ host: 'Word' }); }, 0); return Promise.resolve(); },
-    context: { requirements: { isSetSupported: function () { return true; } }, document: { getFileAsync: function (t, o, f) {
-      f({ status: 'succeeded', value: { sliceCount: 1, closeAsync: function () {}, getSliceAsync: function (i, g) { g({ status: 'succeeded', value: { data: D.file } }); } } });
-    } } } };
+  var D = window.DOC, told = [];
+  function base64(bytes) { return btoa(bytes.map(function (b) { return String.fromCharCode(b); }).join('')); }
+  var answers = {
+    ready: function () { return null; },
+    language: function (q) { D.language = q.value; },
+    selection: function () {
+      return { start: 5, end: D.text || /<m:oMath|<w:object|<pic:pic/.test(D.selection) ? 9 : 5, text: D.text, size: 11, xml: D.selection, paraStart: 0, paraEnd: 9, paraXml: D.around };
+    },
+    above: function () { return D.body; },
+    body: function () { return D.body; },
+    replace: function (q) { D.sent.push(q.xml); return true; },
+    block: function (q) { D.sent.push(q.xml); return true; },
+    renew: function () { return true; },
+    step: function () { throw 'err.nomore'; },
+    goto: function (q) { D.went = q.kind + q.nth; return D.around; },
+    document: function () { return base64(D.file); },
+    open: function (q) { D.opened = q.data.length; return true; }
+  };
+  D.tell = function (data) { told.forEach(function (f) { f({ data: data }); }); };
+  Object.defineProperty(window.chrome || (window.chrome = {}), 'webview', { value: {
+    addEventListener: function (name, f) { told.push(f); },
+    postMessage: function (text) {
+      var q = JSON.parse(text), a = { id: q.id };
+      D.calls.push(q.op);
+      try { a.result = answers[q.op](q); } catch (e) { if (typeof e !== 'string') throw e; a.key = e; }
+      setTimeout(function () { D.tell(a); }, 0);
+    }
+  } });
 }());

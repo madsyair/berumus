@@ -201,6 +201,7 @@ function oleOf(pkg, part, object) {
 }
 
 const isObject = (e) => e.name === 'w:object' || e.name === 'w:pict';
+const isEquationObject = (e) => isObject(e) && find(e, 'o:OLEObject').some((o) => /^(Equation|MathType)/i.test(attr(o, 'ProgID') || ''));
 const LAYOUT = ['w:pPr', 'w:bookmarkStart', 'w:bookmarkEnd', 'w:proofErr', 'w:permStart', 'w:permEnd',
   'w:commentRangeStart', 'w:commentRangeEnd'];
 const blank = (k) => k.name === 'w:r' && elems(k).every((x) => x.name === 'w:rPr' || x.name === 'w:lastRenderedPageBreak' ||
@@ -386,23 +387,24 @@ const latexIn = (pkg, part, box) => {
   } catch (e) { return ''; }
 };
 
-/** Equations in the text: [{ latex, paragraph (index), number, bookmark }]; number is '' without one. */
+/** Equations in the text: [{ latex, kind, nth (among those of its kind), number, bookmark }]; number is '' without one. */
 export function listEquations(pkg) {
   const part = 'word/document.xml', root = pkg.root(part);
   if (!root) return [];
   const list = fields(root, headingStyles(pkg)).filter(isNumber), out = [];
-  let paragraph = -1;
+  const count = { word: 0, mathtype: 0 };
   walk(root, (e, parent, chain) => {
     if (chain.some((c) => c.name === 'w:txbxContent')) return; // Word does not count these
-    if (e.name === 'w:p') paragraph++;
-    const isEq = (e.name === 'm:oMath') || (isObject(e) && oleOf(pkg, part, e));
-    if (!isEq) return;
+    const kind = e.name === 'm:oMath' ? 'word' : isEquationObject(e) ? 'mathtype' : null;
+    if (!kind) return;
+    const nth = count[kind]++; // as Word counts them, also the damaged ones
+    if (kind === 'mathtype' && !oleOf(pkg, part, e)) return;
     const box = chain.filter((c) => c.name === 'w:tr').pop();
     const p = chain.filter((c) => c.name === 'w:p').pop();
     // The number stands in the same paragraph, or in the same row of a numbered layout.
     const f = [p, box].map((b) => b && list.filter((x) => find(b, ['w:r', 'w:fldSimple']).indexOf(x.first) >= 0)[0]).filter(Boolean)[0];
     const mark = f && f.bookmarks.filter((b) => b.name !== '_GoBack').pop();
-    out.push({ latex: latexIn(pkg, part, { name: '', attrs: [], kids: [e] }), paragraph,
+    out.push({ latex: latexIn(pkg, part, { name: '', attrs: [], kids: [e] }), kind, nth,
       number: f ? (mark && joinText(mark.texts)) || joinText(f.texts) : '', bookmark: mark ? mark.name : null });
   });
   return out;

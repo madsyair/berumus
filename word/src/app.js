@@ -11,6 +11,7 @@ import { draw, picture, svgFile, pngFile, MACROS } from './render.js';
 import * as field from './field.js';
 import { readPicture } from './ocr.js';
 import * as host from './host.js';
+import { ask, listen } from './bridge.js';
 import { EqError, Size, SIZES, simplify, asRow, is } from './ast.js';
 
 const $ = (id) => document.getElementById(id);
@@ -624,6 +625,7 @@ function ready() {
 
   $('language').onchange = () => {
     setLanguage($('language').value);
+    tellLanguage();
     stored.set('language', language());
     translate();
   };
@@ -707,9 +709,9 @@ function ready() {
     status(tr('remarked', r.done), 'good');
   });
   $('reload').onclick = loadNumbers;
-  click('renew', () => host.updateNumbers().then((ok) => {
-    status(tr(ok ? 'numbersDone' : 'numbersManual'), ok ? 'good' : '');
-    if (ok) loadNumbers();
+  click('renew', () => host.updateNumbers().then(() => {
+    status(tr('numbersDone'), 'good');
+    loadNumbers();
   }));
   Object.keys(JOBS).forEach((j) => click('c-' + j, () => convert(j)));
   $('choose').onclick = () => $('docx').click();
@@ -722,12 +724,9 @@ function ready() {
   };
   $('download').onclick = () => state.result && state.result();
 
-  host.start(() => {
-    if (!host.inWord()) $('s-file').checked = true;
-    document.body.className = host.inWord() ? 'word' : 'alone';
-    const view = /[?&]view=(number|convert|settings)/.exec(window.location.search);
-    openTab(view ? view[1] : 'edit');
-  });
+  if (!host.inWord()) $('s-file').checked = true;
+  document.body.className = host.inWord() ? 'word' : 'alone';
+  openTab('edit');
   field.start($('field'), typed, () => $('insert').click()).then((ok) => {
     $('field').hidden = !ok;
     $('preview').hidden = ok;
@@ -738,7 +737,21 @@ function ready() {
   window.MathJax.startup.promise.then(() => {
     showGroups();
     refresh();
+    listen(fromRibbon);
+    tellLanguage();
   });
+}
+
+/** The tab in Word follows the language of the pane. */
+const tellLanguage = () => host.inWord() && ask('language', { value: language() });
+
+/** A button of FormulaInk's tab in Word: it opens a view here, or presses the button with the same name. */
+function fromRibbon(command) {
+  if (TABS.indexOf(command) > 0) openTab(command);
+  else {
+    openTab(command === 'renew' ? 'number' : 'edit');
+    $(command).click();
+  }
 }
 
 window.Equations = { MACROS, begin, toField: field.toField };

@@ -16,7 +16,7 @@ export async function pane(url = '', mock = null) {
   const page = await browser.newPage({ viewport: { width: 340, height: 760 }, deviceScaleFactor: 2, acceptDownloads: true });
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) console.log('CONSOLE', m.text()); });
-  await page.route(/onecdn|appsforoffice/, (r) => (mock ? r.fulfill({ contentType: 'text/javascript', body: mock }) : r.abort()));
+  if (mock) await page.addInitScript(mock);
   await page.goto('http://localhost:' + (process.env.PORT || 8123) + '/index.html' + url);
   await page.waitForSelector('#palette svg');
   return page;

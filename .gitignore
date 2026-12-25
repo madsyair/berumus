@@ -1,12 +1,12 @@
-node_modules/
+node_modules
 target/
 __pycache__/
 /word/web/
 /word/dist/
-/word/models/
-/word/out/
-/word/server/bin/
-/word/server/obj/
+/word/models
+/word/out
+/word/**/bin/
+/word/**/obj/
 /harness/out/
 *.oxt
 *.deb
