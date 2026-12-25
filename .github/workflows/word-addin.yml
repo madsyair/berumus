@@ -16,6 +16,7 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
@@ -26,6 +27,14 @@ jobs:
           dotnet build test/addin -c Release; if ($LASTEXITCODE) { exit 1 }
       - run: |
           choco install nsis -y --no-progress | Out-Null
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+      # The last version under the old name, which the new one must replace.
+      - name: Build FormulaInk 1.4.1
+        run: |
+          git worktree add ../old 32cda51f5e0d61dd78a241bc667e84b919b555df; if ($LASTEXITCODE) { exit 1 }
+          Set-Location ../old/word; npm ci
+          New-Item -ItemType Directory -Force models, dist | Out-Null; Set-Content models/none.txt 'not in the repository'; node build.mjs
+          dotnet build addin -c Release; dotnet build register -c Release
           & 'C:\Program Files (x86)\NSIS\makensis.exe' -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
       - name: Install as administrator
         run: |
@@ -43,7 +52,7 @@ jobs:
           New-LocalUser tester -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Add-LocalGroupMember -Group Users
           $there = 'C:\berumus-test'; New-Item -ItemType Directory $there | Out-Null
           Copy-Item dist/Berumus-Word-Setup.exe, test/addin/run.cmd $there
-          Invoke-WebRequest https://github.com/madsyair/formulaink/raw/download/FormulaInk-Word-Setup.exe -OutFile $there/FormulaInk-Word-Setup.exe
+          Copy-Item ../old/word/dist/FormulaInk-Word-Setup.exe $there
           Copy-Item -Recurse test/addin/bin/Release/net48 $there/host
           icacls $there /grant 'tester:(OI)(CI)F' | Out-Null
           $login = New-Object PSCredential 'tester', (ConvertTo-SecureString $password -AsPlainText -Force)
