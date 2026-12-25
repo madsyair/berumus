@@ -1,1 +1,42 @@
-Installer Berumus siap unduh: Word 1.5.0 (Windows, `Berumus-Word-Setup.exe`) dan LibreOffice 0.6.0 (Windows: `Berumus-LibreOffice-Setup.exe`; Ubuntu: `.deb`; lainnya: `.oxt`). Kodenya ada di cabang main.
+# Unduhan Berumus
+
+[English](https://github.com/madsyair/berumus#which-file-do-i-install) · [Kode sumber](https://github.com/madsyair/berumus)
+
+## Berkas mana yang perlu dipasang?
+
+Pasang satu berkas saja untuk setiap program yang Anda pakai.
+
+| Program Anda | Unduh dan pasang | Versi |
+|---|---|---|
+| **Microsoft Word** 2019 atau Microsoft 365 di Windows | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-Word-Setup.exe) | 1.5.1 |
+| **LibreOffice** di Windows | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-LibreOffice-Setup.exe) | 0.6.1 |
+| **LibreOffice** di Ubuntu atau Debian | [`berumus-libreoffice_0.6.1_all.deb`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice_0.6.1_all.deb) | 0.6.1 |
+| LibreOffice dari Snap, Flatpak, atau Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.6.1 |
+
+Jika memakai Word dan LibreOffice, pasang keduanya. Berkas lain di repositori ini tidak perlu diunduh.
+
+## Cara memasang
+
+- **Windows (`.exe`)**: tutup Word atau LibreOffice, lalu jalankan berkasnya. Jika muncul "Windows protected your PC", pilih **More info**, lalu **Run anyway**. Setelah itu tab atau menu **Berumus** muncul di programnya.
+- **Ubuntu atau Debian (`.deb`)**: tutup LibreOffice, lalu jalankan di folder unduhan:
+
+      sudo apt install ./berumus-libreoffice_0.6.1_all.deb
+
+- **`.oxt`**: di LibreOffice, buka **Perkakas > Manajer Ekstensi > Tambah**, pilih berkasnya, lalu buka ulang LibreOffice.
+
+Versi baru langsung menggantikan versi yang sudah terpasang, termasuk FormulaInk (nama lama Berumus), jadi tidak perlu dilepas dulu.
+
+## Cara melepas (uninstall)
+
+| Yang terpasang | Cara melepas |
+|---|---|
+| Berumus untuk Word | Tutup Word, buka **Settings > Apps > Installed apps** di Windows, pilih **Berumus**, lalu **Uninstall** |
+| Berumus untuk LibreOffice di Windows | Tutup LibreOffice, buka **Settings > Apps > Installed apps**, pilih **Berumus for LibreOffice**, lalu **Uninstall** |
+| Paket Ubuntu atau Debian | `sudo apt remove berumus-libreoffice` |
+| Berkas `.oxt` | **Perkakas > Manajer Ekstensi**, pilih **Berumus**, lalu **Hapus** |
+
+Persamaan di dokumen Anda tidak ikut terhapus. Melepas Berumus dari Word juga menghapus pengaturan dan rumus favorit, sedangkan huruf matematika yang ikut dipasang tetap ada.
+
+## Versi lama
+
+Versi lama tetap tersimpan di folder [`versi-lama`](https://github.com/madsyair/berumus/tree/download/versi-lama). Untuk kembali ke versi lama, lepas dulu versi yang terpasang, lalu pasang versi lama itu.
