@@ -13,4 +13,4 @@ Equation editor for LibreOffice Writer (Linux and Windows) and Microsoft Word (W
 
 Not in the repository: the models of the Word add-in's picture reader (90 MB; `word/README.id.md` tells where they come from) and the built installers.
 
-Not yet tested in real Word or MathType. The name is provisional. MathType is a trademark of Wiris; the name only describes format compatibility.
+The Word add-in is installed and run on Windows with a stand-in for Word at each change. Not yet tested in real Word or MathType. The name is provisional. MathType is a trademark of Wiris; the name only describes format compatibility.
