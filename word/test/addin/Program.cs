@@ -249,6 +249,7 @@ public static class Program
         said = await status();
         Check("insert a MathType object", word.Text.StartsWith("Nilai ∎∎ dan"), said + word.Text);
         word.Select(7, 8);
+        await type("");
         addIn.OnButton(new Control { Id = "load" });
         await Task.Delay(300);
         said = await status();
