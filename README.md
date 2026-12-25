@@ -8,10 +8,10 @@ Pasang satu berkas saja untuk setiap program yang Anda pakai.
 
 | Program Anda | Unduh dan pasang | Versi |
 |---|---|---|
-| **Microsoft Word** 2019 atau Microsoft 365 di Windows | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-Word-Setup.exe) | 1.6.0 |
-| **LibreOffice** di Windows | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-LibreOffice-Setup.exe) | 0.7.0 |
-| **LibreOffice** di Ubuntu atau Debian | [`berumus-libreoffice_0.7.0_all.deb`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice_0.7.0_all.deb) | 0.7.0 |
-| LibreOffice dari Snap, Flatpak, atau Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.7.0 |
+| **Microsoft Word** 2019 atau Microsoft 365 di Windows | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-Word-Setup.exe) | 1.7.0 |
+| **LibreOffice** di Windows | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-LibreOffice-Setup.exe) | 0.8.0 |
+| **LibreOffice** di Ubuntu atau Debian | [`berumus-libreoffice_0.8.0_all.deb`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice_0.8.0_all.deb) | 0.8.0 |
+| LibreOffice dari Snap, Flatpak, atau Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.8.0 |
 
 Jika memakai Word dan LibreOffice, pasang keduanya. Berkas lain di repositori ini tidak perlu diunduh.
 
@@ -20,7 +20,7 @@ Jika memakai Word dan LibreOffice, pasang keduanya. Berkas lain di repositori in
 - **Windows (`.exe`)**: tutup Word atau LibreOffice, lalu jalankan berkasnya. Jika muncul "Windows protected your PC", pilih **More info**, lalu **Run anyway**. Setelah itu tab atau menu **Berumus** muncul di programnya.
 - **Ubuntu atau Debian (`.deb`)**: tutup LibreOffice, lalu jalankan di folder unduhan:
 
-      sudo apt install ./berumus-libreoffice_0.7.0_all.deb
+      sudo apt install ./berumus-libreoffice_0.8.0_all.deb
 
 - **`.oxt`**: di LibreOffice, buka **Perkakas > Manajer Ekstensi > Tambah**, pilih berkasnya, lalu buka ulang LibreOffice.
 
