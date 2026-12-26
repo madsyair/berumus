@@ -893,7 +893,7 @@
       line = line.then(() => answer(q));
     }
   };
-  var COMMANDS = ["new", "load", "toggle", "fromlatex", "number", "numbering", "renew", "previous", "following", "convert", "settings"];
+  var COMMANDS = ["new", "load", "toggle", "fromlatex", "number", "numbering", "renew", "previous", "following", "convert", "settings", "about"];
   function start() {
     return Office.onReady().then((info) => {
       if (!info || info.host !== "Word") return false;

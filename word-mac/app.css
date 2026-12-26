@@ -90,6 +90,9 @@ details[open] summary { margin-bottom: 10px; }
 #which { width: 100%; margin-bottom: 8px; }
 h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
 .row + h2, .hint + h2 { margin-top: 18px; }
+#about { border-top: 1px solid #c8c8c8; margin-top: 18px; padding-top: 14px; }
+#about p { margin: 0 0 10px; line-height: 1.5; }
+#about details p { font-size: 11px; }
 .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .row select, #which, #point input { box-sizing: border-box; }
 #which, #point input { border: 1px solid #8a8a8a; border-radius: 3px; padding: 4px 7px; }

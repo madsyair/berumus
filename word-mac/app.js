@@ -2734,6 +2734,15 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "tab.settings": ["Settings", "Setelan"],
     "tab.convert": ["Convert", "Konversi"],
     language: ["Language", "Bahasa"],
+    about: ["About Berumus", "Tentang Berumus"],
+    "about.version": ["version {0}", "versi {0}"],
+    "about.what": ["Equation editor for Word and LibreOffice. It opens and writes MathType equations, converts from and to LaTeX, and numbers equations.", "Editor persamaan untuk Word dan LibreOffice. Berumus membuka dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, serta memberi nomor persamaan."],
+    "about.get": ["Download and new versions: github.com/madsyair/berumus", "Unduhan dan versi baru: github.com/madsyair/berumus"],
+    "about.source": ["Guide, help and source code", "Petunjuk, bantuan, dan kode sumber"],
+    "about.licence": ["Free software under the MIT licence: you may use, change and share it.", "Perangkat lunak bebas berlisensi MIT: boleh dipakai, diubah, dan dibagikan."],
+    "about.text": ["Text of the licence", "Teks lisensi"],
+    "about.parts": ["Parts made by others have licences of their own:", "Bagian buatan pihak lain memiliki lisensinya sendiri:"],
+    "about.marks": ["MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or supported by them.", "MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan buatan mereka dan tidak didukung oleh mereka."],
     "p.structures": ["Structures", "Struktur"],
     "p.brackets": ["Brackets and braces", "Kurung"],
     "p.sums": ["Sums and integrals", "Jumlah dan integral"],
@@ -3996,6 +4005,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       e.setAttribute("aria-label", e.placeholder);
     });
     document.title = tr("title");
+    $("version").textContent = tr("about.version", "1.8.0");
     Array.prototype.forEach.call($("groups").children, function (b) {
       b.title = tr("p." + b.value);
       b.setAttribute("aria-label", b.title);
@@ -5046,6 +5056,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     } else if (command === "fromlatex") {
       openTab("convert");
       $(command).click();
+    } else if (command === "about") {
+      openTab("settings");
+      $("about").scrollIntoView();
     } else if (TABS.indexOf(command) > 0) openTab(command);else {
       openTab(command === "renew" ? "number" : "edit");
       $(command).click();
