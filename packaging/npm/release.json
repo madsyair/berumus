@@ -1,11 +1,11 @@
 {
-  "base": "https://github.com/madsyair/berumus/releases/download/word-1.7.3-libreoffice-0.9.1",
-  "word": "1.7.3",
-  "libreoffice": "0.9.1",
+  "base": "https://github.com/madsyair/berumus/releases/download/word-1.8.0-libreoffice-0.10.0",
+  "word": "1.8.0",
+  "libreoffice": "0.10.0",
   "files": {
-    "Berumus-Word.msi": "9d970c6f16b85ae24bd0d44512a1877aa4262f31ea3b07c528f43a84d50fa80c",
-    "Berumus-LibreOffice.msi": "9cedf124c4fe06a2b47459e7d277e84592b22686c65b57141dcb8d699ac63106",
-    "berumus-libreoffice_0.9.1_all.deb": "c88d380874606e4bea1ae50d19a5d81dc5db7b14211d0af2d817a5b4eee201d1",
-    "berumus-libreoffice.oxt": "7286d651775e95ddf47d397dead433eb790822bbf77354ebe683533a7ed14c46"
+    "Berumus-Word.msi": "182a21737986325e6cfd47484ca3b5dd68ecc3213117176cca90d57469c40095",
+    "Berumus-LibreOffice.msi": "1b440ecfb7ca1ebd35450ebb800c7cc3b173bad06011e24f536b6307cb70c14c",
+    "berumus-libreoffice_0.10.0_all.deb": "83d8f0eb46ef5e30bc77a99f937806bd357accc3d0d5ea0f220094b28d22cccf",
+    "berumus-libreoffice.oxt": "a01e856839fabee673a8dd3a8ef2c94b4bd204f0d64980e14cd3c68d2938b499"
   }
 }

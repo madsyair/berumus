@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: madsyair.Berumus
-PackageVersion: 1.7.3
+PackageVersion: 1.8.0
 Platform:
 - Windows.Desktop
 MinimumOSVersion: 10.0.17763.0
@@ -13,13 +13,13 @@ Dependencies:
   - PackageIdentifier: Microsoft.EdgeWebView2Runtime
 Installers:
 - Architecture: x86
-  InstallerUrl: https://github.com/madsyair/berumus/releases/download/word-1.7.3-libreoffice-0.9.1/Berumus-Word.msi
-  InstallerSha256: 9D970C6F16B85AE24BD0D44512A1877AA4262F31EA3B07C528F43A84D50FA80C
-  ProductCode: '{DD5DD5BE-5253-4FC3-A16B-65F88F350CFB}'
+  InstallerUrl: https://github.com/madsyair/berumus/releases/download/word-1.8.0-libreoffice-0.10.0/Berumus-Word.msi
+  InstallerSha256: 182A21737986325E6CFD47484CA3B5DD68ECC3213117176CCA90D57469C40095
+  ProductCode: '{FDC37A70-755F-4174-9CE3-7B65D2F76385}'
   AppsAndFeaturesEntries:
   - DisplayName: Berumus
     Publisher: Achmad Syahrul Choir
-    ProductCode: '{DD5DD5BE-5253-4FC3-A16B-65F88F350CFB}'
+    ProductCode: '{FDC37A70-755F-4174-9CE3-7B65D2F76385}'
     UpgradeCode: '{5B0B4C0E-6C0B-4B7F-9B59-2B1C6B0C7A11}'
     InstallerType: wix
 ManifestType: installer
