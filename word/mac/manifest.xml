@@ -2,7 +2,7 @@
 <!-- Berumus for Word on the Mac.  Labels are those of addin/AddIn.cs. -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="TaskPaneApp">
   <Id>b7c1d0a4-52f8-4c1e-9a36-0e8d5f27c913</Id>
-  <Version>1.7.0.0</Version>
+  <Version>1.8.0.0</Version>
   <ProviderName>Achmad Syahrul Choir</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Berumus"/>
