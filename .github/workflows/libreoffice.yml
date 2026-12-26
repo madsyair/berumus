@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get install -qy nsis zip > /dev/null
-          mkdir out; libreoffice/build_windows.sh out
+          mkdir out; libreoffice/build_windows.sh "$PWD/out"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out }
   linux:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update -q; sudo apt-get install -qy libreoffice-writer libreoffice-math python3-uno python3-venv zip > /dev/null
-          libreoffice/build_deb.sh .; sudo apt-get install -qy ./berumus-libreoffice_*_all.deb | tail -3
+          libreoffice/build_deb.sh "$PWD"; sudo apt-get install -qy ./berumus-libreoffice_*_all.deb | tail -3
           /usr/bin/python3 harness/system_check.py soffice harness/samples/equation.png
           sudo apt-get remove -qy berumus-libreoffice | tail -1; test ! -e /usr/lib/libreoffice/share/extensions/berumus-libreoffice
   mac:
