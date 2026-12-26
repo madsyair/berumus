@@ -9,6 +9,8 @@ function Outside($when) {
         "  $when, $s : $o"
     }
 }
+# As where Word is installed
+New-Item 'HKCU:\Software\Microsoft\Office\Word\Addins' -Force | Out-Null
 foreach ($kind in 'plain', 'keys', 'open') {
     "== $kind"
     try {
