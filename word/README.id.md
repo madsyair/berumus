@@ -11,7 +11,7 @@ Add-in editor persamaan untuk Word 2019 dan Microsoft 365 di Windows. Tampilanny
 
 Berumus adalah add-in COM, sama seperti MathType. Add-in ini bekerja tanpa internet, dan isi dokumen serta gambar tetap di komputer Anda. Editornya membutuhkan Microsoft Edge WebView2 Runtime yang sudah ada di Windows 11 dan Microsoft 365. Installer memberi tahu jika belum ada.
 
-Jika tab tidak muncul, buka **File > Options > Add-ins**, pilih **COM Add-ins** di **Manage**, lalu **Go**, dan centang **Berumus**. Jika tercatat sebagai dinonaktifkan, pilih **Disabled Items** di tempat yang sama. Rincian untuk laporan ada di `%LOCALAPPDATA%\Berumus\log.txt`.
+Jika tab tidak muncul, buka **Berumus** dari menu Start. Program itu mengaktifkan add-in, membuka Word, dan menyebutkan penyebabnya jika tidak berhasil (`register/Activation.cs`). Cara manual: buka **File > Options > Add-ins**, pilih **COM Add-ins** di **Manage**, lalu **Go**, dan centang **Berumus**. Jika tercatat sebagai dinonaktifkan, pilih **Disabled Items** di tempat yang sama. Rincian untuk laporan ada di `%LOCALAPPDATA%\Berumus\log.txt`.
 
 Untuk menghapusnya, buka **Settings > Apps > Berumus**. Huruf matematika yang ikut dipasang tidak ikut terhapus.
 

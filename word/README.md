@@ -11,7 +11,7 @@ Equation editor add-in for Word 2019 and Microsoft 365 on Windows. English by de
 
 Berumus is a COM add-in, like MathType. It works without internet, and documents and pictures stay on your computer. The editor needs the Microsoft Edge WebView2 Runtime, which Windows 11 and Microsoft 365 bring along; the installer tells you if it is missing.
 
-If the tab is missing, open **File > Options > Add-ins**, choose **COM Add-ins** under **Manage**, then **Go**, and tick **Berumus**. If it is listed as disabled, choose **Disabled Items** there. Details for a report are in `%LOCALAPPDATA%\Berumus\log.txt`.
+If the tab is missing, open **Berumus** from the Start menu. It switches the add-in on, opens Word, and says what is wrong if that fails (`register/Activation.cs`). By hand: open **File > Options > Add-ins**, choose **COM Add-ins** under **Manage**, then **Go**, and tick **Berumus**. If it is listed as disabled, choose **Disabled Items** there. Details for a report are in `%LOCALAPPDATA%\Berumus\log.txt`.
 
 Uninstall from **Settings > Apps**. The maths fonts stay installed.
 

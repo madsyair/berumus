@@ -14,9 +14,9 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- MSI packages for Windows, for Word and for LibreOffice. / Paket MSI untuk Windows, untuk Word dan LibreOffice.
-- Every installer is now built and tested by GitHub from the source code. / Semua installer kini dibangun dan diuji oleh GitHub dari kode sumbernya.
-- Word: a leftover file of FormulaInk's uninstaller is removed too. / Word: sisa berkas uninstaller FormulaInk ikut dihapus.
+- Word: if Berumus was installed but did not appear, open **Berumus** from the Start menu. It switches the add-in on, opens Word, and tells the reason if it cannot. / Word: jika Berumus sudah terpasang tetapi tidak muncul, buka **Berumus** dari menu Start. Add-in diaktifkan, Word dibuka, dan penyebabnya disebutkan jika tidak berhasil.
+- Word: the installer notices a Word that is still running in the background, and an installation for the wrong Windows account. / Word: installer mengenali Word yang masih berjalan di latar belakang dan pemasangan untuk akun Windows yang salah.
+- LibreOffice: unchanged. / LibreOffice: tidak berubah.
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.
