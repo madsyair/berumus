@@ -1,0 +1,155 @@
+# Every installer from the source: built, tried on Windows, and with a tag word-* published as a GitHub release.
+#   git tag word-1.7.1-libreoffice-0.9.1 && git push origin word-1.7.1-libreoffice-0.9.1
+name: Installers
+on:
+  push:
+    tags: ['word-*']
+    branches: [msi]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  libreoffice:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -qy nsis zip > /dev/null
+          mkdir out; libreoffice/build.sh "$PWD/out/berumus-libreoffice.oxt"
+          libreoffice/build_deb.sh "$PWD/out"; libreoffice/build_windows.sh "$PWD/out"
+      - uses: actions/upload-artifact@v4
+        with: { name: libreoffice, path: out, compression-level: 0 }
+  models:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /tmp/v; /tmp/v/bin/pip install -q onnx==1.22.0 numpy; PATH=/tmp/v/bin:$PATH word/setup/get-models.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: models, path: word/models, compression-level: 0 }
+  windows:
+    needs: [libreoffice, models]
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: pwsh, working-directory: word } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: models, path: word/models }
+      - uses: actions/download-artifact@v4
+        with: { name: libreoffice, path: libreoffice/out }
+      - run: |
+          npm ci; if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force dist | Out-Null; node build.mjs; if ($LASTEXITCODE) { exit 1 }
+          foreach ($p in 'addin', 'register', 'test/addin') { dotnet build $p -c Release; if ($LASTEXITCODE) { exit 1 } }
+      - run: |
+          choco install nsis -y --no-progress | Out-Null
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+      # The newer version is for the test only.
+      - name: MSI
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2; wix extension add -g WixToolset.Util.wixext/5.0.2; if ($LASTEXITCODE) { exit 1 }
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory test-only | Out-Null
+          wix build setup/word.wxs -arch x86 -ext WixToolset.UI.wixext -d Version=$v -d Compression=high -pdbtype none -o dist/Berumus-Word.msi; if ($LASTEXITCODE) { exit 1 }
+          wix build setup/word.wxs -arch x86 -ext WixToolset.UI.wixext -d Version=99.0.0 -d Compression=low -pdbtype none -o test-only/Newer.msi; if ($LASTEXITCODE) { exit 1 }
+          Set-Location ../libreoffice
+          $l = ([xml](Get-Content description.xml)).description.version.value
+          foreach ($x in @($l, 'out/Berumus-LibreOffice.msi'), @('99.0.0', '../word/test-only/Newer-LibreOffice.msi')) {
+            wix build windows/libreoffice.wxs -arch x86 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d "Version=$($x[0])" -d Oxt=out/berumus-libreoffice.oxt -pdbtype none -o $x[1]; if ($LASTEXITCODE) { exit 1 }
+          }
+          Copy-Item out/* ../word/dist; Get-ChildItem ../word/dist | Format-Table Name, Length
+      - name: FormulaInk 1.4.1, which the MSI must replace
+        run: |
+          git worktree add ../old 32cda51f5e0d61dd78a241bc667e84b919b555df; if ($LASTEXITCODE) { exit 1 }
+          Copy-Item test/addin/bin/Release/net48 test-only/host -Recurse
+          $keep = "$PWD/test-only"; Set-Location ../old/word; npm ci
+          New-Item -ItemType Directory -Force models, dist | Out-Null; Set-Content models/none.txt 'none'; node build.mjs
+          dotnet build addin -c Release; dotnet build register -c Release
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+          Copy-Item dist/FormulaInk-Word-Setup.exe $keep
+      - uses: actions/upload-artifact@v4
+        with: { name: installers, path: word/dist, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: test-only, path: word/test-only, compression-level: 0, retention-days: 3 }
+  word:
+    needs: windows
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, windows-11-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installers, path: 'C:\msi-test' }
+      - uses: actions/download-artifact@v4
+        with: { name: test-only, path: 'C:\msi-test' }
+      - run: |
+          Copy-Item word/test/addin/run-msi.cmd C:\msi-test
+          word/test/addin/as-user.ps1 C:\msi-test run-msi.cmd 900; if ($LASTEXITCODE) { exit 1 }
+          $r = Get-Content C:\msi-test\result.txt -Raw
+          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 2) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or ([regex]::Matches($r, 'nothing left').Count -ne 2)) { exit 1 }
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: 'msi log ${{ matrix.os }}', path: 'C:\msi-test\msi.log' }
+  office:
+    needs: windows
+    strategy: { fail-fast: false, matrix: { include: [ { os: windows-11-arm, folder: aarch64, file: aarch64 }, { os: windows-latest, folder: x86_64, file: x86-64 } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installers, path: files }
+      - uses: actions/download-artifact@v4
+        with: { name: test-only, path: files }
+      - name: Without LibreOffice the MSI must refuse
+        run: |
+          $p = Start-Process msiexec '/i files\Berumus-LibreOffice.msi /qn' -Wait -PassThru; "msiexec $($p.ExitCode)"; if ($p.ExitCode -ne 1603) { exit 1 }
+      - run: |
+          $B = 'https://download.documentfoundation.org/libreoffice/stable'
+          $V = [regex]::Matches((curl.exe -fsSL "$B/" | Out-String), 'href="(\d+\.\d+\.\d+)/') | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object | Select-Object -Last 1
+          curl.exe -fsSL --retry 3 -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
+          $p = Start-Process msiexec "/i lo.msi /qn /norestart" -Wait -PassThru; "msiexec $($p.ExitCode)"
+      - name: Over the .exe, a newer version, uninstall
+        run: |
+          $program = 'C:\Program Files\LibreOffice\program'; $there = "$env:LOCALAPPDATA\Programs\Berumus-LibreOffice"
+          $list = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          function msi($what) {
+            $p = Start-Process msiexec "$what /qn /l*v msi.log" -Wait -PassThru; "$what $($p.ExitCode)"
+            if ($p.ExitCode) { Get-Content msi.log | Select-Object -Last 120; exit 1 }
+          }
+          function has { (& "$program\unopkg.com" list | Out-String) -match 'org.mtmath' }
+          $p = Start-Process files\Berumus-LibreOffice-Setup.exe /S -Wait -PassThru; "installer $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
+          msi '/i files\Berumus-LibreOffice.msi'
+          if ((Test-Path "$there\Uninstall.exe") -or (Test-Path "$list\Berumus-LibreOffice")) { 'the .exe is still there'; exit 1 }
+          & "$program\python.exe" harness/system_check.py "$program\soffice.exe"; if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep 5
+          msi '/i files\Newer-LibreOffice.msi'
+          if (-not (has)) { 'not in LibreOffice after the upgrade'; exit 1 }
+          $n = @(Get-ChildItem $list | Get-ItemProperty | Where-Object DisplayName -like 'Berumus*'); $n | Format-List DisplayName, DisplayVersion; if ($n.Count -ne 1) { exit 1 }
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\mtmath" | Out-Null
+          msi '/x files\Newer-LibreOffice.msi'
+          if ((Test-Path $there) -or (Test-Path "$env:LOCALAPPDATA\mtmath")) { 'files left'; exit 1 }
+          if (has) { 'still in LibreOffice'; exit 1 }
+          'uninstalled'
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [word, office]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installers, path: files }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          word=$(jq -r .version word/package.json); office=$(sed -n 's/.*<version value="\([^"]*\)".*/\1/p' libreoffice/description.xml)
+          test "$GITHUB_REF_NAME" = "word-$word-libreoffice-$office"
+          (cd files; sha256sum * > SHA256SUMS; cat SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Berumus: Word $word, LibreOffice $office" --notes-file release-notes.md

@@ -2,14 +2,20 @@
 //   Berumus.exe             open Word
 //   Berumus.exe /install    exit code 0 done, 3 done but the WebView2 Runtime is missing, 1 failed (see error.log)
 //   Berumus.exe /uninstall
+// For the MSI (setup/word.wxs), where LEVEL is its UILevel; from 5 on somebody sees the questions:
+//   Berumus.exe /takeover LEVEL    before anything is installed: Word closed, what the .exe installers left taken over
+//   Berumus.exe /msi LEVEL         /install, the fonts made known, and a question about the runtime instead of exit code 3
+//   Berumus.exe /remove            /uninstall, and settings and favourites deleted
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
+using System.Threading;
 using Microsoft.Win32;
 
 static class Program
@@ -31,6 +37,10 @@ static class Program
         try
         {
             if (mode == "/install") return Install();
+            bool seen = args.Length > 1 && args[1] == "5";
+            if (mode == "/takeover") { TakeOver(seen); return 0; }
+            if (mode == "/msi") return InstallFromMsi(seen);
+            if (mode == "/remove") { Unregister(); RemoveOldVersion(); RemoveSettings(); return 0; }
             if (mode == "/uninstall") { Unregister(); RemoveOldVersion(); return 0; }
             Process.Start(new ProcessStartInfo("winword.exe") { UseShellExecute = true });
             return 0;
@@ -145,6 +155,87 @@ static class Program
                 return !string.IsNullOrEmpty(version) && version != "0.0.0.0";
             }
         });
+    }
+
+    // ---------------------------------------------------------------- the MSI
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int MessageBox(IntPtr owner, string text, string title, int kind);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr to, int message, IntPtr w, IntPtr l, int flags, int time, out IntPtr result);
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern int AddFontResource(string file);
+
+    static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    const string Uninstalls = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
+
+    static bool Ask(string english, string indonesian, int kind)
+    {
+        const int foreground = 0x10000, topmost = 0x40000, yes = 6, ok = 1;
+        bool id = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id";
+        int answer = MessageBox(IntPtr.Zero, id ? indonesian : english, "Berumus", kind | foreground | topmost);
+        return answer == yes || answer == ok;
+    }
+
+    static int InstallFromMsi(bool seen)
+    {
+        int result = Install();
+        IntPtr none;
+        foreach (var f in new[] { "latinmodern-math.otf", "STIX2Math.otf", "texgyretermes-math.otf", "texgyrepagella-math.otf", "texgyreschola-math.otf", "texgyrebonum-math.otf" })
+        {
+            string file = Path.Combine(Local, @"Microsoft\Windows\Fonts", f);
+            if (File.Exists(file)) AddFontResource(file);
+        }
+        SendMessageTimeout(new IntPtr(0xffff), 0x1D, IntPtr.Zero, IntPtr.Zero, 2, 2000, out none); // WM_FONTCHANGE to all
+        if (result == 3 && seen && Ask("Berumus is installed, but its editor needs the free Microsoft Edge WebView2 Runtime. Open Microsoft's download page?",
+            "Berumus sudah terpasang, tetapi editornya membutuhkan Microsoft Edge WebView2 Runtime yang gratis. Buka halaman unduhan Microsoft?", 0x44))
+            Process.Start(new ProcessStartInfo("https://go.microsoft.com/fwlink/p/?LinkId=2124703") { UseShellExecute = true });
+        return 0;
+    }
+
+    /// <summary>What setup/installer.nsi does at its start, and the same for Berumus itself when its .exe installed it:
+    /// the MSI uses the same folder, so that one's uninstaller must not stay behind.</summary>
+    static void TakeOver(bool seen)
+    {
+        while (seen && FindWindow("OpusApp", null) != IntPtr.Zero
+            && Ask("Word is still open. Close it, then choose OK.", "Word masih terbuka. Tutup dahulu, lalu pilih OK.", 0x41)) { }
+        string programs = Path.Combine(Local, "Programs"), home = Path.Combine(programs, "Berumus"), old = Path.Combine(programs, "FormulaInk");
+        using (var k = Registry.CurrentUser.OpenSubKey(@"Software\FormulaInk"))
+        {
+            var language = k == null ? null : k.GetValue("Language") as string;
+            if (!string.IsNullOrEmpty(language))
+                using (var n = Registry.CurrentUser.CreateSubKey(@"Software\Berumus")) n.SetValue("Language", language);
+        }
+        Registry.CurrentUser.DeleteSubKeyTree(@"Software\FormulaInk", false);
+        foreach (var p in Process.GetProcessesByName("FormulaInk")) // up to 1.3.0 it kept running
+            Try(() => { p.Kill(); p.WaitForExit(5000); });
+        string settings = Path.Combine(Local, "FormulaInk"), here = Path.Combine(Local, "Berumus");
+        if (Directory.Exists(settings) && !Directory.Exists(here)) Try(() => Directory.Move(settings, here));
+        foreach (var folder in new[] { Path.Combine(programs, "EquationsForWord"), old })
+        {
+            string uninstaller = Path.Combine(folder, "Uninstall.exe");
+            if (!File.Exists(uninstaller)) continue;
+            Try(() => { using (var p = Process.Start(new ProcessStartInfo(uninstaller, "/S _?=" + folder) { UseShellExecute = false })) p.WaitForExit(); });
+            Try(() => File.Delete(uninstaller));
+            Try(() => Directory.Delete(folder));
+        }
+        if (!File.Exists(Path.Combine(home, "Uninstall.exe"))) return;
+        Unregister();
+        Try(() => Directory.Delete(home, true));
+        Registry.CurrentUser.DeleteSubKeyTree(Uninstalls + "Berumus", false);
+    }
+
+    static void RemoveSettings()
+    {
+        Registry.CurrentUser.DeleteSubKeyTree(@"Software\Berumus", false);
+        string folder = Path.Combine(Local, "Berumus");
+        if (Directory.Exists(folder)) Try(() => Directory.Delete(folder, true));
+    }
+
+    /// <summary>Windows may hold on to files for a moment, above all on ARM.</summary>
+    static void Try(Action job)
+    {
+        for (int i = 0; i < 10; i++)
+            try { job(); return; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception) { Thread.Sleep(500); }
     }
 
     // ---------------------------------------------------------------- FormulaInk
