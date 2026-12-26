@@ -277,7 +277,7 @@ static partial class Program
     {
         var lines = new List<string> { "Berumus " + typeof(Program).Assembly.GetName().Version.ToString(3) + ", " + DateTime.Now.ToString("s") };
         Action<string, object> add = (name, value) => lines.Add(name + ": " + (value ?? "-"));
-        add("Windows", Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64-bit" : " 32-bit"));
+        add("Windows", Read(Registry.LocalMachine, @"Software\Microsoft\Windows NT\CurrentVersion", "CurrentBuild") + (Environment.Is64BitOperatingSystem ? " 64-bit" : " 32-bit"));
         const string run = @"Software\Microsoft\Office\ClickToRun\Configuration";
         using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default))
         {

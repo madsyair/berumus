@@ -53,6 +53,8 @@ static class Activate
 
     public static void Word(bool background)
     {
+        // Word that is open already takes over, and the second one ends.
+        if (!background) foreach (var p in Ours()) if (p.Id != Process.GetCurrentProcess().Id && p.MainWindowHandle != IntPtr.Zero) return;
         var word = new FakeApplication();
         bool listed = false;
         using (var k = Registry.CurrentUser.OpenSubKey(Disabled))
@@ -92,7 +94,7 @@ static class Activate
             var open = Start(file, "");
             Thread.Sleep(4000);
             check("Word already open without it", !Runs(), "");
-            check("  switched on there", Exit(Start(Programs, ""), null) == 0 && Equals(Get(@"Software\Berumus", "RunsIn"), open.Id) && Runs(), "");
+            check("  switched on there", Exit(Start(Programs, ""), null) == 0 && Equals(Get(@"Software\Berumus", "RunsIn"), open.Id) && Runs(), "in " + Get(@"Software\Berumus", "RunsIn") + ", not " + open.Id);
             End();
 
             var hidden = Start(file, "background");
