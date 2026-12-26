@@ -189,7 +189,7 @@ export function fakeWord(body, options = {}) {
   doc.Word = { run: async (a, b) => { const out = await (b || a)(context); await sync(); return out; } };
   doc.Office = { onReady: () => Promise.resolve({ host: 'Word', platform: 'Mac' }),
     actions: { made: {}, associate(name, f) { this.made[name] = f; } }, addin: { showAsTaskpane: () => { doc.shown = true; return Promise.resolve(); } },
-    context: { requirements: { isSetSupported: (set, v) => +v.split('.')[1] <= (options.api || 9) },
+    context: { ui: { openBrowserWindow: (url) => { doc.browser = url; } }, requirements: { isSetSupported: (set, v) => +v.split('.')[1] <= (options.api || 9) },
       document: { getFileAsync: (type, o, f) => f({ status: 'succeeded', value: { sliceCount: 2, closeAsync() { doc.closed = true; }, getSliceAsync: (i, g) => g({ status: 'succeeded', value: { data: (doc.file || [1, 2, 3, 4]).slice(...(i ? [2] : [0, 2])) } }) } }) } } };
   /** What a reader sees: equations as ∎, tables between ▦ and ▪, paragraph marks as ¶. */
   doc.shownText = () => {

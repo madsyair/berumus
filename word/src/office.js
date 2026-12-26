@@ -321,11 +321,6 @@ export function start() {
   return Office.onReady().then((info) => {
     if (!info || info.host !== 'Word') return false;
     window.BerumusPort = port;
-    // Links go to the browser, not into the pane.
-    if (Office.context.requirements.isSetSupported('OpenBrowserWindowApi', '1.1')) document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('a[target=_blank]');
-      if (a) { e.preventDefault(); Office.context.ui.openBrowserWindow(a.href); }
-    });
     if (Office.actions) {
       COMMANDS.forEach((c) => Office.actions.associate(c, (event) => {
         waiting.push(c);

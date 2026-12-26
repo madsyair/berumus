@@ -1,6 +1,13 @@
 (async function () {
   // Outside Word, or without the internet, the pane still converts files.
   if (window.Office && window.BerumusOffice) await Promise.race([window.BerumusOffice.start(), new Promise((done) => setTimeout(done, 15000))]);
+  // Links go to the browser, not into the pane.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[target=_blank]'), word = window.BerumusPort && window.Office.context;
+    if (!a || !word || !word.requirements.isSetSupported('OpenBrowserWindowApi', '1.1')) return;
+    e.preventDefault();
+    word.ui.openBrowserWindow(a.href);
+  });
   for (const { src, code } of SCRIPTS) {
     const s = document.createElement('script');
     if (src) s.src = src; else s.textContent = code;
