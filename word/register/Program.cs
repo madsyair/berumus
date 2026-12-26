@@ -1,5 +1,7 @@
 // Registers the add-in with Word for the current Windows user, as Word expects of COM add-ins.
-//   Berumus.exe             open Word
+//   Berumus.exe             open Word with Berumus, and repair what keeps it out (Activation.cs); exit code 2 if it stayed out
+//   Berumus.exe /check      write %LOCALAPPDATA%\Berumus\check.txt, for questions about that
+//   Berumus.exe /ready LEVEL  for the installers: Word closed; exit code 1 to stop.  LEVEL as below
 //   Berumus.exe /install    exit code 0 done, 3 done but the WebView2 Runtime is missing, 1 failed (see error.log)
 //   Berumus.exe /uninstall
 // For the MSI (setup/word.wxs), where LEVEL is its UILevel; from 5 on somebody sees the questions:
@@ -18,7 +20,7 @@ using System.Security.Principal;
 using System.Threading;
 using Microsoft.Win32;
 
-static class Program
+static partial class Program
 {
     const string AddInName = "Berumus.AddIn", Library = "Berumus.AddIn.dll";
     const string AddInKey = @"Software\Microsoft\Office\Word\Addins\" + AddInName;
@@ -38,12 +40,13 @@ static class Program
         {
             if (mode == "/install") return Install();
             bool seen = args.Length > 1 && args[1] == "5";
-            if (mode == "/takeover") { TakeOver(seen); return 0; }
+            if (mode == "/ready") return Ready(seen) ? 0 : 1;
+            if (mode == "/takeover") { if (!Ready(seen)) return 1602; TakeOver(); return 0; }
             if (mode == "/msi") return InstallFromMsi(seen);
             if (mode == "/remove") { Unregister(); RemoveOldVersion(); RemoveSettings(); return 0; }
             if (mode == "/uninstall") { Unregister(); RemoveOldVersion(); return 0; }
-            Process.Start(new ProcessStartInfo("winword.exe") { UseShellExecute = true });
-            return 0;
+            if (mode == "/check") { Report(new System.Collections.Generic.List<string>()); return 0; }
+            return Open();
         }
         catch (Exception e)
         {
@@ -58,7 +61,9 @@ static class Program
     {
         Unregister();
         RemoveOldVersion();
+        SwitchOn();
         Register();
+        AddShortcut();
         // Does Windows find and start what was registered?  If this runs as administrator but Word will not, there is no telling.
         foreach (var c in Elevated && !AlwaysElevated ? new string[0][] : Classes)
             if (Activator.CreateInstance(Type.GetTypeFromProgID(c[0], true)) == null) throw new InvalidOperationException(c[0]);
@@ -138,6 +143,7 @@ static class Program
         });
         Registry.CurrentUser.DeleteSubKeyTree(AddInKey, false);
         using (var k = Registry.CurrentUser.OpenSubKey(Resiliency + @"\DoNotDisableAddinList", true)) if (k != null) k.DeleteValue(AddInName, false);
+        File.Delete(Shortcut);
     }
 
     /// <summary>The editor is shown by the browser engine that Windows 11 and Microsoft 365 bring along.</summary>
@@ -159,7 +165,6 @@ static class Program
 
     // ---------------------------------------------------------------- the MSI
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int MessageBox(IntPtr owner, string text, string title, int kind);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr to, int message, IntPtr w, IntPtr l, int flags, int time, out IntPtr result);
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern int AddFontResource(string file);
@@ -170,8 +175,7 @@ static class Program
     static bool Ask(string english, string indonesian, int kind)
     {
         const int foreground = 0x10000, topmost = 0x40000, yes = 6, ok = 1;
-        bool id = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id";
-        int answer = MessageBox(IntPtr.Zero, id ? indonesian : english, "Berumus", kind | foreground | topmost);
+        int answer = MessageBox(IntPtr.Zero, Indonesian ? indonesian : english, "Berumus", kind | foreground | topmost);
         return answer == yes || answer == ok;
     }
 
@@ -193,10 +197,8 @@ static class Program
 
     /// <summary>What setup/installer.nsi does at its start, and the same for Berumus itself when its .exe installed it:
     /// the MSI uses the same folder, so that one's uninstaller must not stay behind.</summary>
-    static void TakeOver(bool seen)
+    static void TakeOver()
     {
-        while (seen && FindWindow("OpusApp", null) != IntPtr.Zero
-            && Ask("Word is still open. Close it, then choose OK.", "Word masih terbuka. Tutup dahulu, lalu pilih OK.", 0x41)) { }
         string programs = Path.Combine(Local, "Programs"), home = Path.Combine(programs, "Berumus"), old = Path.Combine(programs, "FormulaInk");
         using (var k = Registry.CurrentUser.OpenSubKey(@"Software\FormulaInk"))
         {

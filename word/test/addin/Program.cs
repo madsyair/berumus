@@ -34,9 +34,11 @@ public static class Program
             string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Berumus", new AssemblyName(e.Name).Name + ".dll");
             return File.Exists(file) ? Assembly.LoadFrom(file) : null;
         };
+        if (System.Diagnostics.Process.GetCurrentProcess().ProcessName.Equals("WINWORD", StringComparison.OrdinalIgnoreCase)) { Activate.Word(args.Length > 0); return 0; }
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         if (args[0] == "document") { Document(); Numbers(); Latex(); }
         if (args[0] == "com") Com();
+        if (args[0] == "activate") Activate.Run((what, good, more) => Check(what, good, more));
         if (args[0] == "pane") PaneAtWork(args[1]);
         Console.WriteLine(failed == 0 ? "all right" : failed + " failed");
         return failed == 0 ? 0 : 1;

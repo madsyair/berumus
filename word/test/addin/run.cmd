@@ -31,9 +31,11 @@ del host\Berumus.AddIn.dll host\Microsoft.Web.WebView2.*.dll
 host\AddInTest.exe document
 host\AddInTest.exe com
 host\AddInTest.exe pane out
+host\AddInTest.exe activate
 if exist "%LOCALAPPDATA%\Berumus\log.txt" type "%LOCALAPPDATA%\Berumus\log.txt"
 start /wait "" "%F%\Uninstall.exe" /S
 ping -n 8 127.0.0.1 > nul
 reg query HKCU\Software\Microsoft\Office\Word\Addins\Berumus.AddIn > nul 2>&1 && echo FAILED still registered
+if exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Berumus.lnk" echo FAILED shortcut left
 if exist "%F%" (echo FAILED files left & dir /s /b "%F%") else echo nothing left
 exit /b

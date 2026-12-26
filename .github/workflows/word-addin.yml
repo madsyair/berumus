@@ -59,11 +59,11 @@ jobs:
           $login = New-Object PSCredential 'tester', (ConvertTo-SecureString $password -AsPlainText -Force)
           $h = 'C:\Users\tester'; $set = "set USERNAME=tester&& set USERPROFILE=$h&& set APPDATA=$h\AppData\Roaming&& set LOCALAPPDATA=$h\AppData\Local&& set TEMP=$h\AppData\Local\Temp&& set TMP=$h\AppData\Local\Temp"
           Start-Process cmd.exe "/c $set&& run.cmd" -WorkingDirectory $there -Credential $login -LoadUserProfile
-          for ($i = 0; $i -lt 240 -and -not (Test-Path $there/done.txt); $i++) { Start-Sleep 1 }
+          for ($i = 0; $i -lt 420 -and -not (Test-Path $there/done.txt); $i++) { Start-Sleep 1 }
           Get-Content $there/result.txt
           if (-not (Test-Path $there/done.txt)) { 'not finished'; exit 1 }
           $r = Get-Content $there/result.txt -Raw
-          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 3) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or $r -notmatch 'FormulaInk was there' -or $r -notmatch 'favourites moved' -or $r -notmatch 'nothing left') { exit 1 }
+          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 4) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or $r -notmatch 'FormulaInk was there' -or $r -notmatch 'favourites moved' -or $r -notmatch 'nothing left') { exit 1 }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'pictures ${{ matrix.os }}', path: 'C:\berumus-test\out' }

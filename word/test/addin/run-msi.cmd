@@ -42,6 +42,7 @@ for %%S in (System32 SysWOW64) do %WINDIR%\%%S\WindowsPowerShell\v1.0\powershell
 del host\Berumus.AddIn.dll host\Microsoft.Web.WebView2.*.dll 2> nul
 host\AddInTest.exe com
 host\AddInTest.exe pane out
+host\AddInTest.exe activate
 if exist "%S%\log.txt" type "%S%\log.txt"
 
 echo == a newer version
@@ -70,5 +71,6 @@ exit /b
 ping -n 4 127.0.0.1 > nul
 for %%K in (Microsoft\Office\Word\Addins\Berumus.AddIn Classes\Berumus.AddIn Berumus) do reg query HKCU\Software\%%K > nul 2>&1 && echo FAILED still there: %%K
 if exist "%S%" echo FAILED settings left
+if exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Berumus.lnk" echo FAILED shortcut left
 if exist "%F%" (echo FAILED files left & dir /s /b "%F%") else echo nothing left
 exit /b

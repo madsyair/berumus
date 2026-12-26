@@ -34,6 +34,11 @@ namespace Berumus
         public void OnConnection(object application, int mode, object addIn, ref Array custom)
         {
             word = application;
+            Log.Try("note", () =>
+            {
+                // For Berumus.exe, which looks whether Word has started the add-in.
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Berumus")) k.SetValue("RunsIn", System.Diagnostics.Process.GetCurrentProcess().Id, RegistryValueKind.DWord);
+            });
             Log.Try("connect", () => Log.Write("started in Word " + word.Version + " " + RuntimeInformation.ProcessArchitecture));
         }
 

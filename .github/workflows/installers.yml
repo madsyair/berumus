@@ -4,7 +4,7 @@ name: Installers
 on:
   push:
     tags: ['word-*']
-    branches: [msi]
+    branches: [msi, word-activate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -93,7 +93,7 @@ jobs:
           Copy-Item word/test/addin/run-msi.cmd, word/test/addin/listed.ps1 C:\msi-test
           word/test/addin/as-user.ps1 C:\msi-test run-msi.cmd 900; if ($LASTEXITCODE) { exit 1 }
           $r = Get-Content C:\msi-test\result.txt -Raw
-          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 2) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or ([regex]::Matches($r, 'nothing left').Count -ne 2) -or ([regex]::Matches($r, 'listed: Berumus 99').Count -ne 1)) { exit 1 }
+          if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 3) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or ([regex]::Matches($r, 'nothing left').Count -ne 2) -or ([regex]::Matches($r, 'listed: Berumus 99').Count -ne 1)) { exit 1 }
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'msi log ${{ matrix.os }}', path: 'C:\msi-test\msi.log' }

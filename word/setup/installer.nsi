@@ -46,8 +46,6 @@ LangString Runtime ${LANG_ENGLISH} "Berumus is installed, but its editor needs t
 LangString Runtime ${LANG_INDONESIAN} "Berumus sudah terpasang, tetapi editornya membutuhkan Microsoft Edge WebView2 Runtime yang gratis. Buka halaman unduhan Microsoft?"
 LangString Failed ${LANG_ENGLISH} "The registration failed. Details are in error.log in the installation folder."
 LangString Failed ${LANG_INDONESIAN} "Pendaftaran gagal. Rinciannya ada di error.log di folder pemasangan."
-LangString OpenWord ${LANG_ENGLISH} "Word is still open. Close it, then choose OK."
-LangString OpenWord ${LANG_INDONESIAN} "Word masih terbuka. Tutup dahulu, lalu pilih OK."
 
 Function .onInit
   !insertmacro MUI_LANGDLL_DISPLAY
@@ -70,10 +68,16 @@ FunctionEnd
 
 Section "$(Main)" SecMain
   SectionIn RO
-  check:
-  FindWindow $0 "OpusApp"
-  ${If} $0 <> 0
-    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "$(OpenWord)" /SD IDCANCEL IDOK check
+  ; Word closed, also one in the background, and the right Windows account?  Berumus.exe asks (register/Activation.cs).
+  ${IfNot} ${Silent}
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR"
+    File "..\register\bin\Release\net48\Berumus.exe"
+    File "..\register\bin\Release\net48\Berumus.exe.config"
+    ExecWait '"$PLUGINSDIR\Berumus.exe" /ready 5' $0
+    ${If} $0 = 1
+      Abort
+    ${EndIf}
   ${EndIf}
   ; Up to 1.1.0 this program was called Equations for Word, up to 1.4.1 FormulaInk.
   ; Settings and favourites move along, before the old uninstaller deletes them.
