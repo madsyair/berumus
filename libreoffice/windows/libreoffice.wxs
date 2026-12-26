@@ -9,7 +9,6 @@
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="berumus.ico" SourceFile="../word/setup/icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="berumus.ico" />
-    <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/madsyair/berumus" />
 
     <!-- Another place can be given:  msiexec /i Berumus-LibreOffice.msi LIBREOFFICE="D:\LibreOffice\program" -->

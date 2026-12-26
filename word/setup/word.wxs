@@ -20,10 +20,10 @@
       <Directory Name="Microsoft"><Directory Name="Windows"><Directory Id="UserFonts" Name="Fonts" /></Directory></Directory>
     </StandardDirectory>
 
-    <ComponentGroup Id="RuntimesFiles" Directory="Runtimes"><Files Include="addin/bin/Release/net48/runtimes/**" /></ComponentGroup>
-    <ComponentGroup Id="LicencesFiles" Directory="Licences"><Files Include="licences/*.txt" /></ComponentGroup>
-    <ComponentGroup Id="WebFiles" Directory="Web"><Files Include="web/**"><Exclude Files="web/lib/ocr/**" /></Files></ComponentGroup>
-    <ComponentGroup Id="OcrFiles" Directory="Ocr"><Files Include="web/lib/ocr/**" /></ComponentGroup>
+    <ComponentGroup Id="RuntimesFiles" Directory="Runtimes"><Files Include="../addin/bin/Release/net48/runtimes/**" /></ComponentGroup>
+    <ComponentGroup Id="LicencesFiles" Directory="Licences"><Files Include="../licences/*.txt" /></ComponentGroup>
+    <ComponentGroup Id="WebFiles" Directory="Web"><Files Include="../web/**"><Exclude Files="../web/lib/ocr/**" /></Files></ComponentGroup>
+    <ComponentGroup Id="OcrFiles" Directory="Ocr"><Files Include="../web/lib/ocr/**" /></ComponentGroup>
 
     <Feature Id="Main" Title="Equation editor" Description="The Berumus tab in Word." AllowAbsent="no" AllowAdvertise="no" Display="expand">
       <Component Directory="INSTALLFOLDER">
