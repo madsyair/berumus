@@ -92,7 +92,7 @@ def main():
             ocr.install(lambda part, words: None, lambda: False)
             print("picture reader set up in %d s: %s" % (time.time() - began, ocr.folder()))
             began = time.time()
-            latex, understood = ocr.read(sys.argv[2])
+            latex, understood = ocr.read(os.path.abspath(sys.argv[2]))
             print("read in %.1f s" % (time.time() - began))
             check("equation from a picture", understood and r"\frac" in latex, latex)
             ocr.remove()
