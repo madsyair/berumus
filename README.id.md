@@ -33,6 +33,8 @@ Jika memakai Word dan LibreOffice, pasang keduanya. Berkas yang sama dipakai unt
 
 - **`.oxt`**: di LibreOffice, buka **Perkakas > Manajer Ekstensi > Tambah**, pilih berkasnya, lalu buka ulang LibreOffice. Di Mac, tutup dulu dengan Command+Q.
 
+Versi baru langsung menggantikan versi yang sudah terpasang, termasuk FormulaInk (nama lama Berumus), jadi tidak perlu dilepas dulu.
+
 ### Word di Mac
 
 Versi ini masih baru dan belum dicoba di Word asli untuk Mac, baru dengan tiruannya. Diperlukan Microsoft 365 atau Word 2021 ke atas (versi 16.64 ke atas agar semua fungsi bisa dipakai) dan internet, karena Word memuat panelnya dari `madsyair.github.io`. Dokumen tetap di Mac Anda.
@@ -46,15 +48,13 @@ Versi ini masih baru dan belum dicoba di Word asli untuk Mac, baru dengan tiruan
 
 Cara manual: simpan [`manifest.xml`](https://madsyair.github.io/berumus/word-mac/manifest.xml) dengan nama `berumus.xml` di folder `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` (di Finder: Shift+Command+G; buat folder `wef` jika belum ada).
 
-Versi baru langsung menggantikan versi yang sudah terpasang, termasuk FormulaInk (nama lama Berumus), jadi tidak perlu dilepas dulu.
-
 ## Cara melepas (uninstall)
 
 | Yang terpasang | Cara melepas |
 |---|---|
-| Berumus untuk Word | Tutup Word, buka **Settings > Apps > Installed apps** di Windows, pilih **Berumus**, lalu **Uninstall** |
+| Berumus untuk Word di Windows | Tutup Word, buka **Settings > Apps > Installed apps** di Windows, pilih **Berumus**, lalu **Uninstall** |
 | Berumus untuk LibreOffice di Windows | Tutup LibreOffice, buka **Settings > Apps > Installed apps**, pilih **Berumus for LibreOffice**, lalu **Uninstall** |
-| Berumus untuk Word di Mac | `curl -fsSL https://madsyair.github.io/berumus/word-mac/install.sh | sh -s remove`, lalu tutup Word dan buka lagi |
+| Berumus untuk Word di Mac | `curl -fsSL https://madsyair.github.io/berumus/word-mac/install.sh \| sh -s remove`, lalu tutup Word dan buka lagi |
 | Paket Ubuntu atau Debian | `sudo apt remove berumus-libreoffice` |
 | Berkas `.oxt` | **Perkakas > Manajer Ekstensi**, pilih **Berumus**, lalu **Hapus** |
 

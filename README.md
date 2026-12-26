@@ -33,6 +33,8 @@ If you use both Word and LibreOffice, install both. The same file serves both ki
 
 - **`.oxt`**: in LibreOffice choose **Tools > Extension Manager > Add**, pick the file, and restart LibreOffice. On the Mac, quit it with Command+Q before you open it again.
 
+A new version replaces the installed one, also FormulaInk (the earlier name of Berumus). There is no need to uninstall first.
+
 ### Word on the Mac
 
 This version is new and has not been tried in real Word for the Mac yet, only with a stand-in. It needs Microsoft 365 or Word 2021 or later, version 16.64 or later for all functions, and the internet: Word loads the pane from `madsyair.github.io`. Documents stay on your Mac.
@@ -46,15 +48,13 @@ This version is new and has not been tried in real Word for the Mac yet, only wi
 
 By hand: save [`manifest.xml`](https://madsyair.github.io/berumus/word-mac/manifest.xml) as `berumus.xml` in the folder `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` (Finder: Shift+Command+G; make `wef` if it is missing).
 
-A new version replaces the installed one, also FormulaInk (the earlier name of Berumus). There is no need to uninstall first.
-
 ## Uninstall
 
 | Installed | How to remove it |
 |---|---|
-| Berumus for Word | Close Word, open **Settings > Apps > Installed apps** in Windows, choose **Berumus**, then **Uninstall** |
+| Berumus for Word on Windows | Close Word, open **Settings > Apps > Installed apps** in Windows, choose **Berumus**, then **Uninstall** |
 | Berumus for LibreOffice on Windows | Close LibreOffice, open **Settings > Apps > Installed apps**, choose **Berumus for LibreOffice**, then **Uninstall** |
-| Berumus for Word on the Mac | `curl -fsSL https://madsyair.github.io/berumus/word-mac/install.sh | sh -s remove`, then quit Word and open it again |
+| Berumus for Word on the Mac | `curl -fsSL https://madsyair.github.io/berumus/word-mac/install.sh \| sh -s remove`, then quit Word and open it again |
 | Ubuntu or Debian package | `sudo apt remove berumus-libreoffice` |
 | `.oxt` file | **Tools > Extension Manager**, choose **Berumus**, then **Remove** |
 
