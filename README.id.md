@@ -24,7 +24,7 @@ Pasang satu berkas saja untuk setiap program yang Anda pakai.
 
 Jika memakai Word dan LibreOffice, pasang keduanya. Berkas yang sama dipakai untuk kedua jenis prosesor, karena Berumus memilih sendiri bagian yang cocok. Berkas lain di repositori ini tidak perlu diunduh.
 
-Untuk Windows ada juga paket MSI, bagi yang lebih suka MSI atau memasang di banyak komputer: [`Berumus-Word.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word.msi) dan [`Berumus-LibreOffice.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice.msi). Isinya sama dengan berkas `.exe`; pilih salah satu, jangan keduanya. Semua berkas sebuah versi ada di [halaman rilisnya](https://github.com/madsyair/berumus/releases/latest).
+Untuk Windows ada juga paket MSI, bagi yang lebih suka MSI atau memasang di banyak komputer: [`Berumus-Word.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word.msi) dan [`Berumus-LibreOffice.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice.msi). Isinya sama dengan berkas `.exe`; pilih salah satu, jangan keduanya. Yang untuk LibreOffice memerlukan Windows 64-bit. Semua berkas sebuah versi ada di [halaman rilisnya](https://github.com/madsyair/berumus/releases/latest).
 
 ## Cara memasang
 

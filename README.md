@@ -24,7 +24,7 @@ Install one file for each program you use.
 
 If you use both Word and LibreOffice, install both. The same file serves both kinds of processor; Berumus picks the right part itself. You need no other file of this repository.
 
-For Windows there are also MSI packages, for those who prefer them or install on many computers: [`Berumus-Word.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word.msi) and [`Berumus-LibreOffice.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice.msi). They contain the same as the `.exe` files; take one or the other, not both. All files of a version are on its [release page](https://github.com/madsyair/berumus/releases/latest).
+For Windows there are also MSI packages, for those who prefer them or install on many computers: [`Berumus-Word.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word.msi) and [`Berumus-LibreOffice.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice.msi). They contain the same as the `.exe` files; take one or the other, not both. The one for LibreOffice needs 64-bit Windows. All files of a version are on its [release page](https://github.com/madsyair/berumus/releases/latest).
 
 ## Install
 

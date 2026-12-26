@@ -59,7 +59,7 @@ jobs:
           Set-Location ../libreoffice
           $l = ([xml](Get-Content description.xml)).description.version.value
           foreach ($x in @($l, 'out/Berumus-LibreOffice.msi'), @('99.0.0', '../word/test-only/Newer-LibreOffice.msi')) {
-            wix build windows/libreoffice.wxs -arch x86 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d "Version=$($x[0])" -d Oxt=out/berumus-libreoffice.oxt -wx8601 -pdbtype none -o $x[1]; if ($LASTEXITCODE) { exit 1 }
+            wix build windows/libreoffice.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d "Version=$($x[0])" -d Oxt=out/berumus-libreoffice.oxt -wx8601 -pdbtype none -o $x[1]; if ($LASTEXITCODE) { exit 1 }
           }
           Copy-Item out/* ../word/dist; Get-ChildItem ../word/dist | Format-Table Name, Length
       - name: FormulaInk 1.4.1, which the MSI must replace
@@ -88,6 +88,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: test-only, path: 'C:\msi-test' }
       - run: |
+          # Windows Server, unlike Windows itself, lets only administrators use MSI files unless it is told otherwise.
+          reg add HKLM\Software\Policies\Microsoft\Windows\Installer /v DisableMSI /t REG_DWORD /d 0 /f
           Copy-Item word/test/addin/run-msi.cmd C:\msi-test
           word/test/addin/as-user.ps1 C:\msi-test run-msi.cmd 900; if ($LASTEXITCODE) { exit 1 }
           $r = Get-Content C:\msi-test\result.txt -Raw

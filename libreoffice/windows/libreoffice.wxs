@@ -1,7 +1,8 @@
 <!-- The MSI for LibreOffice, for the current user; needs no administrator.  Made by .github/workflows/installers.yml with WiX 5, in
      the folder libreoffice, from the extension that build.sh makes:
-       wix build windows/libreoffice.wxs -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d Version=0.9.1 -d Oxt=x.oxt -o Berumus-LibreOffice.msi
-     It hands the extension to an installed LibreOffice, as installer.nsi does. -->
+       wix build windows/libreoffice.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d Version=0.9.1 -d Oxt=x.oxt -o Berumus-LibreOffice.msi
+     It hands the extension to an installed LibreOffice, as installer.nsi does.
+     For 64-bit Windows: in a 32-bit MSI Windows turns C:\Program Files into C:\Program Files (x86), also in what it reads. -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="Berumus for LibreOffice" Manufacturer="Achmad Syahrul Choir" Version="$(var.Version)" UpgradeCode="0E7D3C52-93D4-4B0C-8B0A-61F3E3A4D8C2" Scope="perUser" InstallerVersion="500">
     <SummaryInformation Description="Berumus, equation editor for LibreOffice Writer" />
@@ -44,12 +45,12 @@
     </Feature>
 
     <SetProperty Id="AddExtension" Value="&quot;[LIBREOFFICE]\unopkg.com&quot; add --force --suppress-license &quot;[#Oxt]&quot;" Before="AddExtension" Sequence="execute" />
-    <CustomAction Id="AddExtension" BinaryRef="Wix4UtilCA_X86" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="check" />
+    <CustomAction Id="AddExtension" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="check" />
     <SetProperty Id="RemoveExtension" Value="&quot;[LIBREOFFICE]\unopkg.com&quot; remove org.mtmath.libreoffice" Before="RemoveExtension" Sequence="execute" />
-    <CustomAction Id="RemoveExtension" BinaryRef="Wix4UtilCA_X86" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="RemoveExtension" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
     <!-- the picture reader, if it was downloaded -->
     <SetProperty Id="RemoveReader" Value="&quot;[%ComSpec]&quot; /c if exist &quot;[LocalAppDataFolder]mtmath&quot; rmdir /s /q &quot;[LocalAppDataFolder]mtmath&quot;" Before="RemoveReader" Sequence="execute" />
-    <CustomAction Id="RemoveReader" BinaryRef="Wix4UtilCA_X86" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="RemoveReader" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="RemoveExtension" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND LIBREOFFICE" />
       <Custom Action="RemoveReader" After="RemoveExtension" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
