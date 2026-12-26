@@ -1333,6 +1333,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
   var WRAPS = [["[tex]", "[/tex]"], ["[latex]", "[/latex]"], ["$$", "$$"], ["\\[", "\\]"], ["\\(", "\\)"], ["$", "$"]];
   var MARKS = {
     dollar: [["$", "$"], ["\\[", "\\]"]],
+    dollars: [["$", "$"], ["$$", "$$"]],
     paren: [["\\(", "\\)"], ["\\[", "\\]"]],
     tex: [["[tex]", "[/tex]"], ["[tex]", "[/tex]"]]
   };
@@ -2313,7 +2314,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
   var cleanLatex = function cleanLatex(s) {
     return s.replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u2010-\u2014]/g, "-").replace(/\u00a0/g, " ");
   };
-  function latexToWord(pkg, look2) {
+  function latexToWord(pkg, look2, picture2) {
     var result = newResult(),
       sizeOf = sizes(pkg);
     pkg.stories().forEach(function (part) {
@@ -2322,8 +2323,16 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           var tree = dress(fromLatex(cleanLatex(latex)), look2),
             style = lookOf(rpr, look2);
           if (!style.size && JSON.stringify(tree).indexOf('"t":"Size"') >= 0) style.size = sizeOf(rpr, p);
+          var display = alone && OWN_LINE.test(latex);
+          if (picture2) {
+            var size = style.size || sizeOf(rpr, p),
+              shown = coloured(tree, style),
+              pic = picture2(shown, size, !display, look2 || {});
+            if (display) setJustify(p, "center");
+            return fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", writeOle(shown, !display, size), "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), newId()));
+          }
           var markup = toOmml(tree, style);
-          return fragment(alone && OWN_LINE.test(latex) ? "<m:oMathPara>" + markup + "</m:oMathPara>" : markup);
+          return fragment(display ? "<m:oMathPara>" + markup + "</m:oMathPara>" : markup);
         });
       });
       if (result.done) declare(pkg, part);
@@ -2384,9 +2393,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     while (m = marked.exec(s)) {
       if (m[0].indexOf("￼") >= 0) continue;
       try {
-        var made = make2(m[0], child(units[m.index].run, "w:rPr"), s.trim() === m[0].trim());
-        if (!made) continue;
-        spots.push([m.index, m.index + m[0].length, made]);
+        var made2 = make2(m[0], child(units[m.index].run, "w:rPr"), s.trim() === m[0].trim());
+        if (!made2) continue;
+        spots.push([m.index, m.index + m[0].length, made2]);
         result.done++;
       } catch (e) {
         fail(result, m[0], e);
@@ -2437,14 +2446,15 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     });
     p.kids = kids;
   }
-  function equationsToLatex(pkg, marks2) {
+  function equationsToLatex(pkg, marks2, only2) {
     var result = newResult(),
       sizeOf = sizes(pkg);
     pkg.stories().forEach(function (part) {
       var jobs = [],
         ids = [];
       walk(pkg.root(part), function (e, parent, chain) {
-        if (e.name === "m:oMathPara" || e.name === "m:oMath" && parent.name !== "m:oMathPara" || isObject(e) && parent.name === "w:r") jobs.push([e, parent, chain]);
+        var word = e.name === "m:oMathPara" || e.name === "m:oMath" && parent.name !== "m:oMathPara";
+        if (only2 !== "mathtype" && word || only2 !== "word" && isObject(e) && parent.name === "w:r") jobs.push([e, parent, chain]);
       });
       jobs.forEach(function (_ref13) {
         var _ref14 = _slicedToArray(_ref13, 3),
@@ -2652,10 +2662,10 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
             var p = chain.filter(function (c) {
               return c.name === "w:p";
             }).pop();
-            var made = toOmml(dress(fromOmml(e, look2.size || textSize(sizeOf, e, parent, p)), look2), Object.assign(lookOf(old, look2), {
+            var made2 = toOmml(dress(fromOmml(e, look2.size || textSize(sizeOf, e, parent, p)), look2), Object.assign(lookOf(old, look2), {
               size: look2.size || sizeOf(old, p)
             }));
-            e.kids = fragment(made).kids;
+            e.kids = fragment(made2).kids;
           } else restyleOmml(e, look2);
           result.done++;
         } else if (isObject(e) && (look2.size || look2.letters || look2.sup || look2.sub || look2.color || hasFont(look2.font)) && parent.name === "w:r") jobs.push([e, parent, chain]);
@@ -2675,13 +2685,13 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           var inline = !(p && displayEquation(pkg, part, p) === r),
             size = look2.size || sizeOf(child(r, "w:rPr"), p),
             pic = picture2(tree, size, inline, look2);
-          var made = fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", writeOle(tree, inline, size), "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), ++n));
+          var made2 = fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", writeOle(tree, inline, size), "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), ++n));
           find(obj, ["o:OLEObject", "v:imagedata"]).forEach(function (x2) {
             return ids.push(attr(x2, "r:id"));
           });
           var rpr = child(r, "w:rPr"),
-            lower = child(made, "w:rPr");
-          replace(r, obj, [child(made, "w:object")]);
+            lower = child(made2, "w:rPr");
+          replace(r, obj, [child(made2, "w:object")]);
           if (rpr) rpr.kids = rpr.kids.filter(function (k) {
             return k.name !== "w:position";
           });
@@ -2840,7 +2850,17 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     numbersDone: ["Numbers and references are up to date.", "Nomor dan rujukan sudah diperbarui."],
     refDone: ["Reference to ({0}) inserted.", "Rujukan ke ({0}) disisipkan."],
     here: ["In this document", "Di dokumen ini"],
-    make: ["Make", "Hasilnya"],
+    latexChoices: ["LaTeX and equations", "LaTeX dan persamaan"],
+    make: ["LaTeX becomes", "LaTeX menjadi"],
+    makeHint: ["For LaTeX between marks such as $…$ or [tex]…[/tex]: Toggle TeX, LaTeX back to equations, and converted copies.", "Untuk LaTeX di antara tanda seperti $…$ atau [tex]…[/tex]: Alihkan TeX, Kembalikan LaTeX, dan salinan hasil konversi."],
+    from: ["Turn into LaTeX", "Diubah ke LaTeX"],
+    "from.all": ["All equations", "Semua persamaan"],
+    "from.word": ["Only Word equations", "Hanya persamaan Word"],
+    "from.mathtype": ["Only equation objects", "Hanya objek persamaan"],
+    fromHint: ["The other equations stay as they are. Toggle TeX always changes the equation you select.", "Persamaan jenis lain tidak diubah. Alihkan TeX selalu mengubah persamaan yang Anda pilih."],
+    "choose.change": ["Change…", "Ubah…"],
+    made: ["LaTeX becomes: {0}.", "LaTeX menjadi: {0}."],
+    taken: ["To LaTeX: {0}, written as {1}.", "Ke LaTeX: {0}, ditulis {1}."],
     "make.word": ["Word equation", "Persamaan Word"],
     "make.mathtype": ["Equation object", "Objek persamaan"],
     fromlatex: ["LaTeX back to equations", "Kembalikan LaTeX ke persamaan"],
@@ -2861,8 +2881,8 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "c.latex": ["LaTeX to equations", "LaTeX ke persamaan"],
     "c.latexHint": ["Text between $…$, $$…$$, \\(…\\), \\[…\\] or [tex]…[/tex].", "Teks di antara $…$, $$…$$, \\(…\\), \\[…\\], atau [tex]…[/tex]."],
     "c.tolatex": ["Equations to LaTeX", "Persamaan ke LaTeX"],
-    "c.tolatexHint": ["Word and MathType equations become text.", "Persamaan Word dan MathType menjadi teks."],
-    marks: ["Write LaTeX as", "Tulis LaTeX sebagai"],
+    "c.tolatexHint": ["The equations become text.", "Persamaannya menjadi teks."],
+    marks: ["Write LaTeX as", "Ditulis sebagai"],
     change: ["Change LaTeX marks", "Ganti tanda LaTeX"],
     into: ["Into", "Menjadi"],
     "c.marks": ["In the document", "Di dokumen"],
@@ -3956,7 +3976,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       button.disabled = false;
     });
   }
-  var SETTINGS = ["fontName", "letters", "sup", "sub", "font", "size", "colour", "side", "brackets", "by", "separator", "marks", "make", "change"];
+  var SETTINGS = ["fontName", "letters", "sup", "sub", "font", "size", "colour", "side", "brackets", "by", "separator", "marks", "make", "from", "change"];
   var setting = function setting(n) {
     return $("s-" + n).value;
   };
@@ -3982,6 +4002,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
   var marks = function marks() {
     return setting("marks") || "dollar";
   };
+  var made = function made() {
+    return setting("make") || "word";
+  };
   var options = function options() {
     return {
       format: choice("format"),
@@ -4005,13 +4028,14 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       e.setAttribute("aria-label", e.placeholder);
     });
     document.title = tr("title");
-    $("version").textContent = tr("about.version", "1.8.0");
+    $("version").textContent = tr("about.version", "1.9.0");
     Array.prototype.forEach.call($("groups").children, function (b) {
       b.title = tr("p." + b.value);
       b.setAttribute("aria-label", b.title);
     });
     $("insert").firstChild.data = tr(state.editing === null ? "insert" : "update");
     $("latex").setAttribute("aria-label", tr("latex"));
+    showChoices();
     if (state.numbers) showNumbers();
     setLabel(tr("field"));
     if (window.MathJax.tex2svg) showPalette();
@@ -4626,10 +4650,10 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       return wordToMathtype(p, picture, {});
     },
     latex: function latex(p) {
-      return latexToWord(p, look());
+      return latexToWord(p, look(), made() === "mathtype" ? picture : null);
     },
     tolatex: function tolatex(p) {
-      return equationsToLatex(p, marks());
+      return equationsToLatex(p, marks(), setting("from"));
     },
     marks: function marks(p) {
       return changeMarks(p, setting("change"));
@@ -4734,6 +4758,13 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     });
     box.appendChild(ul);
   }
+  function showChoices() {
+    var shown = function shown(n) {
+      return $("s-" + n).options[$("s-" + n).selectedIndex].text;
+    };
+    $("made").textContent = tr("made", shown("make"));
+    $("taken").textContent = tr("taken", shown("from"), shown("marks"));
+  }
   function showLook() {
     var colour = setting("colour") ? "#" + setting("colour") : "";
     $("swatch").style.backgroundColor = colour || "transparent";
@@ -4804,6 +4835,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       $("s-" + n).onchange = function () {
         stored.set(n, setting(n));
         showLook();
+        showChoices();
         prepareFont(look().font);
         if (["by", "separator", "brackets"].indexOf(n) >= 0) reformat($("s-" + n));
       };
@@ -4942,7 +4974,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       status(tr("favouriteDone"), "good");
     });
     click("toggle", function () {
-      return toggleTex(options()).then(function (what) {
+      return toggleTex(Object.assign(options(), {
+        format: made()
+      })).then(function (what) {
         return what.failed ? restored(what) : status(tr("toggled." + what), "good");
       });
     });
@@ -5002,9 +5036,16 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       status(tr("working"));
       return pause().then(function () {
         return restoreLatex(Object.assign(options(), {
-          format: setting("make") || "word"
+          format: made()
         }), "all");
       }).then(restored);
+    });
+    ["made", "taken"].forEach(function (n) {
+      $(n + "-change").onclick = function () {
+        openTab("settings");
+        $("latex-choices").scrollIntoView();
+        $(n === "made" ? "s-make" : "s-from").focus();
+      };
     });
     Object.keys(JOBS).forEach(function (j) {
       return click("c-" + j, function () {

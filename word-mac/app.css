@@ -90,6 +90,8 @@ details[open] summary { margin-bottom: 10px; }
 #which { width: 100%; margin-bottom: 8px; }
 h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
 .row + h2, .hint + h2 { margin-top: 18px; }
+#latex-choices { margin-bottom: 18px; }
+.choice .link { margin: 0; padding: 4px 0; }
 #about { border-top: 1px solid #c8c8c8; margin-top: 18px; padding-top: 14px; }
 #about p { margin: 0 0 10px; line-height: 1.5; }
 #about details p { font-size: 11px; }

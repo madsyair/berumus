@@ -116,10 +116,9 @@
 </section>
 
 <section id="view-convert" role="tabpanel" aria-labelledby="tab-convert" hidden>
+  <p class="hint choice"><span id="made"></span> <button type="button" id="made-change" class="link" data-t="choose.change"></button></p>
   <div class="needs-word">
     <h2 data-t="here"></h2>
-    <div class="row"><label for="s-make" data-t="make"></label>
-      <select id="s-make"><option value="" data-t="make.word"></option><option value="mathtype" data-t="make.mathtype"></option></select></div>
     <button type="button" class="job" id="fromlatex"><b data-t="fromlatex"></b><span data-t="fromlatexHint"></span></button>
   </div>
   <h2 data-t="copyOf"></h2>
@@ -134,8 +133,7 @@
   <button type="button" class="job" id="c-mathtype"><b data-t="c.mathtype"></b><span data-t="c.mathtypeHint"></span></button>
   <button type="button" class="job" id="c-word"><b data-t="c.word"></b><span data-t="c.wordHint"></span></button>
   <button type="button" class="job" id="c-latex"><b data-t="c.latex"></b><span data-t="c.latexHint"></span></button>
-  <div class="row"><label for="s-marks" data-t="marks"></label>
-    <select id="s-marks"><option value="">$…$</option><option value="paren">\(…\)</option><option value="tex">[tex]…[/tex]</option></select></div>
+  <p class="hint choice"><span id="taken"></span> <button type="button" id="taken-change" class="link" data-t="choose.change"></button></p>
   <button type="button" class="job" id="c-tolatex"><b data-t="c.tolatex"></b><span data-t="c.tolatexHint"></span></button>
   <button type="button" class="job" id="c-number"><b data-t="c.number"></b><span data-t="c.numberHint"></span></button>
   <button type="button" class="job" id="c-format"><b data-t="c.format"></b><span data-t="c.formatHint"></span></button>
@@ -153,6 +151,17 @@
 </section>
 
 <section id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+  <div id="latex-choices">
+    <h2 data-t="latexChoices"></h2>
+    <div class="row"><label for="s-make" data-t="make"></label>
+      <select id="s-make"><option value="" data-t="make.word"></option><option value="mathtype" data-t="make.mathtype"></option></select></div>
+    <p class="hint" data-t="makeHint"></p>
+    <div class="row"><label for="s-from" data-t="from"></label>
+      <select id="s-from"><option value="" data-t="from.all"></option><option value="word" data-t="from.word"></option><option value="mathtype" data-t="from.mathtype"></option></select></div>
+    <div class="row"><label for="s-marks" data-t="marks"></label>
+      <select id="s-marks"><option value="">$…$, \[…\]</option><option value="dollars">$…$, $$…$$</option><option value="paren">\(…\), \[…\]</option><option value="tex">[tex]…[/tex]</option></select></div>
+    <p class="hint" data-t="fromHint"></p>
+  </div>
   <h2 data-t="look"></h2>
   <div class="row"><label for="s-font" data-t="font"></label>
     <select id="s-font"><option value="" data-t="font.word"></option><option value="Latin Modern Math" data-t="font.latex"></option><option value="STIX Two Math" data-t="font.times"></option><option value="TeX Gyre Termes Math" data-t="font.termes"></option><option value="TeX Gyre Pagella Math" data-t="font.pagella"></option><option value="TeX Gyre Schola Math" data-t="font.schola"></option><option value="TeX Gyre Bonum Math" data-t="font.bonum"></option><option value="other" data-t="font.other"></option></select></div>
