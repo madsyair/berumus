@@ -85,6 +85,7 @@ Older versions are kept on the [releases page](https://github.com/madsyair/berum
 | [`libreoffice`](libreoffice/README.md) | LibreOffice extension. `./build.sh` makes the `.oxt`, `./build_deb.sh` the Ubuntu package, `./build_windows.sh` the Windows installer |
 | [`word`](word/README.md) | Word add-in, its Windows installer, and the version for the Mac (`mac`) |
 | [`harness`](harness/README.md) | Four checkers run in a loop: LaTeX results, conversions, ease of use and appearance, functions |
+| [`packaging`](packaging/README.md) | Installation through npm and winget; prepared, not published yet |
 
 Not in the repository: the models of the Word add-in's picture reader (90 MB); `word/setup/get-models.sh` fetches them. GitHub builds and tests all installers from this source (`.github/workflows/installers.yml`) and publishes them as a [release](https://github.com/madsyair/berumus/releases).
 

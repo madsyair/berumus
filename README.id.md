@@ -85,6 +85,7 @@ Versi lama tetap tersimpan di [halaman rilis](https://github.com/madsyair/berumu
 | [`libreoffice`](libreoffice/README.id.md) | Ekstensi LibreOffice. `./build.sh` membuat `.oxt`, `./build_deb.sh` membuat paket Ubuntu, `./build_windows.sh` membuat installer Windows |
 | [`word`](word/README.id.md) | Add-in Word, installer Windows, dan versi untuk Mac (`mac`) |
 | [`harness`](harness/README.md) | Empat pemeriksa yang dijalankan berulang: hasil LaTeX, konversi, kemudahan dan tampilan, serta fungsi |
+| [`packaging`](packaging/README.md) | Pemasangan lewat npm dan winget; sudah disiapkan, belum diterbitkan |
 
 Tidak disertakan di repositori: model pembaca gambar add-in Word (90 MB); `word/setup/get-models.sh` mengambilnya. GitHub membangun dan menguji semua installer dari kode sumber ini (`.github/workflows/installers.yml`), lalu menerbitkannya sebagai [rilis](https://github.com/madsyair/berumus/releases).
 
