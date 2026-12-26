@@ -94,9 +94,11 @@ jobs:
         with: { name: packaging, path: packaging }
       - uses: actions/download-artifact@v4
         with: { name: files, path: files }
-      - run: |
+      - env: { GH_TOKEN: '${{ github.token }}', GITHUB_TOKEN: '${{ github.token }}' } # without it GitHub may refuse the download of winget
+        run: |
           winget --version # the one of GitHub's machine does not know manifests 1.12 yet
-          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser; Repair-WinGetPackageManager -Latest -Force
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          foreach ($i in 1..4) { try { Repair-WinGetPackageManager -Latest -Force -ErrorAction Stop; break } catch { "$_"; if ($i -eq 4) { exit 1 }; Start-Sleep (30 * $i) } }
           winget --version
           winget settings --enable LocalManifestFiles
           Start-Process node -ArgumentList '-e', '"require(''http'').createServer((q,r)=>{try{r.end(require(''fs'').readFileSync(''files''+q.url))}catch{r.statusCode=404;r.end()}}).listen(8123)"'
