@@ -6,6 +6,19 @@ on:
 permissions:
   contents: read
 jobs:
+  published:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Everything the manifest and the pane ask for is on the web
+        run: |
+          at=https://madsyair.github.io/berumus
+          for u in $at/ $(grep -oE "$at/[^\"?#]+" word/mac/manifest.xml | sort -u) $at/word-mac/install.sh $at/word-mac/manifest.xml \
+              $at/word-mac/app.js $at/word-mac/office.js $at/word-mac/lib/ocr/encoder.onnx $at/word-mac/lib/ocr/ort-wasm-simd-threaded.wasm; do
+            curl -sSL -o /tmp/file -w "%{http_code} %{content_type} %{size_download} $u\n" --fail "$u" || bad=1
+          done
+          curl -sSL $at/word-mac/install.sh | sh 2>&1 | grep 'for the Mac'
+          test -z "$bad"
   mac:
     runs-on: macos-15
     timeout-minutes: 20
