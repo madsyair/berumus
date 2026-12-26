@@ -1,0 +1,31 @@
+# The pane for Word on the Mac: in Safari's engine with a stand-in for Word, its manifest, and its installer.
+name: Word for the Mac
+on:
+  push:
+    paths: ['word/src/**', 'word/mac/**', 'word/core/**', 'word/build.mjs', 'word/test/office*', 'word/test/mac.mjs', '.github/workflows/word-mac.yml']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults: { run: { working-directory: word } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && mkdir -p models && echo 'not in the repository' > models/none.txt && node build.mjs
+      - run: node test/office.mjs
+      - run: |
+          mkdir "$RUNNER_TEMP/play" && (cd "$RUNNER_TEMP/play" && npm init -y > /dev/null && npm i playwright > /dev/null && npx playwright install webkit | tail -1)
+          BROWSER=webkit PLAYWRIGHT="$RUNNER_TEMP/play/node_modules/" node test/mac.mjs
+      - run: npx --yes office-addin-manifest validate mac/manifest.xml
+      - name: Install and remove
+        run: |
+          sh mac/install.sh && { echo 'installed without Word'; exit 1; }
+          mkdir -p "$HOME/Library/Containers/com.microsoft.Word/Data"
+          (cd web-mac && python3 -m http.server 8080 > /dev/null 2>&1 &) ; sleep 2
+          sed 's|^from=.*|from=http://localhost:8080/manifest.xml|' mac/install.sh > "$RUNNER_TEMP/install.sh"
+          f="$HOME/Library/Containers/com.microsoft.Word/Data/Documents/wef/berumus.xml"
+          sh "$RUNNER_TEMP/install.sh"; cmp "$f" mac/manifest.xml
+          sh "$RUNNER_TEMP/install.sh" remove; test ! -e "$f"

@@ -56,7 +56,14 @@ FunctionEnd
 !macro REPLACE folder
   ${If} ${FileExists} "$LOCALAPPDATA\Programs\${folder}\Uninstall.exe"
     ExecWait '"$LOCALAPPDATA\Programs\${folder}\Uninstall.exe" /S _?=$LOCALAPPDATA\Programs\${folder}'
-    Delete "$LOCALAPPDATA\Programs\${folder}\Uninstall.exe"
+    ${For} $1 1 10 ; Windows may hold on to a program that has just ended, above all on ARM
+      ClearErrors
+      Delete "$LOCALAPPDATA\Programs\${folder}\Uninstall.exe"
+      ${IfNot} ${Errors}
+        ${Break}
+      ${EndIf}
+      Sleep 500
+    ${Next}
     RMDir "$LOCALAPPDATA\Programs\${folder}"
   ${EndIf}
 !macroend

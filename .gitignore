@@ -11,3 +11,4 @@ __pycache__/
 *.oxt
 *.deb
 *.exe
+/word/web-mac/

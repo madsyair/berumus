@@ -422,8 +422,10 @@ export function listEquations(pkg) {
   if (!root) return [];
   const list = fields(root).filter(isNumber), out = [];
   const count = { word: 0, mathtype: 0 };
+  let paragraph = -1;
   walk(root, (e, parent, chain) => {
     if (chain.some((c) => c.name === 'w:txbxContent')) return; // Word does not count these
+    if (e.name === 'w:p') paragraph++;
     const kind = e.name === 'm:oMath' ? 'word' : isEquationObject(e) ? 'mathtype' : null;
     if (!kind) return;
     const nth = count[kind]++; // as Word counts them, also the damaged ones
@@ -433,7 +435,7 @@ export function listEquations(pkg) {
     // The number stands in the same paragraph, or in the same row of a numbered layout.
     const f = [p, box].map((b) => b && list.filter((x) => find(b, ['w:r', 'w:fldSimple']).indexOf(x.first) >= 0)[0]).filter(Boolean)[0];
     const mark = f && f.bookmarks.filter((b) => b.name !== '_GoBack').pop();
-    out.push({ latex: latexIn(pkg, part, { name: '', attrs: [], kids: [e] }), kind, nth,
+    out.push({ latex: latexIn(pkg, part, { name: '', attrs: [], kids: [e] }), kind, nth, paragraph,
       number: f ? (mark && joinText(mark.texts)) || joinText(f.texts) : '', bookmark: mark ? mark.name : null });
   });
   return out;
@@ -785,13 +787,13 @@ function cutPrefix(parent, first, only) {
   return m[2];
 }
 
-/** Count the numbers again in this format and update what refers to them; add missing bookmarks. */
-function refresh(pkg, root, format) {
+/** Count the numbers again in this format, or take those that are given, and update what refers to them; add missing bookmarks. */
+function refresh(pkg, root, format, wanted) {
   const set = (f, v) => f.texts.forEach((t, i) => { t.kids = i ? [] : [encode('' + v)]; });
   const parents = [];
   walk(root, (e, parent) => { if (e.name === 'w:r' || e.name === 'w:fldSimple') parents.push([e, parent]); });
   const parentOf = (e) => parents.filter((x) => x[0] === e)[0][1];
-  const events = numberEvents(pkg, root), { numbers } = countNumbers(events, format.by, format.separator), label = {}, old = {};
+  const events = numberEvents(pkg, root), numbers = wanted || countNumbers(events, format.by, format.separator).numbers, label = {}, old = {};
   let id = newId();
   events.filter((e) => e.number).forEach(({ field: f }, i) => {
     const at = numbers[i], a = parentOf(f.first), own = f.bookmarks.filter((b) => a.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
@@ -868,6 +870,134 @@ export function formatAll(pkg, look, picture) {
     pkg.prune(part, ids);
   });
   return result;
+}
+
+// ------------------------------------------------------------- numbers of an open document, for Word on the Mac
+
+const OPENERS = '([{<', CLOSERS = ')]}>';
+
+/** The text next to a field or bookmark: { run, text } of the last words before or the first behind, in the same paragraph. */
+function beside(parent, e, step) {
+  for (let i = parent.kids.indexOf(e) + step; parent.kids[i]; i += step) {
+    const k = parent.kids[i];
+    if (k.name === 'w:r') {
+      const t = elems(k).filter((x) => x.name !== 'w:rPr'), x = step < 0 ? t[t.length - 1] : t[0];
+      return x && x.name === 'w:t' && textOf(x) ? x : null;
+    }
+    if (typeof k !== 'string' && LAYOUT.indexOf(k.name) < 0) return null;
+  }
+  return null;
+}
+
+/** The brackets around the stretch from first to last: "()", "[]", or "" without a pair. */
+function around(parent, first, last) {
+  const a = beside(parent, first, -1), b = beside(parent, last, 1);
+  const open = a ? textOf(a).slice(-1) : '', close = b ? textOf(b)[0] : '';
+  return open && close && OPENERS.indexOf(open) >= 0 && OPENERS.indexOf(open) === CLOSERS.indexOf(close) ? open + close : '';
+}
+
+function bracket(parent, first, last, brackets) {
+  const there = around(parent, first, last);
+  if (there === brackets) return;
+  if (there) {
+    const a = beside(parent, first, -1), b = beside(parent, last, 1);
+    a.kids = [encode(textOf(a).slice(0, -1))];
+    b.kids = [encode(textOf(b).slice(1))];
+  }
+  if (!brackets) return;
+  parent.kids.splice(parent.kids.indexOf(last) + 1, 0, fragment(text(brackets[1])));
+  parent.kids.splice(parent.kids.indexOf(first), 0, fragment(text(brackets[0])));
+}
+
+/** Where a number stands: { parent, first, last }, with its bookmark when it has one. */
+function stretch(root, f) {
+  let parent = null;
+  walk(root, (e, p) => { if (e === f.first) parent = p; });
+  const own = f.bookmarks.filter((b) => parent.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
+  const end = own && parent.kids.filter((k) => k.name === 'w:bookmarkEnd' && attr(k, 'w:id') === attr(own.start, 'w:id'))[0];
+  return end ? { parent, first: own.start, last: end } : { parent, first: f.first, last: f.last };
+}
+
+/** What counts in the open document, as the add-in in Word for Windows tells it (addin/WordDocument.cs). */
+export function textEvents(pkg) {
+  const root = pkg.root('word/document.xml');
+  const heads = [], out = numberEvents(pkg, root);
+  walk(root, (e) => { if (e.name === 'w:p') find(e, 'w:bookmarkStart').forEach((b) => { if (readPoint(attr(b, 'w:name'))) heads.push([attr(b, 'w:name'), find(e, 'w:t').map(textOf).join('')]); }); });
+  return out.map((e) => {
+    if (e.set) {
+      const [name, words] = heads.shift();
+      return { name, text: words.trim() };
+    }
+    if (!e.number) return e;
+    const { parent, first, last } = stretch(root, e.field);
+    let prefix = '';
+    if (first !== e.field.first) {
+      const kids = parent.kids.slice(parent.kids.indexOf(first), parent.kids.indexOf(e.field.first));
+      prefix = kids.map((k) => find({ name: '', attrs: [], kids: [k] }, 'w:t').map(textOf).join('')).join('').trim();
+    } else {
+      const t = beside(parent, first, -1), m = t && /(?:^|[([{<\s])((?:(?:\d{1,3}|[A-Z])[.-]){1,2})$/.exec(textOf(t));
+      if (m) {
+        const cut = textOf(t).slice(0, -m[1].length).slice(-1), b = beside(parent, last, 1), close = b ? textOf(b)[0] : '';
+        return { number: true, prefix: m[1], start: e.start, brackets: cut && close && OPENERS.indexOf(cut) >= 0 && OPENERS.indexOf(cut) === CLOSERS.indexOf(close) ? cut + close : '' };
+      }
+    }
+    return { number: true, prefix, start: e.start, brackets: around(parent, first, last) };
+  });
+}
+
+/** Give the numbers of an open document their new form.  wanted: [{ prefix, code }] as from numbering.js.
+ *  -> the paragraphs to be replaced: [{ nth (among all paragraphs outside text boxes), text (as it was), xml (of the paragraph) }], or null when
+ *  the document holds another count of numbers */
+export function renumberText(pkg, wanted, brackets) {
+  const root = pkg.root('word/document.xml'), before = [], events = textEvents(pkg).filter((e) => e.number);
+  if (events.length !== wanted.length) return null;
+  if (!events.length) return [];
+  walk(root, (e, parent, chain) => {
+    if (e.name === 'w:p' && !chain.some((c) => c.name === 'w:txbxContent')) before.push({ e, xml: serialize(e), text: find(e, 'w:t').map(textOf).join('') });
+  });
+  let n = 0;
+  refresh(pkg, root, null, wanted.map(({ prefix, code }) => {
+    const start = +(/\\r\s*(\d+)/.exec(code) || [0, 0])[1];
+    n = start || n + 1;
+    return { prefix, start, n };
+  }));
+  const old = events[0].brackets, all = fields(root);
+  all.filter(isNumber).forEach((f) => { const s = stretch(root, f); bracket(s.parent, s.first, s.last, brackets); });
+  // References had the brackets of the numbers; where the user took them away they stay away.
+  if (old !== brackets) {
+    all.filter((f) => /^\s*REF\s+"?Eq_/i.test(f.code)).forEach((f) => {
+      const s = stretch(root, { first: f.first, last: f.last, bookmarks: [] });
+      if (around(s.parent, s.first, s.last) === old) bracket(s.parent, s.first, s.last, brackets);
+    });
+  }
+  return before.map(({ e, xml, text: words }, nth) => ({ nth, text: words, xml: serialize(e), same: serialize(e) === xml })).filter((p) => !p.same);
+}
+
+/** The XML of a paragraph with other content, and everything that content needs. */
+export function swapParagraph(source, paragraph) {
+  const { root } = parse(source.replace(/^\ufeff/, ''));
+  const part = elems(root).filter((p) => attr(p, 'pkg:name') === '/word/document.xml')[0];
+  const body = child(elems(child(part, 'pkg:xmlData'))[0], 'w:body'), old = find(body, 'w:p')[0], news = fragment(paragraph);
+  // Its own ids for pictures and objects are those of this package, not of the whole document.
+  const ids = (p) => find(p, ['a:blip', 'v:imagedata', 'o:OLEObject', 'w:hyperlink']);
+  const from = ids(old);
+  ids(news).forEach((e, i) => { if (from[i]) e.attrs = from[i].attrs; });
+  const layout = child(old, 'w:pPr');
+  news.kids = (layout ? [layout] : []).concat(news.kids.filter((k) => k.name !== 'w:pPr'));
+  body.kids = [news];
+  return serialize(root);
+}
+
+/** Document XML with nothing but its nth equation of a kind, for telling which one it is. */
+export function singleEquation(source, kind, nth) {
+  const { root } = parse(source.replace(/^\ufeff/, '')), part = elems(root).filter((p) => attr(p, 'pkg:name') === '/word/document.xml')[0];
+  const body = child(elems(child(part, 'pkg:xmlData'))[0], 'w:body'), found = [];
+  walk(body, (e, parent, chain) => {
+    if (!chain.some((c) => c.name === 'w:txbxContent') && (kind === 'word' ? e.name === 'm:oMath' : isEquationObject(e))) found.push(e);
+  });
+  const e = found[nth];
+  body.kids = e ? [{ name: 'w:p', attrs: [], kids: [e.name === 'm:oMath' ? e : { name: 'w:r', attrs: [], kids: [e] }] }] : [];
+  return serialize(root);
 }
 
 /** Every equation tree in the document, in order. */

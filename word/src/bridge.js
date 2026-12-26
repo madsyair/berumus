@@ -2,7 +2,7 @@
 // and the buttons of the ribbon arrive as { command }.
 import { EqError } from './ast.js';
 
-const port = window.chrome && window.chrome.webview;
+const port = window.BerumusPort || (window.chrome && window.chrome.webview); // Word on the Mac: office.js
 const open = {};
 let last = 0, onCommand = null;
 

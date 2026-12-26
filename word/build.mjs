@@ -32,6 +32,22 @@ await esbuild.build({ entryPoints: ['src/ocr-worker.js'], bundle: true, format: 
   .forEach((f) => fs.copyFileSync('node_modules/onnxruntime-web/dist/' + f, out + '/lib/ocr/' + f));
 fs.readdirSync('models').forEach((f) => fs.copyFileSync('models/' + f, out + '/lib/ocr/' + f));
 fs.cpSync('assets', out + '/assets', { recursive: true });
+// For Word on the Mac the same pages, opened from the internet with Office.js: a folder of its own, for GitHub Pages.
+const mac = 'web-mac';
+fs.rmSync(mac, { recursive: true, force: true });
+fs.cpSync(out, mac, { recursive: true });
+await esbuild.build({ entryPoints: ['src/office.js'], bundle: true, format: 'iife', target: 'es2020', charset: 'utf8', outfile: mac + '/office.js' });
+fs.cpSync('mac/icons', mac + '/icons', { recursive: true });
+['manifest.xml', 'install.sh'].forEach((f) => fs.copyFileSync('mac/' + f, mac + '/' + f));
+const page = fs.readFileSync(out + '/index.html', 'utf8'), scripts = [];
+// The pane's own scripts wait until Word has answered.
+const waiting = page.replace(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>\n?/g, (all, src, code) => {
+  if (src === 'lib/polyfill.js') return '';
+  scripts.push(src ? { src } : { code });
+  return '';
+});
+fs.writeFileSync(mac + '/index.html', waiting.replace('</body>', '<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>\n<script src="office.js"></script>\n<script>\n' +
+  fs.readFileSync('mac/start.js', 'utf8').replace('SCRIPTS', () => JSON.stringify(scripts).replace(/<\//g, '<\\/')) + '</script>\n</body>'));
 ['app.js', 'lib/polyfill.js', 'lib/core/berumus.js', 'lib/core/berumus-fallback.js'].concat(MATHJAX.map((f) => 'lib/mathjax/' + f)).forEach((f) => {
   acorn.parse(fs.readFileSync(out + '/' + f, 'utf8'), { ecmaVersion: 5 });
 });
