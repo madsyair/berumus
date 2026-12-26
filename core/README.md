@@ -7,7 +7,8 @@ One Rust library that reads, writes, converts and typesets equations, shared by 
 | `berumus.wasm` | Word: Microsoft 365 and Word 2019 with the Edge engine |
 | `berumus-fallback.js` | Word 2019 with the Internet Explorer engine, which has no WebAssembly. The same code as plain ES5 |
 | `libberumus-x86_64.so`, `libberumus-aarch64.so` | LibreOffice on Linux, glibc 2.17 or later |
-| `berumus-x86_64.dll`, `berumus-i686.dll` | LibreOffice on Windows 10 or later, 64-bit and 32-bit |
+| `berumus-x86_64.dll`, `berumus-i686.dll`, `berumus-aarch64.dll` | LibreOffice on Windows 10 or later, 64-bit, 32-bit and ARM |
+| `libberumus-aarch64.dylib`, `libberumus-x86_64.dylib` | LibreOffice on macOS 11 or later, Apple silicon and Intel |
 
 Loaders are in `bindings/`: `berumus.js` (ES5, picks the build that works) and `berumus.py` (ctypes only). Usage is at the top of each.
 The WebAssembly module needs `'wasm-unsafe-eval'` in the page's content security policy, if the page has one.

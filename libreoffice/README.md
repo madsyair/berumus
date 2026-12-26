@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `berumus-libreoffice_0.8.0_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.9.0_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./berumus-libreoffice_0.8.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.9.0_all.deb
 
 4. Open Writer. The menu bar has a **Berumus** menu.
 
@@ -31,7 +31,20 @@ LibreOffice from Snap, Flatpak or libreoffice.org does not read this package. Us
 
 To remove it: Settings > Apps > Berumus for LibreOffice. If the installer cannot find LibreOffice, for example the one from the Microsoft Store, add `berumus-libreoffice.oxt` with Tools > Extensions > Add.
 
+The installer and the extension are for Intel/AMD and for ARM (LibreOffice for ARM as well as the one for Intel/AMD).
+
 This is not the Word add-in, which has its own installer. Both can be installed together.
+
+## Install on the Mac
+
+1. Open LibreOffice (7.4 or later, for Apple silicon or Intel) and choose **Tools > Extension Manager > Add**.
+2. Pick `berumus-libreoffice.oxt`, then quit LibreOffice with Command+Q and open it again. Writer has a **Berumus** menu.
+
+To remove it: the same window, **Berumus**, **Remove**.
+
+On the Mac, Alt in the shortcuts below is Option, and Ctrl+Alt+Q is Control+Option+Q. Do not use Command there: Command+Q ends LibreOffice, and with Shift it logs you out.
+
+## Language
 
 The interface is in English. For Indonesian choose **Berumus > Bahasa Indonesia**. Dialogs change at once, the menu when LibreOffice is restarted.
 
@@ -64,13 +77,13 @@ Symbol palette, symbol search, matrices of any size, colour, and a page "My equa
 
 ## Equations from pictures
 
-The recogniser runs on your own computer; pictures are not sent anywhere. At first use the extension asks to download about 250 MB from github.com and pypi.org. On Ubuntu it needs the package `python3-venv`; on Windows it also downloads its own copy of Python from nuget.org and needs 64-bit Windows.
+The recogniser runs on your own computer; pictures are not sent anywhere. At first use the extension asks to download about 250 MB from github.com and pypi.org. On Ubuntu it needs the package `python3-venv`; on Windows it also downloads its own copy of Python from nuget.org and needs 64-bit Windows; on the Mac that copy comes from github.com, and an Apple silicon Mac needs macOS 14 or later.
 
 Of 144 clean test pictures (18 equations, two fonts, four resolutions) 126 were read exactly. Matrices and case distinctions are often misread. Handwriting has not been tested. Always compare the result with the picture before inserting it.
 
 ## Limits
 
-- Tested with LibreOffice 24.2 on Ubuntu 24.04, and with the 32-bit LibreOffice 25.2 for Windows under Wine, not on Windows itself. Not tested in the real MathType or Word.
+- Tested at each change (`.github/workflows/libreoffice.yml`) with LibreOffice 24.2 on Ubuntu 24.04 and LibreOffice 26.8 on Windows, both on Intel/AMD and ARM, and LibreOffice 26.8 on macOS 15, Apple silicon and Intel: installing, converting LaTeX in a document, MathType objects, DOCX, PDF and the picture reader. The windows of the extension were not looked at on Windows and the Mac. Not tested in the real MathType or Word.
 - Equations are typed in the source box with a live preview, not directly on the picture.
 - Works in Writer only.
 - With the look "LibreOffice Math formula", LibreOffice 24.2 itself can stop on a rare long formula (a memory fault in its Math module; about one random long formula in thousands). The other looks do not use that module.
@@ -89,6 +102,6 @@ Berumus is an independent project, not made or endorsed by the owners of MathTyp
     ./build_windows.sh      # needs NSIS
     python3 -m unittest discover -s tests
 
-Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Intel/AMD and ARM Linux and for Windows on Intel/AMD). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `BERUMUS_CORE=python soffice`.
+Reading, writing and drawing equations is done by a Rust library shared with the Word add-in (`pythonpath/mtmath/lib`, for Linux, Windows and the Mac, on Intel/AMD and ARM). On other systems the Python modules in the same folder do the work; they do not know size commands such as `\large` and read MathType 3 equations less exactly, and Cambria Math then also needs `python3-fonttools`. To try them: `BERUMUS_CORE=python soffice`.
 
 Berumus is under the MIT licence, copyright (c) 2026 Achmad Syahrul Choir. Its text and the licences of the fonts, the library and the recogniser are in the folder `licences`.

@@ -16,4 +16,6 @@ About 21,000 checks and 40 seconds a round on four processors. Results are in `o
 
 Needs Ubuntu 24.04 with LibreOffice 24.2 and python3-uno, texlive (latex-extra, fonts-extra, luatex), pandoc, Ruby with the gem mathtype_to_mathml, Node.js with playwright in `/opt/node-tools` and Google Chrome, Python with numpy and Pillow. Build the core and the Word pane first. `EQ_CORE`, `EQ_LO`, `EQ_WORD`, `EQ_LIB` and `EQ_OUT` name other places.
 
+`system_check.py` is a short check of the installed extension in real LibreOffice on any system. GitHub runs it on Ubuntu, Windows and the Mac, on Intel/AMD and ARM (`.github/workflows/libreoffice.yml`).
+
 **Not covered:** real Word, real MathType, Windows, Internet Explorer's engine, Cambria Math, reading equations from pictures. Word is played by a small stand-in.

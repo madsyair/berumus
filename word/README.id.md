@@ -64,7 +64,17 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 - Pemasangan, tab, dan panel sudah diuji di Windows dengan tiruan Word. Di Word asli (Microsoft 365), tab, panel, dan penyisipan sudah berjalan, dan MathType 7 membuka objeknya. Bagian lain belum diuji di sana.
 - Pembaca gambar memerlukan beberapa detik (sekitar 4 sampai 15) dan masih sering salah pada matriks, bentuk per kasus, dan aksen. Bandingkan hasilnya dengan gambar.
 - Huruf Cambria Math dan huruf lain milik Anda hanya berlaku untuk persamaan Word. Objek persamaan memakai huruf yang ikut dipasang; simbol yang tidak ada di huruf itu digambar dengan STIX Two.
-- Tidak bisa dipakai di Word untuk Android, Mac, dan web.
+- Tidak bisa dipakai di Word untuk Android dan web. Untuk Mac ada versi tersendiri, lihat di bawah.
+- Di Windows ARM dipakai installer yang sama; sudah diuji di sana dengan tiruan Word.
+
+## Word di Mac
+
+Word di Mac tidak menerima add-in COM, jadi panel yang sama dipasang sebagai add-in web. Cara memasangnya ada di [README utama](../README.id.md#word-di-mac). Versi ini baru diuji dengan tiruan Word, belum di Word asli untuk Mac. Bedanya dengan Windows:
+
+- Panelnya membutuhkan internet. Pembaca gambar mengunduh sekitar 100 MB saat pertama dipakai.
+- **Persamaan berikutnya** menaruh kursor di depan paragrafnya, tidak memilih persamaannya. Untuk mengubah persamaan di dalam kalimat, pilih dulu persamaannya.
+- Undo mungkin perlu beberapa kali.
+- Bahasa tab mengikuti bahasa Word, bukan bahasa panel.
 
 ## Membangun ulang
 

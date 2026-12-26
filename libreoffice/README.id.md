@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `berumus-libreoffice_0.8.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.9.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./berumus-libreoffice_0.8.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.9.0_all.deb
 
 4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
@@ -33,7 +33,18 @@ Tampilan bawaannya bahasa Inggris. Untuk berganti, pilih **Berumus > Bahasa Indo
 
 Untuk melepas: Settings > Apps > Berumus for LibreOffice. Jika installer tidak menemukan LibreOffice, misalnya yang berasal dari Microsoft Store, tambahkan `berumus-libreoffice.oxt` lewat Perkakas > Ekstensi > Tambah.
 
+Installer dan ekstensinya cocok untuk Intel/AMD dan ARM (LibreOffice versi ARM maupun versi Intel/AMD).
+
 Ini bukan add-in Word, yang punya installer sendiri. Keduanya bisa dipasang bersamaan.
+
+## Memasang di Mac
+
+1. Buka LibreOffice (7.4 ke atas, versi Apple Silicon atau Intel), lalu pilih **Perkakas > Manajer Ekstensi > Tambah**.
+2. Pilih `berumus-libreoffice.oxt`, tutup LibreOffice dengan Command+Q, lalu buka lagi. Menu **Berumus** muncul di Writer.
+
+Untuk melepas: jendela yang sama, pilih **Berumus**, lalu **Hapus**.
+
+Di Mac, Alt pada pintasan di bawah adalah Option, dan Ctrl+Alt+Q menjadi Control+Option+Q. Jangan memakai Command: Command+Q menutup LibreOffice, dan jika ditambah Shift Anda keluar dari akun Mac.
 
 ## Isi menu Berumus
 
@@ -64,13 +75,13 @@ Palet simbol, pencarian simbol, matriks ukuran bebas, warna, dan halaman "Persam
 
 ## Persamaan dari gambar
 
-Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Di Ubuntu, paket `python3-venv` diperlukan. Di Windows, ekstensi juga mengunduh salinan Python sendiri dari nuget.org, dan Windows-nya harus 64-bit.
+Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Di Ubuntu, paket `python3-venv` diperlukan. Di Windows, ekstensi juga mengunduh salinan Python sendiri dari nuget.org, dan Windows-nya harus 64-bit. Di Mac salinan itu diambil dari github.com, dan Mac Apple Silicon memerlukan macOS 14 ke atas.
 
 Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terbaca persis. Matriks dan rumus bercabang sering salah baca. Tulisan tangan belum diuji. Selalu cocokkan hasilnya dengan gambarnya sebelum menyisipkan.
 
 ## Batasan
 
-- Diuji di LibreOffice 24.2 pada Ubuntu 24.04, dan di LibreOffice 25.2 versi Windows 32-bit lewat Wine, bukan di Windows langsung. Belum diuji di MathType atau Word yang asli.
+- Setiap ada perubahan, ekstensi diuji (`.github/workflows/libreoffice.yml`) di LibreOffice 24.2 pada Ubuntu 24.04 dan LibreOffice 26.8 pada Windows, masing-masing Intel/AMD dan ARM, serta LibreOffice 26.8 pada macOS 15, Apple Silicon dan Intel. Yang diuji: pemasangan, konversi LaTeX di dokumen, objek MathType, DOCX, PDF, dan pembaca gambar. Tampilan jendela ekstensi di Windows dan Mac belum diperiksa. Belum diuji di MathType atau Word yang asli.
 - Persamaan diketik di kotak kode dengan pratinjau langsung, tidak langsung di atas gambarnya.
 - Hanya bekerja di Writer.
 - Dengan tampilan "Rumus LibreOffice Math", LibreOffice 24.2 sendiri bisa berhenti pada rumus panjang tertentu yang jarang ditemui (kesalahan memori di modul Math-nya; sekitar satu dari ribuan rumus acak yang panjang). Tampilan lain tidak memakai modul itu.
@@ -89,6 +100,6 @@ Berumus adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathType,
     ./build_windows.sh      # perlu NSIS
     python3 -m unittest discover -s tests
 
-Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux Intel/AMD dan ARM serta Windows Intel/AMD). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `BERUMUS_CORE=python soffice`.
+Pembacaan, penulisan, dan penggambaran persamaan dikerjakan oleh pustaka Rust yang sama dengan add-in Word (`pythonpath/mtmath/lib`, untuk Linux, Windows, dan Mac, masing-masing Intel/AMD dan ARM). Di sistem lain, modul Python di folder yang sama menggantikannya. Modul itu tidak mengenal perintah ukuran seperti `\large` dan kurang teliti membaca persamaan MathType 3, dan Cambria Math juga memerlukan `python3-fonttools`. Untuk mencobanya: `BERUMUS_CORE=python soffice`.
 
 Berumus berlisensi MIT, hak cipta (c) 2026 Achmad Syahrul Choir. Teksnya serta lisensi huruf, pustaka, dan model ada di folder `licences`.
