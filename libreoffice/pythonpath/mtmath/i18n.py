@@ -35,6 +35,23 @@ INDONESIAN = {
     "Number this equation": "Beri nomor persamaan ini",
     "Number all display equations": "Beri nomor semua persamaan yang berdiri sendiri",
     "Insert equation reference…": "Sisipkan rujukan persamaan…",
+    "About Berumus…": "Tentang Berumus…",
+    "About Berumus": "Tentang Berumus",
+    "Equation editor for Word and LibreOffice. It opens and writes MathType equations, "
+    "converts from and to LaTeX, and numbers equations.":
+        "Editor persamaan untuk Word dan LibreOffice. Berumus membuka dan menulis persamaan "
+        "MathType, mengonversi dari dan ke LaTeX, serta memberi nomor persamaan.",
+    "Download and new versions: github.com/madsyair/berumus":
+        "Unduhan dan versi baru: github.com/madsyair/berumus",
+    "Guide, help and source code": "Petunjuk, bantuan, dan kode sumber",
+    "Free software under the MIT licence: you may use, change and share it.":
+        "Perangkat lunak bebas berlisensi MIT: boleh dipakai, diubah, dan dibagikan.",
+    "MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or "
+    "supported by them. Parts made by others have licences of their own.":
+        "MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan buatan "
+        "mereka dan tidak didukung oleh mereka. Bagian buatan pihak lain memiliki lisensi sendiri.",
+    "Text of the licence": "Teks lisensi",
+    "Close": "Tutup",
     "Bahasa Indonesia": "English",       # the entry names the other language
     # messages of the menu commands
     "Open a Writer document first.": "Buka dokumen Writer terlebih dahulu.",

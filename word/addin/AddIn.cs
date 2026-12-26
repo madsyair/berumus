@@ -192,6 +192,7 @@ namespace Berumus
             { "following", new[] { "Next equation", "Go to the equation after the cursor.", "Persamaan berikutnya", "Pergi ke persamaan setelah kursor." } },
             { "convert", new[] { "Convert document", "Convert all equations of a document between Word, MathType and LaTeX, also to [tex]…[/tex].", "Konversi dokumen", "Mengonversi semua persamaan antara Word, MathType, dan LaTeX, juga ke [tex]…[/tex]." } },
             { "settings", new[] { "Settings", "Font, size and colour.", "Setelan", "Huruf, ukuran, dan warna." } },
+            { "about", new[] { "About Berumus", "Version, download address and licence.", "Tentang Berumus", "Versi, alamat unduhan, dan lisensi." } },
             { "failed", new[] { "Berumus could not do this.", "", "Berumus tidak bisa melakukan ini.", "" } },
             { "runtime", new[] { "The editor needs the free Microsoft Edge WebView2 Runtime. Install it, then choose the button again.", "Download from Microsoft",
                 "Editor membutuhkan Microsoft Edge WebView2 Runtime yang gratis. Pasang dahulu, lalu tekan lagi tombolnya.", "Unduh dari Microsoft" } },

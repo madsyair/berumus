@@ -293,7 +293,7 @@ public static class Program
         Array none = new object[0];
         ((IDTExtensibility2)addIn).OnConnection(word, 0, null, ref none);
         ((ICustomTaskPaneConsumer)addIn).CTPFactoryAvailable(factory);
-        foreach (var id in new[] { "new", "load", "toggle", "fromlatex", "number", "numbering", "renew", "previous", "following", "convert", "settings" })
+        foreach (var id in new[] { "new", "load", "toggle", "fromlatex", "number", "numbering", "renew", "previous", "following", "convert", "settings", "about" })
         {
             var c = new Control { Id = id };
             Check("button " + id, addIn.GetLabel(c) != id && addIn.GetTip(c) != "" && addIn.GetImage(c) != null);
@@ -370,6 +370,9 @@ public static class Program
         addIn.OnButton(new Control { Id = "settings" });
         await Task.Delay(300);
         await picture("settings");
+        addIn.OnButton(new Control { Id = "about" });
+        await Task.Delay(500);
+        await picture("about");
         ((IDTExtensibility2)addIn).OnDisconnection(0, ref none);
     }
 }

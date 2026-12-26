@@ -84,6 +84,7 @@ with Office(tempfile.mkdtemp(prefix="fi-dialogs")) as office:
         "format": lambda: dialogs.FormatDialog(ctx, None, True, style), "number": lambda: dialogs.NumberDialog(ctx, None, settings.load(ctx)),
         "chapter": lambda: dialogs.PointDialog(ctx, None, [("EqSet_3_x_1", "Bab 3")], None, None), "chapter, none yet": lambda: dialogs.PointDialog(ctx, None, [], None, None),
         "reference": lambda: picker(ctx, office),
+        "about": lambda: dialogs.AboutDialog(ctx, None),
         "export": lambda: dialogs.ExportDialog(ctx, None, "/tmp"),
     }
     for language in sys.argv[2:]:

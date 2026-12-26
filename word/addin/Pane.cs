@@ -20,6 +20,7 @@ namespace Berumus
         // A name that never exists on the internet (RFC 2606).  It is from the time when this program was called FormulaInk:
         // the browser engine keeps favourites and settings under this name, so another one would lose them.
         const string Address = "formulaink.example";
+        const string Site = "https://github.com/madsyair/berumus";
         const string RuntimePage = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 100 };
         readonly Queue<string> waiting = new Queue<string>();
@@ -76,7 +77,11 @@ namespace Berumus
                 core.Settings.IsZoomControlEnabled = false;
                 core.SetVirtualHostNameToFolderMapping(Address, Path.Combine(Log.Home, "web"), CoreWebView2HostResourceAccessKind.Allow);
                 core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Address + "/", StringComparison.Ordinal)) e.Cancel = true; };
-                core.NewWindowRequested += (s, e) => { e.Handled = true; };
+                core.NewWindowRequested += (s, e) =>
+                {
+                    e.Handled = true;
+                    if (e.Uri == Site || e.Uri.StartsWith(Site + "/", StringComparison.Ordinal)) Process.Start(e.Uri); // in the browser
+                };
                 core.WebMessageReceived += (s, e) =>
                 {
                     string text = e.TryGetWebMessageAsString();

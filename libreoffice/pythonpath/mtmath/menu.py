@@ -49,6 +49,7 @@ MENU = [
     ]),
     ("B2",),
     ("B3", "Bahasa Indonesia", "language"),
+    ("B4", "About Berumus…", "about"),
 ]
 # key and modifiers (MOD1 Ctrl, MOD2 Alt) -> command; the first four are MathType's own.
 # On a Mac MOD1 is Command, and with Q that ends the program or the session: there it is Control, MOD3,

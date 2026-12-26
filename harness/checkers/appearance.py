@@ -40,7 +40,7 @@ def main():
     for name, english in texts.get("en", {}).items():
         for a, b in zip(english, texts.get("id", {}).get(name, [])):
             if a:
-                report.test(a != b or SAME.match(a), "not translated", "%s: %s" % (name, a))
+                report.test(a != b or SAME.match(a) or re.match(r"https://|Berumus [\d.]+$", a), "not translated", "%s: %s" % (name, a))
     return report.finish()
 
 

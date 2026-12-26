@@ -86,6 +86,7 @@ function translate() {
     e.setAttribute('aria-label', e.placeholder);
   });
   document.title = tr('title');
+  $('version').textContent = tr('about.version', BERUMUS_VERSION); // from package.json: build.mjs
   Array.prototype.forEach.call($('groups').children, (b) => { b.title = tr('p.' + b.value); b.setAttribute('aria-label', b.title); });
   $('insert').firstChild.data = tr(state.editing === null ? 'insert' : 'update');
   $('latex').setAttribute('aria-label', tr('latex'));
@@ -848,6 +849,9 @@ function fromRibbon(command) {
   } else if (command === 'fromlatex') {
     openTab('convert');
     $(command).click();
+  } else if (command === 'about') {
+    openTab('settings');
+    $('about').scrollIntoView();
   } else if (TABS.indexOf(command) > 0) openTab(command);
   else {
     openTab(command === 'renew' ? 'number' : 'edit');

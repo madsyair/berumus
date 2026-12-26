@@ -14,9 +14,7 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- Word: Berumus did not start if the user's folder under `C:\Users` has a space or an accented letter in its name. Repaired: please install this version. / Word: Berumus tidak berjalan jika nama folder pengguna di `C:\Users` memakai spasi atau huruf beraksen. Sudah diperbaiki, jadi pasanglah versi ini.
-- Word: the report `check.txt` now also holds Word's own answer when it cannot load Berumus. / Word: laporan `check.txt` kini juga memuat jawaban Word sendiri jika Berumus gagal dimuat.
-- LibreOffice: unchanged. / LibreOffice: tidak berubah.
+- **About Berumus** in the Berumus tab of Word and in the Berumus menu of LibreOffice: version, download address, guide and licence. / **Tentang Berumus** di tab Berumus di Word dan di menu Berumus di LibreOffice: versi, alamat unduhan, petunjuk, dan lisensi.
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.

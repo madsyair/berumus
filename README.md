@@ -15,12 +15,12 @@ Install one file for each program you use.
 
 | Your program | Download and install | Version |
 |---|---|---|
-| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.7.3 |
-| **Microsoft Word** on the Mac (trial version) | No file: one [command in Terminal](#word-on-the-mac) | 1.7.0 |
-| **LibreOffice** on Windows, Intel/AMD or ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.9.1 |
-| **LibreOffice** on Ubuntu or Debian, Intel/AMD or ARM | [`berumus-libreoffice_0.9.1_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.9.1_all.deb) | 0.9.1 |
-| **LibreOffice** on the Mac, Apple silicon or Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.9.1 |
-| LibreOffice from Snap, Flatpak or the Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.9.1 |
+| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.8.0 |
+| **Microsoft Word** on the Mac (trial version) | No file: one [command in Terminal](#word-on-the-mac) | 1.8.0 |
+| **LibreOffice** on Windows, Intel/AMD or ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.10.0 |
+| **LibreOffice** on Ubuntu or Debian, Intel/AMD or ARM | [`berumus-libreoffice_0.10.0_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.10.0_all.deb) | 0.10.0 |
+| **LibreOffice** on the Mac, Apple silicon or Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.10.0 |
+| LibreOffice from Snap, Flatpak or the Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.10.0 |
 
 If you use both Word and LibreOffice, install both. The same file serves both kinds of processor; Berumus picks the right part itself. You need no other file of this repository.
 
@@ -32,7 +32,7 @@ For Windows there are also MSI packages, for those who prefer them or install on
 - **Windows (`.msi`)**: the same, with its windows in English only. It replaces a version installed by the `.exe` and keeps your settings. To go back to the `.exe`, uninstall the MSI version first. It installs for the current user, without administrator rights; silently with `msiexec /i Berumus-Word.msi /qn`. Windows may warn about it as well.
 - **Ubuntu or Debian (`.deb`)**: close LibreOffice and run this in the download folder:
 
-      sudo apt install ./berumus-libreoffice_0.9.1_all.deb
+      sudo apt install ./berumus-libreoffice_0.10.0_all.deb
 
 - **`.oxt`**: in LibreOffice choose **Tools > Extension Manager > Add**, pick the file, and restart LibreOffice. On the Mac, quit it with Command+Q before you open it again.
 

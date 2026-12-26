@@ -18,6 +18,7 @@
         <group id="GroupDocument" getLabel="GetLabel">
           <button id="convert" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
           <button id="settings" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="about" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
         </group>
       </tab>
     </tabs>

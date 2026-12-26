@@ -34,6 +34,9 @@ class Commands(unohelper.Base, XJobExecutor):
                 self.do_language()
                 return
             self.translate_menu()       # a new version may have added entries
+            if command == "about":
+                self.do_about()
+                return
             doc = self.desktop.getCurrentComponent()
             if doc is None or not doc.supportsService("com.sun.star.text.TextDocument"):
                 self.message(tr("Open a Writer document first."), True)
@@ -127,6 +130,10 @@ class Commands(unohelper.Base, XJobExecutor):
         self.translate_menu()
         self.message(tr(
             "The interface is now in English. The menu follows when LibreOffice is restarted."))
+
+    def do_about(self, doc=None):
+        from mtmath.dialogs import AboutDialog
+        AboutDialog(self.ctx, self.window()).run()
 
     def do_edit(self, doc):
         from mtmath import office

@@ -7,7 +7,7 @@ import * as acorn from 'acorn';
 const out = 'web';
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out + '/lib', { recursive: true });
-const { outputFiles } = await esbuild.build({ entryPoints: ['src/app.js'], bundle: true, write: false, format: 'iife', target: 'es2020', charset: 'utf8' });
+const { outputFiles } = await esbuild.build({ entryPoints: ['src/app.js'], bundle: true, write: false, define: { BERUMUS_VERSION: JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version) }, format: 'iife', target: 'es2020', charset: 'utf8' });
 const { code } = await babel.transformAsync(outputFiles[0].text, {
   configFile: false, babelrc: false, compact: false, sourceType: 'script', comments: false,
   presets: [['@babel/preset-env', { targets: { ie: '11' }, modules: false }]],

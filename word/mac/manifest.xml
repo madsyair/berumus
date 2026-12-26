@@ -113,6 +113,12 @@
                   <Icon><bt:Image size="16" resid="settings.16"/><bt:Image size="32" resid="settings.32"/><bt:Image size="80" resid="settings.80"/></Icon>
                   <Action xsi:type="ExecuteFunction"><FunctionName>settings</FunctionName></Action>
                 </Control>
+                <Control xsi:type="Button" id="Berumus.about">
+                  <Label resid="about.Label"/>
+                  <Supertip><Title resid="about.Label"/><Description resid="about.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="about.16"/><bt:Image size="32" resid="about.32"/><bt:Image size="80" resid="about.80"/></Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>about</FunctionName></Action>
+                </Control>
               </Group>
               <Label resid="Tab.Label"/>
             </CustomTab>
@@ -155,6 +161,9 @@
         <bt:Image id="settings.16" DefaultValue="https://madsyair.github.io/berumus/word-mac/icons/settings-16.png"/>
         <bt:Image id="settings.32" DefaultValue="https://madsyair.github.io/berumus/word-mac/icons/settings-32.png"/>
         <bt:Image id="settings.80" DefaultValue="https://madsyair.github.io/berumus/word-mac/icons/settings-80.png"/>
+        <bt:Image id="about.16" DefaultValue="https://madsyair.github.io/berumus/word-mac/icons/about-16.png"/>
+        <bt:Image id="about.32" DefaultValue="https://madsyair.github.io/berumus/word-mac/icons/about-32.png"/>
+        <bt:Image id="about.80" DefaultValue="https://madsyair.github.io/berumus/word-mac/icons/about-80.png"/>
         <bt:Image id="logo.16" DefaultValue="https://madsyair.github.io/berumus/word-mac/assets/icon-16.png"/>
         <bt:Image id="logo.32" DefaultValue="https://madsyair.github.io/berumus/word-mac/assets/icon-32.png"/>
         <bt:Image id="logo.80" DefaultValue="https://madsyair.github.io/berumus/word-mac/assets/icon-80.png"/>
@@ -177,6 +186,7 @@
         <bt:String id="GroupDocument.Label" DefaultValue="Document"><bt:Override Locale="id-ID" Value="Dokumen"/></bt:String>
         <bt:String id="convert.Label" DefaultValue="Convert document"><bt:Override Locale="id-ID" Value="Konversi dokumen"/></bt:String>
         <bt:String id="settings.Label" DefaultValue="Settings"><bt:Override Locale="id-ID" Value="Setelan"/></bt:String>
+        <bt:String id="about.Label" DefaultValue="About Berumus"><bt:Override Locale="id-ID" Value="Tentang Berumus"/></bt:String>
         <bt:String id="Tab.Label" DefaultValue="Berumus"/>
         <bt:String id="pane.Label" DefaultValue="Berumus"/>
       </bt:ShortStrings>
@@ -192,6 +202,7 @@
         <bt:String id="following.Tip" DefaultValue="Go to the equation after the cursor."><bt:Override Locale="id-ID" Value="Pergi ke persamaan setelah kursor."/></bt:String>
         <bt:String id="convert.Tip" DefaultValue="Convert all equations of a document between Word, MathType and LaTeX, also to [tex]…[/tex]."><bt:Override Locale="id-ID" Value="Mengonversi semua persamaan antara Word, MathType, dan LaTeX, juga ke [tex]…[/tex]."/></bt:String>
         <bt:String id="settings.Tip" DefaultValue="Font, size and colour."><bt:Override Locale="id-ID" Value="Huruf, ukuran, dan warna."/></bt:String>
+        <bt:String id="about.Tip" DefaultValue="Version, download address and licence."><bt:Override Locale="id-ID" Value="Versi, alamat unduhan, dan lisensi."/></bt:String>
         <bt:String id="pane.Tip" DefaultValue="Show the equation editor beside the document."><bt:Override Locale="id-ID" Value="Menampilkan editor persamaan di samping dokumen."/></bt:String>
       </bt:LongStrings>
     </Resources>

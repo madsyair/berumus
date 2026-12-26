@@ -6,7 +6,7 @@ import uno
 import unohelper
 from com.sun.star.awt import XCallback
 
-from . import settings
+from . import product, settings
 from .editor import Dialog, listener
 from .engine import from_latex
 from .i18n import tr
@@ -43,6 +43,43 @@ class _Form(Dialog):
 
     def status(self, text):
         self.model.getByName("status").Label = text
+
+
+class AboutDialog(Dialog):
+    """What the program is, where to get it, and its licence."""
+
+    def __init__(self, ctx, parent):
+        super().__init__(ctx, parent, 250, 214, tr("About Berumus"))
+        path = os.path.join(product.folder(), "licences", product.NAME + "-MIT.txt")
+        with open(path, encoding="utf-8") as f:
+            licence = "\n\n".join(" ".join(p.split()) for p in f.read().split("\n\n"))
+        self.add("FixedText", "name", 6, 6, 238, 12, FontHeight=12.0, FontWeight=150.0,
+                 Label="%s %s" % (product.NAME, product.version()))
+        self.add("FixedText", "what", 6, 21, 238, 28, MultiLine=True, Label=tr(
+            "Equation editor for Word and LibreOffice. It opens and writes MathType equations, "
+            "converts from and to LaTeX, and numbers equations."))
+        self.link("get", 51, tr("Download and new versions: github.com/madsyair/berumus"),
+                  product.SITE + "/releases/latest")
+        self.link("source", 63, tr("Guide, help and source code"), product.SITE)
+        self.add("FixedText", "free", 6, 79, 238, 11, Label=tr(
+            "Free software under the MIT licence: you may use, change and share it."))
+        self.add("Edit", "licence", 6, 92, 238, 70, MultiLine=True, ReadOnly=True, VScroll=True,
+                 Text=licence, HelpText=tr("Text of the licence"))
+        self.add("FixedText", "marks", 6, 166, 238, 26, MultiLine=True, Label=tr(
+            "MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or "
+            "supported by them. Parts made by others have licences of their own."))
+        self.add("Button", "close", 193, 195, 51, 15, Label=tr("Close"), PushButtonType=2)
+
+    def link(self, name, y, label, url):
+        self.add("FixedHyperlink", name, 6, y, 238, 11, Label=label, URL=url, HelpText=url,
+                 TextColor=0x185ABD)
+
+    def run(self):
+        self.show_window()
+        try:
+            self.dialog.execute()
+        finally:
+            self.close()
 
 
 class FormatDialog(_Form):
