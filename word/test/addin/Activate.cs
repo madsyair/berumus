@@ -90,7 +90,7 @@ static class Activate
 
             switchOff();
             var open = Start(file, "");
-            open.WaitForInputIdle(10000); Thread.Sleep(1500);
+            Thread.Sleep(4000);
             check("Word already open without it", !Runs(), "");
             check("  switched on there", Exit(Start(Programs, ""), null) == 0 && Equals(Get(@"Software\Berumus", "RunsIn"), open.Id) && Runs(), "");
             End();
