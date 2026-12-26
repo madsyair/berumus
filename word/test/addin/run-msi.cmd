@@ -48,7 +48,7 @@ echo == a newer version
 echo favourites > "%S%\kept.txt"
 call :msi /i Newer.msi
 call :there
-powershell -NoProfile -Command "@(Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object DisplayName -like 'Berumus*') | ForEach-Object { 'listed: ' + $_.DisplayName + ' ' + $_.DisplayVersion }"
+powershell -NoProfile -ExecutionPolicy Bypass -File listed.ps1 {5B0B4C0E-6C0B-4B7F-9B59-2B1C6B0C7A11}
 call :msi /x Newer.msi
 call :gone
 exit /b
