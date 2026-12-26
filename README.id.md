@@ -35,6 +35,16 @@ Jika memakai Word dan LibreOffice, pasang keduanya. Berkas yang sama dipakai unt
 
 Versi baru langsung menggantikan versi yang sudah terpasang, termasuk FormulaInk (nama lama Berumus), jadi tidak perlu dilepas dulu.
 
+### Jika pemasangan diblokir Windows (Smart App Control)
+
+Berumus belum bertanda tangan digital. Di Windows 11, **Smart App Control** bisa memblokir program seperti ini sepenuhnya, tanpa tombol **Run anyway**. Windows [tidak menyediakan pengecualian untuk satu program saja](<https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003>), jadi Berumus baru bisa dipakai jika Smart App Control dinonaktifkan:
+
+1. Pasang dulu pembaruan Windows terbaru. Dengan pembaruan itu, Smart App Control bisa diaktifkan lagi nanti; di Windows 11 versi lama, mengaktifkannya lagi mengharuskan Windows dipasang ulang.
+2. Buka **Windows Security > App & browser control > Smart App Control settings**, lalu pilih **Off**.
+3. Jalankan lagi installer Berumus.
+
+Langkah ini mengurangi perlindungan terhadap semua program yang belum dikenal, bukan hanya untuk Berumus, jadi biarkan perlindungan lain di Windows Security tetap aktif. Jika Smart App Control diaktifkan lagi, Windows bisa memblokir Berumus lagi. Jangan nonaktifkan jika pesannya menyebut nama virus, atau jika berkasnya bukan dari repositori ini. Di komputer kantor atau kampus, tanyakan dulu kepada pengelolanya.
+
 ### Word di Mac
 
 Versi ini masih baru dan belum dicoba di Word asli untuk Mac, baru dengan tiruannya. Diperlukan Microsoft 365 atau Word 2021 ke atas (versi 16.64 ke atas agar semua fungsi bisa dipakai) dan internet, karena Word memuat panelnya dari `madsyair.github.io`. Dokumen tetap di Mac Anda.

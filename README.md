@@ -35,6 +35,16 @@ If you use both Word and LibreOffice, install both. The same file serves both ki
 
 A new version replaces the installed one, also FormulaInk (the earlier name of Berumus). There is no need to uninstall first.
 
+### If Windows blocks the installation (Smart App Control)
+
+Berumus has no digital signature yet. In Windows 11, **Smart App Control** can block such programs entirely, without a **Run anyway** button. Windows has [no exception for a single program](<https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003>), so Berumus then only works with Smart App Control off:
+
+1. Install the latest Windows updates first. With them Smart App Control can be turned on again later; older versions of Windows 11 need a reinstallation of Windows for that.
+2. Open **Windows Security > App & browser control > Smart App Control settings** and choose **Off**.
+3. Run the Berumus installer again.
+
+This lowers the protection against all unknown programs, not only for Berumus, so leave the other protections of Windows Security on. If you turn Smart App Control on again, Windows may block Berumus again. Do not turn it off if the message names a virus, or if the file does not come from this repository. On a computer of your office or campus, ask its administrator first.
+
 ### Word on the Mac
 
 This version is new and has not been tried in real Word for the Mac yet, only with a stand-in. It needs Microsoft 365 or Word 2021 or later, version 16.64 or later for all functions, and the internet: Word loads the pane from `madsyair.github.io`. Documents stay on your Mac.
