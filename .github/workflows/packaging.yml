@@ -62,9 +62,9 @@ jobs:
               Windows) '/c/Program Files/LibreOffice/program/unopkg.com' list | grep -q org.mtmath ;;
             esac
           }
-          yes | berumus install libreoffice
+          printf 'y\ny\n' | berumus install libreoffice
           listed
-          yes | berumus uninstall libreoffice
+          printf 'y\ny\n' | berumus uninstall libreoffice
           if listed; then echo 'still in LibreOffice'; exit 1; fi
           if berumus uninstall libreoffice; then echo 'removed twice?'; exit 1; fi
           if [ "$RUNNER_OS" = Windows ]; then
@@ -95,6 +95,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: files, path: files }
       - run: |
+          winget --version # the one of GitHub's machine does not know manifests 1.12 yet
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser; Repair-WinGetPackageManager -Latest -Force
           winget --version
           winget settings --enable LocalManifestFiles
           Start-Process node -ArgumentList '-e', '"require(''http'').createServer((q,r)=>{try{r.end(require(''fs'').readFileSync(''files''+q.url))}catch{r.statusCode=404;r.end()}}).listen(8123)"'
