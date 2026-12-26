@@ -8,8 +8,9 @@ permissions:
   contents: read
 jobs:
   windows:
-    runs-on: windows-latest
-    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, windows-11-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: word
@@ -65,6 +66,6 @@ jobs:
           if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 3) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or $r -notmatch 'FormulaInk was there' -or $r -notmatch 'favourites moved' -or $r -notmatch 'nothing left') { exit 1 }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: pictures, path: 'C:\berumus-test\out' }
+        with: { name: 'pictures ${{ matrix.os }}', path: 'C:\berumus-test\out' }
       - if: always()
         run: Get-ChildItem C:\berumus-test\out | ForEach-Object { "PIC $($_.Name) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }

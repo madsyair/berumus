@@ -34,7 +34,7 @@ namespace Berumus
         public void OnConnection(object application, int mode, object addIn, ref Array custom)
         {
             word = application;
-            Log.Try("connect", () => Log.Write("started in Word " + word.Version + (Environment.Is64BitProcess ? " 64-bit" : " 32-bit")));
+            Log.Try("connect", () => Log.Write("started in Word " + word.Version + " " + RuntimeInformation.ProcessArchitecture));
         }
 
         public void OnDisconnection(int mode, ref Array custom)
