@@ -161,7 +161,7 @@ check('footnote', await refused((await open(P(), { story: 'Footnote' })).ask('po
   await new Promise((r) => setTimeout(r, 5));
   check('  and then opens its page', commands.join() === 'number', commands);
   const labels = fs.readFileSync('mac/manifest.xml', 'utf8').match(/<FunctionName>\w+/g).map((s) => s.slice(14));
-  check('every button of the tab is answered', labels.length === 11 && labels.every((l) => w.Office.actions.made[l]), labels);
+  check('every button of the tab is answered', labels.length === 12 && labels.every((l) => w.Office.actions.made[l]), labels);
 }
 console.log(failed ? failed + ' failed' : 'all right');
 process.exit(failed ? 1 : 0);
