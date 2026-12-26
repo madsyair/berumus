@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berumus</title>
+<link rel="icon" href="berumus-icon.svg">
+<style>
+:root { color-scheme: light dark; --page: #fff; --text: #14213d; --link: #0f5fbd; --soft: #eef4fc }
+@media (prefers-color-scheme: dark) { :root { --page: #0b1530; --text: #e8eefb; --link: #7cc9ff; --soft: #16244a } }
+body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.6 system-ui, sans-serif }
+main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem }
+img { width: 15rem; max-width: 100%; height: auto }
+h1 { margin: 0 0 1.5rem }
+h2 { font-size: 1.2rem; margin: 2.5rem 0 .5rem }
+a { color: var(--link) }
+pre { background: var(--soft); padding: .9rem 1rem; border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem }
+</style>
+</head>
+<body>
+<main>
+<h1><picture><source srcset="berumus-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="berumus-logo.svg" alt="Berumus"></picture></h1>
+<section lang="id">
+<p>Editor persamaan untuk Microsoft Word dan LibreOffice.</p>
+<p><a href="https://github.com/madsyair/berumus/blob/main/README.id.md">Unduh, cara memasang, dan cara melepas</a></p>
+<h2>Word di Mac (versi uji coba)</h2>
+<p>Buka Word sekali, tutup dengan Command+Q, lalu jalankan perintah ini di Terminal:</p>
+<pre>curl -fsSL https://madsyair.github.io/berumus/word-mac/install.sh | sh</pre>
+<p>Buka Word lagi, lalu pilih Home &gt; Add-ins &gt; Berumus. <a href="https://github.com/madsyair/berumus/blob/main/README.id.md#word-di-mac">Selengkapnya</a></p>
+</section>
+<section>
+<h2>English</h2>
+<p>An equation editor for Microsoft Word and LibreOffice: <a href="https://github.com/madsyair/berumus#which-file-do-i-install">downloads, how to install and uninstall</a>, and <a href="https://github.com/madsyair/berumus#word-on-the-mac">Word on the Mac</a>.</p>
+</section>
+</main>
+</body>
+</html>
