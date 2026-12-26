@@ -32,6 +32,7 @@
     <Feature Id="Main">
       <Component Directory="INSTALLFOLDER" Guid="C1C8F3D7-2E0B-4B5E-8F55-0C6B8F0E7D31">
         <File Id="Oxt" Name="Berumus.oxt" Source="$(var.Oxt)" KeyPath="yes" />
+        <RemoveFolder Id="EmptyFolder" On="uninstall" />
         <!-- What the .exe installers left, also under the name FormulaInk; their uninstallers would remove this extension. -->
         <RemoveFile Name="Uninstall.exe" On="install" />
         <RemoveFile Name="icon.ico" On="install" />
@@ -39,7 +40,7 @@
         <RemoveFile Directory="OldFolder" Name="FormulaInk.oxt" On="install" />
         <RemoveFile Directory="OldFolder" Name="Uninstall.exe" On="install" />
         <RemoveFile Directory="OldFolder" Name="icon.ico" On="install" />
-        <RemoveFolder Directory="OldFolder" On="install" />
+        <RemoveFolder Id="EmptyOldFolder" Directory="OldFolder" On="install" />
         <RemoveRegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\FormulaInk-LibreOffice" Action="removeOnInstall" />
       </Component>
     </Feature>

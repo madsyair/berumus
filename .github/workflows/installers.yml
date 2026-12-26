@@ -4,7 +4,6 @@ name: Installers
 on:
   push:
     tags: ['word-*']
-    branches: [msi]
   workflow_dispatch:
 permissions:
   contents: read
