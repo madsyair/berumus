@@ -1,0 +1,110 @@
+# Tries the npm package and the winget manifests on real machines, with the files of the GitHub release that
+# packaging/npm/release.json names, or, started by hand with the number of an "Installers" run, with that run's files.
+name: npm and winget
+on:
+  push:
+    branches: [npm-winget, main]
+    paths: ['packaging/**', '.github/workflows/packaging.yml']
+  workflow_dispatch:
+    inputs:
+      run: { description: 'Number of an Installers run (empty: the release)', required: false }
+env: { RUN: "${{ inputs.run || '51886764614' }}" }
+permissions: { contents: read, actions: read }
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - if: env.RUN != ''
+        uses: actions/download-artifact@v4
+        with: { name: installers, path: files, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
+      - if: env.RUN != ''
+        run: |
+          sudo apt-get update -q; sudo apt-get install -qy msitools > /dev/null
+          v() { msiinfo export "files/$1" Property | tr -d '\r' | sed -n 's/^ProductVersion\t//p'; }
+          FILES=files BASE=http://localhost:8123 node packaging/prepare.mjs "word-$(v Berumus-Word.msi)-libreoffice-$(v Berumus-LibreOffice.msi)"
+      - run: mkdir -p files; touch files/none; cd packaging/npm; npm pack; mv berumus-*.tgz ../berumus.tgz
+      - uses: actions/upload-artifact@v4
+        with: { name: packaging, path: packaging }
+      - uses: actions/upload-artifact@v4
+        with: { name: files, path: files, compression-level: 0, retention-days: 3 }
+  npm:
+    needs: prepare
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, windows-11-arm, ubuntu-24.04, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packaging, path: packaging }
+      - uses: actions/download-artifact@v4
+        with: { name: files, path: files }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: LibreOffice
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -q; sudo apt-get install -qy libreoffice-writer libreoffice-math > /dev/null ;;
+            macOS) brew install --cask libreoffice ;;
+            Windows) choco install libreoffice-fresh -y --no-progress | tail -3 ;;
+          esac
+      - name: Install and remove
+        run: |
+          npm install -g npm@12
+          (cd files && node -e "require('http').createServer((q,r)=>{try{r.end(require('fs').readFileSync('.'+q.url))}catch{r.statusCode=404;r.end()}}).listen(8123)") &
+          sleep 2
+          npm install -g ./packaging/berumus.tgz
+          berumus
+          listed() {
+            case "$RUNNER_OS" in
+              Linux) unopkg list --shared | grep -q org.mtmath || unopkg list --bundled | grep -q org.mtmath ;;
+              macOS) /Applications/LibreOffice.app/Contents/MacOS/unopkg list | grep -q org.mtmath ;;
+              Windows) '/c/Program Files/LibreOffice/program/unopkg.com' list | grep -q org.mtmath ;;
+            esac
+          }
+          yes | berumus install libreoffice
+          listed
+          yes | berumus uninstall libreoffice
+          if listed; then echo 'still in LibreOffice'; exit 1; fi
+          if berumus uninstall libreoffice; then echo 'removed twice?'; exit 1; fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            addin='HKCU\Software\Microsoft\Office\Word\Addins\Berumus.AddIn'; export MSYS_NO_PATHCONV=1
+            berumus install word; reg query "$addin"
+            berumus uninstall word; if reg query "$addin"; then exit 1; fi
+          elif [ "$RUNNER_OS" = macOS ]; then
+            if berumus install word; then echo 'without Word?'; exit 1; fi
+            wef="$HOME/Library/Containers/com.microsoft.Word/Data"; mkdir -p "$wef"
+            berumus install word; grep -q OfficeApp "$wef/Documents/wef/berumus.xml"
+            berumus uninstall word; test ! -e "$wef/Documents/wef/berumus.xml"
+          else
+            if berumus install word; then echo 'Word on Linux?'; exit 1; fi
+          fi
+      - name: A changed file is not run
+        run: |
+          sed -i.bak 's/": "[0-9a-f]\{8\}/": "00000000/' "$(npm root -g)/berumus/release.json"
+          (cd files && node -e "require('http').createServer((q,r)=>{try{r.end(require('fs').readFileSync('.'+q.url))}catch{r.statusCode=404;r.end()}}).listen(8123)") & sleep 2
+          if berumus install libreoffice; then exit 1; fi
+  winget:
+    needs: prepare
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packaging, path: packaging }
+      - uses: actions/download-artifact@v4
+        with: { name: files, path: files }
+      - run: |
+          winget --version
+          winget settings --enable LocalManifestFiles
+          Start-Process node -ArgumentList '-e', '"require(''http'').createServer((q,r)=>{try{r.end(require(''fs'').readFileSync(''files''+q.url))}catch{r.statusCode=404;r.end()}}).listen(8123)"'
+          Start-Sleep 2
+          foreach ($f in Get-ChildItem packaging/winget/manifests -Recurse -Directory | Where-Object { Get-ChildItem $_ -File }) {
+            "== $f"
+            winget validate --manifest $f.FullName; if ($LASTEXITCODE) { exit 1 }
+            winget install --manifest $f.FullName --silent --accept-package-agreements --accept-source-agreements --disable-interactivity; if ($LASTEXITCODE) { exit 1 }
+            $id = (Get-ChildItem $f -Filter *.installer.yaml).Name -replace '\.installer\.yaml$'
+            winget list --accept-source-agreements | Select-String Berumus
+            winget uninstall --manifest $f.FullName --silent --disable-interactivity; if ($LASTEXITCODE) { exit 1 }
+          }
+          $left = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'Berumus*'; if ($left) { $left; exit 1 }

@@ -1,0 +1,15 @@
+{
+  "name": "berumus",
+  "version": "1.0.0",
+  "description": "Installs Berumus, the equation editor for Microsoft Word and LibreOffice (MathType equations, LaTeX, MathML)",
+  "keywords": ["equation", "equation-editor", "latex", "mathml", "mathtype", "word", "libreoffice"],
+  "homepage": "https://github.com/madsyair/berumus#readme",
+  "bugs": "https://github.com/madsyair/berumus/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/madsyair/berumus.git", "directory": "packaging/npm" },
+  "license": "MIT",
+  "author": "Achmad Syahrul Choir",
+  "type": "module",
+  "bin": { "berumus": "berumus.js" },
+  "files": ["berumus.js", "release.json"],
+  "engines": { "node": ">=18" }
+}
