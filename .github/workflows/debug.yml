@@ -1,0 +1,45 @@
+name: Debug
+on: { push: { branches: [msi-debug] } }
+permissions: { contents: read, actions: read }
+jobs:
+  office:
+    strategy: { fail-fast: false, matrix: { include: [ { os: windows-latest, folder: x86_64, file: x86-64 } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installers, path: files, run-id: 51886764614, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: test-only, path: files, run-id: 51886764614, github-token: '${{ github.token }}' }
+      - name: Without LibreOffice the MSI must refuse
+        run: |
+          $p = Start-Process msiexec '/i files\Berumus-LibreOffice.msi /qn' -Wait -PassThru; "msiexec $($p.ExitCode)"; if ($p.ExitCode -ne 1603) { exit 1 }
+      - run: |
+          $B = 'https://download.documentfoundation.org/libreoffice/stable'
+          $V = [regex]::Matches((curl.exe -fsSL "$B/" | Out-String), 'href="(\d+\.\d+\.\d+)/') | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object | Select-Object -Last 1
+          curl.exe -fsSL --retry 3 -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
+          $p = Start-Process msiexec "/i lo.msi /qn /norestart" -Wait -PassThru; "msiexec $($p.ExitCode)"
+      - name: Over the .exe, a newer version, uninstall
+        run: |
+          $program = 'C:\Program Files\LibreOffice\program'; $there = "$env:LOCALAPPDATA\Programs\Berumus-LibreOffice"
+          $list = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          function msi($what) {
+            $p = Start-Process msiexec "$what /qn /l*v msi.log" -Wait -PassThru; "$what $($p.ExitCode)"
+            if ($p.ExitCode) { Get-Content msi.log | Select-Object -Last 120; exit 1 }
+          }
+          function has { (& "$program\unopkg.com" list | Out-String) -match 'org.mtmath' }
+          $p = Start-Process files\Berumus-LibreOffice-Setup.exe /S -Wait -PassThru; "installer $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
+          msi '/i files\Berumus-LibreOffice.msi'
+          if ((Test-Path "$there\Uninstall.exe") -or (Test-Path "$list\Berumus-LibreOffice")) { 'the .exe is still there'; exit 1 }
+          & "$program\python.exe" harness/system_check.py "$program\soffice.exe"; if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep 5
+          msi '/i files\Newer-LibreOffice.msi'
+          if (-not (has)) { 'not in LibreOffice after the upgrade'; exit 1 }
+          $n = @(& word/test/addin/listed.ps1 '{0E7D3C52-93D4-4B0C-8B0A-61F3E3A4D8C2}'); $n; if ($n.Count -ne 1 -or $n[0] -notmatch 'Berumus for LibreOffice 99\.0\.0') { exit 1 }
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\mtmath" | Out-Null
+          msi '/x files\Newer-LibreOffice.msi'
+          foreach ($f in $there, "$env:LOCALAPPDATA\mtmath") { if (Test-Path $f) { "left: $f"; Get-ChildItem $f -Recurse | ForEach-Object FullName; Get-Content msi.log; exit 1 } }
+          if (has) { 'still in LibreOffice'; exit 1 }
+          'uninstalled'
