@@ -13,13 +13,13 @@ Dependencies:
   - PackageIdentifier: TheDocumentFoundation.LibreOffice
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/madsyair/berumus/releases/download/word-1.7.1-libreoffice-0.9.1/Berumus-LibreOffice.msi
-  InstallerSha256: EE96FEF851FE56CF3EA8E9A9E473F93C7B91418C8FEB4DB6389822C4B93CF1ED
-  ProductCode: '{AEEA2A42-89FB-4175-B884-E553C894736E}'
+  InstallerUrl: https://github.com/madsyair/berumus/releases/download/word-1.7.2-libreoffice-0.9.1/Berumus-LibreOffice.msi
+  InstallerSha256: 760ABFB9D6717372328966C380DC6D01CC976D93FB503E8D15F5FED63C50EFF2
+  ProductCode: '{FE209A56-B9D4-4C97-93B0-33CE1B2E5556}'
   AppsAndFeaturesEntries:
   - DisplayName: Berumus for LibreOffice
     Publisher: Achmad Syahrul Choir
-    ProductCode: '{AEEA2A42-89FB-4175-B884-E553C894736E}'
+    ProductCode: '{FE209A56-B9D4-4C97-93B0-33CE1B2E5556}'
     UpgradeCode: '{0E7D3C52-93D4-4B0C-8B0A-61F3E3A4D8C2}'
     InstallerType: wix
 ManifestType: installer
