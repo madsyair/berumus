@@ -134,6 +134,7 @@ Section
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${KEY}" DisplayName "${TITLE}"
   WriteRegStr HKCU "${KEY}" DisplayVersion "${VERSION}"
+  WriteRegStr HKCU "${KEY}" Publisher "Achmad Syahrul Choir"
   WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\icon.ico"
   WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${KEY}" LibreOffice "$Program"

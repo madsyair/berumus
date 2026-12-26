@@ -1,0 +1,97 @@
+<!-- The MSI for Word, for the current user; needs no administrator.  Made by .github/workflows/installers.yml with WiX 5, in the
+     folder word:  wix build setup/word.wxs -ext WixToolset.UI.wixext -d Version=1.7.1 -o dist/Berumus-Word.msi
+     Everything the installer must do besides copying is in register/Program.cs. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Berumus" Manufacturer="Achmad Syahrul Choir" Version="$(var.Version)" UpgradeCode="5B0B4C0E-6C0B-4B7F-9B59-2B1C6B0C7A11" Scope="perUser" InstallerVersion="500">
+    <SummaryInformation Description="Berumus, equation editor for Word" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Berumus is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="$(var.Compression)" />
+    <Icon Id="berumus.ico" SourceFile="setup/icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="berumus.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/madsyair/berumus" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Name="Programs"><Directory Id="INSTALLFOLDER" Name="Berumus">
+        <Directory Id="Web" Name="web"><Directory Name="lib"><Directory Id="Ocr" Name="ocr" /></Directory></Directory>
+        <Directory Id="Runtimes" Name="runtimes" />
+        <Directory Id="Licences" Name="licences" />
+      </Directory></Directory>
+      <Directory Name="Microsoft"><Directory Name="Windows"><Directory Id="UserFonts" Name="Fonts" /></Directory></Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="RuntimesFiles" Directory="Runtimes"><Files Include="../addin/bin/Release/net48/runtimes/**" /></ComponentGroup>
+    <ComponentGroup Id="LicencesFiles" Directory="Licences"><Files Include="../licences/*.txt" /></ComponentGroup>
+    <ComponentGroup Id="WebFiles" Directory="Web"><Files Include="../web/**"><Exclude Files="../web/lib/ocr/**" /></Files></ComponentGroup>
+    <ComponentGroup Id="OcrFiles" Directory="Ocr"><Files Include="../web/lib/ocr/**" /></ComponentGroup>
+
+    <Feature Id="Main" Title="Equation editor" Description="The Berumus tab in Word." AllowAbsent="no" AllowAdvertise="no" Display="expand">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="BerumusExe" Source="register/bin/Release/net48/Berumus.exe" KeyPath="yes" />
+        <RemoveFile Name="error.log" On="both" />
+      </Component>
+      <Component Directory="INSTALLFOLDER"><File Source="register/bin/Release/net48/Berumus.exe.config" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="addin/bin/Release/net48/Berumus.AddIn.dll" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="addin/bin/Release/net48/Microsoft.Web.WebView2.Core.dll" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="addin/bin/Release/net48/Microsoft.Web.WebView2.WinForms.dll" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="addin/WebView2-LICENSE.txt" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Name="LICENSE.txt" Source="../LICENSE" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="THIRD-PARTY.txt" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="fonts/OFL-STIX.txt" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="fonts/README-Latin-Modern-Math.txt" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="fonts/GUST-FONT-LICENSE.txt" /></Component>
+      <ComponentGroupRef Id="RuntimesFiles" />
+      <ComponentGroupRef Id="LicencesFiles" />
+      <ComponentGroupRef Id="WebFiles" />
+      <Feature Id="Reader" Title="Formula from picture" Description="Reads printed formulas from pictures, on this computer." AllowAdvertise="no">
+        <ComponentGroupRef Id="OcrFiles" />
+      </Feature>
+      <!-- As with the .exe, the fonts stay after uninstalling: documents use them. -->
+      <Feature Id="Fonts" Title="Maths fonts" Description="LaTeX, Times, Palatino, Century and Bookman looks. They stay after uninstalling." AllowAdvertise="no">
+        <Component Directory="UserFonts" Permanent="yes" NeverOverwrite="yes">
+          <File Id="Font0" Source="fonts/latinmodern-math.otf" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows NT\CurrentVersion\Fonts" Name="Latin Modern Math (TrueType)" Value="[#Font0]" />
+        </Component>
+        <Component Directory="UserFonts" Permanent="yes" NeverOverwrite="yes">
+          <File Id="Font1" Source="fonts/STIX2Math.otf" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows NT\CurrentVersion\Fonts" Name="STIX Two Math (TrueType)" Value="[#Font1]" />
+        </Component>
+        <Component Directory="UserFonts" Permanent="yes" NeverOverwrite="yes">
+          <File Id="Font2" Source="fonts/texgyretermes-math.otf" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows NT\CurrentVersion\Fonts" Name="TeX Gyre Termes Math (TrueType)" Value="[#Font2]" />
+        </Component>
+        <Component Directory="UserFonts" Permanent="yes" NeverOverwrite="yes">
+          <File Id="Font3" Source="fonts/texgyrepagella-math.otf" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows NT\CurrentVersion\Fonts" Name="TeX Gyre Pagella Math (TrueType)" Value="[#Font3]" />
+        </Component>
+        <Component Directory="UserFonts" Permanent="yes" NeverOverwrite="yes">
+          <File Id="Font4" Source="fonts/texgyreschola-math.otf" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows NT\CurrentVersion\Fonts" Name="TeX Gyre Schola Math (TrueType)" Value="[#Font4]" />
+        </Component>
+        <Component Directory="UserFonts" Permanent="yes" NeverOverwrite="yes">
+          <File Id="Font5" Source="fonts/texgyrebonum-math.otf" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows NT\CurrentVersion\Fonts" Name="TeX Gyre Bonum Math (TrueType)" Value="[#Font5]" />
+        </Component>
+      </Feature>
+    </Feature>
+
+    <Binary Id="Helper" SourceFile="register/bin/Release/net48/Berumus.exe" />
+    <!-- Before the MSI looks at the disk: files that are there already would not be copied again. -->
+    <CustomAction Id="TakeOver" BinaryRef="Helper" ExeCommand="/takeover [UILevel]" Execute="immediate" Return="check" />
+    <CustomAction Id="Register" FileRef="BerumusExe" ExeCommand="/msi [UILevel]" Execute="deferred" Impersonate="yes" Return="check" />
+    <CustomAction Id="UndoRegister" FileRef="BerumusExe" ExeCommand="/uninstall" Execute="rollback" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="Unregister" FileRef="BerumusExe" ExeCommand="/uninstall" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="Remove" FileRef="BerumusExe" ExeCommand="/remove" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="TakeOver" Before="CostInitialize" Condition="NOT Installed" />
+      <Custom Action="Unregister" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND UPGRADINGPRODUCTCODE" />
+      <Custom Action="Remove" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="UndoRegister" Before="Register" Condition="NOT Installed" />
+      <Custom Action="Register" After="WriteRegistryValues" Condition="NOT (REMOVE=&quot;ALL&quot;)" />
+    </InstallExecuteSequence>
+
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <WixVariable Id="WixUILicenseRtf" Value="setup/licence.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open Word and choose the Berumus tab, beside Insert.&#10;&#10;Buka Word dan pilih tab Berumus, di sebelah Insert (Sisipkan)." />
+  </Package>
+</Wix>

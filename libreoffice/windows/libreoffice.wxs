@@ -1,0 +1,65 @@
+<!-- The MSI for LibreOffice, for the current user; needs no administrator.  Made by .github/workflows/installers.yml with WiX 5, in
+     the folder libreoffice, from the extension that build.sh makes:
+       wix build windows/libreoffice.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d Version=0.9.1 -d Oxt=x.oxt -o Berumus-LibreOffice.msi
+     It hands the extension to an installed LibreOffice, as installer.nsi does.
+     For 64-bit Windows: in a 32-bit MSI Windows turns C:\Program Files into C:\Program Files (x86), also in what it reads. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="Berumus for LibreOffice" Manufacturer="Achmad Syahrul Choir" Version="$(var.Version)" UpgradeCode="0E7D3C52-93D4-4B0C-8B0A-61F3E3A4D8C2" Scope="perUser" InstallerVersion="500">
+    <SummaryInformation Description="Berumus, equation editor for LibreOffice Writer" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Berumus for LibreOffice is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="berumus.ico" SourceFile="../word/setup/icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="berumus.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/madsyair/berumus" />
+
+    <!-- Another place can be given:  msiexec /i Berumus-LibreOffice.msi LIBREOFFICE="D:\LibreOffice\program" -->
+    <Property Id="LIBREOFFICE" Secure="yes">
+      <RegistrySearch Id="User64" Root="HKCU" Key="SOFTWARE\LibreOffice\UNO\InstallPath" Type="raw" Bitness="always64" />
+      <RegistrySearch Id="Machine64" Root="HKLM" Key="SOFTWARE\LibreOffice\UNO\InstallPath" Type="raw" Bitness="always64" />
+      <RegistrySearch Id="User32" Root="HKCU" Key="SOFTWARE\LibreOffice\UNO\InstallPath" Type="raw" Bitness="always32" />
+      <RegistrySearch Id="Machine32" Root="HKLM" Key="SOFTWARE\LibreOffice\UNO\InstallPath" Type="raw" Bitness="always32" />
+    </Property>
+    <Launch Condition="Installed OR LIBREOFFICE" Message="LibreOffice was not found. Install LibreOffice 7.4 or later first.&#10;&#10;LibreOffice tidak ditemukan. Pasang LibreOffice 7.4 atau yang lebih baru lebih dahulu." />
+    <util:CloseApplication Id="Office" Target="soffice.bin" CloseMessage="no" RebootPrompt="no" PromptToContinue="yes"
+      Description="LibreOffice is still open. Close it, also its icon near the clock. / LibreOffice masih terbuka. Tutup dahulu, termasuk ikonnya di dekat jam." />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Berumus-LibreOffice" />
+        <Directory Id="OldFolder" Name="FormulaInk-LibreOffice" />
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main">
+      <Component Directory="INSTALLFOLDER" Guid="C1C8F3D7-2E0B-4B5E-8F55-0C6B8F0E7D31">
+        <File Id="Oxt" Name="Berumus.oxt" Source="$(var.Oxt)" KeyPath="yes" />
+        <RemoveFolder Id="EmptyFolder" On="uninstall" />
+        <!-- What the .exe installers left, also under the name FormulaInk; their uninstallers would remove this extension. -->
+        <RemoveFile Name="Uninstall.exe" On="install" />
+        <RemoveFile Name="icon.ico" On="install" />
+        <RemoveRegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Berumus-LibreOffice" Action="removeOnInstall" />
+        <RemoveFile Directory="OldFolder" Name="FormulaInk.oxt" On="install" />
+        <RemoveFile Directory="OldFolder" Name="Uninstall.exe" On="install" />
+        <RemoveFile Directory="OldFolder" Name="icon.ico" On="install" />
+        <RemoveFolder Id="EmptyOldFolder" Directory="OldFolder" On="install" />
+        <RemoveRegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\FormulaInk-LibreOffice" Action="removeOnInstall" />
+      </Component>
+    </Feature>
+
+    <SetProperty Id="AddExtension" Value="&quot;[LIBREOFFICE]\unopkg.com&quot; add --force --suppress-license &quot;[#Oxt]&quot;" Before="AddExtension" Sequence="execute" />
+    <CustomAction Id="AddExtension" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="check" />
+    <SetProperty Id="RemoveExtension" Value="&quot;[LIBREOFFICE]\unopkg.com&quot; remove org.mtmath.libreoffice" Before="RemoveExtension" Sequence="execute" />
+    <CustomAction Id="RemoveExtension" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- the picture reader, if it was downloaded -->
+    <SetProperty Id="RemoveReader" Value="&quot;[%ComSpec]&quot; /c if exist &quot;[LocalAppDataFolder]mtmath&quot; rmdir /s /q &quot;[LocalAppDataFolder]mtmath&quot;" Before="RemoveReader" Sequence="execute" />
+    <CustomAction Id="RemoveReader" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveExtension" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND LIBREOFFICE" />
+      <Custom Action="RemoveReader" After="RemoveExtension" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="AddExtension" After="InstallFiles" Condition="NOT (REMOVE=&quot;ALL&quot;)" />
+    </InstallExecuteSequence>
+
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="../word/setup/licence.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open LibreOffice Writer. The Berumus menu is in the menu bar.&#10;&#10;Buka LibreOffice Writer. Menu Berumus ada di bilah menu." />
+  </Package>
+</Wix>
