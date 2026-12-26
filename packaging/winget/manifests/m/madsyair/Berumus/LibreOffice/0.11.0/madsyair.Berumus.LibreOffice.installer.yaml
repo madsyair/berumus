@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: madsyair.Berumus.LibreOffice
-PackageVersion: 0.10.0
+PackageVersion: 0.11.0
 Platform:
 - Windows.Desktop
 MinimumOSVersion: 10.0.17763.0
@@ -13,13 +13,13 @@ Dependencies:
   - PackageIdentifier: TheDocumentFoundation.LibreOffice
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/madsyair/berumus/releases/download/word-1.8.0-libreoffice-0.10.0/Berumus-LibreOffice.msi
-  InstallerSha256: 1B440ECFB7CA1EBD35450EBB800C7CC3B173BAD06011E24F536B6307CB70C14C
-  ProductCode: '{B0D56D9C-AF48-40C8-BD72-15EB9B90D1C2}'
+  InstallerUrl: https://github.com/madsyair/berumus/releases/download/word-1.9.0-libreoffice-0.11.0/Berumus-LibreOffice.msi
+  InstallerSha256: 7F2DEA2CE82137D74C3957915C2E507BEB4AF52238371DA5E021B635ECCFE2D8
+  ProductCode: '{252BBFC5-ABC1-45A6-A6C3-C24F917CAAE5}'
   AppsAndFeaturesEntries:
   - DisplayName: Berumus for LibreOffice
     Publisher: Achmad Syahrul Choir
-    ProductCode: '{B0D56D9C-AF48-40C8-BD72-15EB9B90D1C2}'
+    ProductCode: '{252BBFC5-ABC1-45A6-A6C3-C24F917CAAE5}'
     UpgradeCode: '{0E7D3C52-93D4-4B0C-8B0A-61F3E3A4D8C2}'
     InstallerType: wix
 ManifestType: installer
