@@ -70,6 +70,9 @@ def main():
         doc = desktop.loadComponentFromURL("private:factory/swriter", "_blank", 0, ())
         text, commands = doc.getText(), service("org.mtmath.Commands")
         view = doc.getCurrentController().getViewCursor()
+        doc.getCurrentController().getFrame().activate()        # as the window of a user
+        current = desktop.getCurrentComponent()
+        check("the document is the current one", current is not None and current.supportsService("com.sun.star.text.TextDocument"))
         for f in FORMULAS + [SIZED]:
             text.insertString(text.getEnd(), "Kata $%s$ " % f, False)
             view.gotoEnd(False)
@@ -78,6 +81,11 @@ def main():
         found = office.in_order(doc, [o for o in office.objects(doc) if office.is_equation(doc, o)])
         with office.MathEngine(ctx) as math:
             got = [engine.to_latex(office.object_tree(math, doc, o)) for o in found]
+        if len(got) < 4:                # the same outside LibreOffice, where its messages can be read
+            import mtmath_addon
+            here = mtmath_addon.Commands(ctx)
+            here.message = lambda words, error=False: print("message:", words)
+            here.trigger("toggle")
         plain = lambda f: engine.to_latex(engine.from_latex(f)).replace(" ", "")
         check("LaTeX to equations in the document", [g.replace(" ", "") for g in got[:3]] == [plain(f) for f in FORMULAS], got)
         check("the Rust core runs inside LibreOffice", len(got) == 4, text.getString())
