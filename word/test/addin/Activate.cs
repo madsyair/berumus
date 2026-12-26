@@ -44,6 +44,8 @@ static class Activate
     const string Id = "{7E1D1D0C-9E0B-4F6B-9A53-1B5B9D1E77A1}", Paths = @"Software\Microsoft\Windows\CurrentVersion\App Paths\winword.exe";
     static readonly string Programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Berumus\Berumus.exe");
 
+    static readonly string Check = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Berumus\check.txt");
+
     public static bool Forbidden { get { return Equals(Get(Office + "Security", "RequireAddinSig"), 1); } }
 
     static object Get(string key, string name) { using (var k = Registry.CurrentUser.OpenSubKey(key)) return k == null ? null : k.GetValue(name); }
@@ -113,13 +115,29 @@ static class Activate
             check("the installer repairs it too", Get(Disabled, "3A5F1") == null && Equals(Get(Added, "LoadBehavior"), 3), "");
             check("Start menu", File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Berumus.lnk")), "");
 
+            // Folders as Windows makes them from people's names.  A program elsewhere must find the add-in there, as Word does.
+            string home = Path.GetDirectoryName(Programs), script = Path.Combine(folder, "find.vbs");
+            File.WriteAllText(script, "Set a = CreateObject(\"Berumus.AddIn\")\r\nIf Len(a.GetCustomUI(\"x\")) < 100 Then WScript.Quit 5");
+            foreach (var name in new[] { "Nama Orang", "Nur'aini", "K\u00e9v\u00f6", "\u65e5\u672c", "a#b", "50%25x" })
+            {
+                string there = Path.Combine(folder, name);
+                Directory.CreateDirectory(there);
+                foreach (var f in Directory.GetFiles(home, "*.dll")) File.Copy(f, Path.Combine(there, Path.GetFileName(f)), true);
+                foreach (var f in Directory.GetFiles(home, "Berumus.exe*")) File.Copy(f, Path.Combine(there, Path.GetFileName(f)), true);
+                int installed = Exit(Start(Path.Combine(there, "Berumus.exe"), "/install"), null);
+                check("in the folder " + name, (installed == 0 || installed == 3) && Exit(Start("cscript.exe", "//nologo //B \"" + script + "\""), null) == 0, "installer " + installed);
+            }
+            Set(@"Software\Classes\CLSID\{2EFF51DF-016D-4D8D-9DBB-C50FC0F417F8}\InprocServer32", "CodeBase", "file:///C:/no%20where/Berumus.AddIn.dll");
+            check("a wrong registration is noticed", Exit(Start(Programs, "/check"), null) == 0 && File.ReadAllText(Check).Contains("from another folder: 0x80070002"), File.ReadAllText(Check));
+            Exit(Start(Programs, "/install"), null);
+
             Set(Office + "Security", "RequireAddinSig", 1);
             asked = "";
             check("forbidden by a setting: not started", Exit(Start(Programs, ""), t => { asked += t; return 7; }) == 2 && !Runs(), "");
             check("  the reason is told", asked.Contains("Trust Center"), asked);
             check("  the setting is left", Forbidden, "");
-            string report = File.ReadAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Berumus\check.txt"));
-            check("  the report", report.Contains("obstacle: ") && report.Contains("Berumus.AddIn: starts"), report);
+            string report = File.ReadAllText(Check);
+            check("  the report", report.Contains("obstacle: ") && report.Contains("from another folder: starts"), report);
             Console.WriteLine(report);
             End();
         }

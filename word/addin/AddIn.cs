@@ -19,6 +19,7 @@ namespace Berumus
 
         static AddIn()
         {
+            Log.Write("loaded by " + System.Diagnostics.Process.GetCurrentProcess().ProcessName);
             // The WebView2 libraries stand beside this file, not beside WINWORD.EXE.
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {
@@ -125,7 +126,7 @@ namespace Berumus
     /// <summary>A short file for finding out why something does not work.</summary>
     static class Log
     {
-        public static readonly string Home = Path.GetDirectoryName(new Uri(typeof(Log).Assembly.CodeBase).LocalPath);
+        public static readonly string Home = Path.GetDirectoryName(typeof(Log).Assembly.Location);
         public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Berumus");
 
         public static void Write(string text)

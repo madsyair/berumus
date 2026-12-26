@@ -10,10 +10,10 @@ InstallDir "$LOCALAPPDATA\Programs\Berumus"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
-VIProductVersion 1.7.2.0
+VIProductVersion 1.7.3.0
 VIAddVersionKey ProductName "${NAME}"
 VIAddVersionKey FileDescription "${NAME} setup"
-VIAddVersionKey FileVersion 1.7.2
+VIAddVersionKey FileVersion 1.7.3
 VIAddVersionKey LegalCopyright "(c) 2026 Achmad Syahrul Choir, MIT licence"
 !define MUI_ICON icon.ico
 !define MUI_UNICON icon.ico
@@ -128,7 +128,7 @@ Section "$(Main)" SecMain
   File /r /x ocr "..\web\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${KEY}" DisplayName "${NAME}"
-  WriteRegStr HKCU "${KEY}" DisplayVersion "1.7.2"
+  WriteRegStr HKCU "${KEY}" DisplayVersion "1.7.3"
   WriteRegStr HKCU "${KEY}" Publisher "Achmad Syahrul Choir"
   WriteRegStr HKCU "${KEY}" DisplayIcon "$INSTDIR\icon.ico"
   WriteRegStr HKCU "${KEY}" UninstallString '"$INSTDIR\Uninstall.exe"'

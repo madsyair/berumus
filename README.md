@@ -15,7 +15,7 @@ Install one file for each program you use.
 
 | Your program | Download and install | Version |
 |---|---|---|
-| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.7.2 |
+| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.7.3 |
 | **Microsoft Word** on the Mac (trial version) | No file: one [command in Terminal](#word-on-the-mac) | 1.7.0 |
 | **LibreOffice** on Windows, Intel/AMD or ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.9.1 |
 | **LibreOffice** on Ubuntu or Debian, Intel/AMD or ARM | [`berumus-libreoffice_0.9.1_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.9.1_all.deb) | 0.9.1 |
@@ -63,10 +63,10 @@ By hand: save [`manifest.xml`](https://madsyair.github.io/berumus/word-mac/manif
 
 ## If the Berumus tab does not appear in Word
 
-This is about Word on Windows, from version 1.7.2.
+Install the current version first. Up to 1.7.2, Berumus could not start in Word if your folder under `C:\Users` has a space or an accented letter in its name.
 
 1. Open **Berumus** from the Windows Start menu, instead of Word. It switches the add-in on again if Word has switched it off, opens Word, and looks whether Berumus runs.
-2. If Berumus cannot start, a message names the reason where it is known, for example a security setting of Word that forbids add-ins. It also offers a report, `%LOCALAPPDATA%\Berumus\check.txt`, that you can add to a [question](https://github.com/madsyair/berumus/issues). Read it before you send it: it contains file paths, which can include your Windows user name.
+2. If Berumus cannot start, a message names the reason where it is known, for example a security setting of Word that forbids add-ins. It also offers a report, `%LOCALAPPDATA%\Berumus\check.txt`, that you can add to a [question](https://github.com/madsyair/berumus/issues). Read it before you send it: it contains file paths, which can include your Windows user name, and the names of the other Word add-ins.
 
 Install Berumus with a double click, not with **Run as administrator**, and do not open Word as administrator: Windows hides add-ins that belong to one user from such programs. Berumus does not work in Word on the web.
 

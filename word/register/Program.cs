@@ -45,6 +45,7 @@ static partial class Program
             if (mode == "/msi") return InstallFromMsi(seen);
             if (mode == "/remove") { Unregister(); RemoveOldVersion(); RemoveSettings(); return 0; }
             if (mode == "/uninstall") { Unregister(); RemoveOldVersion(); return 0; }
+            if (mode == "/starts") return Starts();
             if (mode == "/check") { Report(new System.Collections.Generic.List<string>()); return 0; }
             return Open();
         }
@@ -65,8 +66,11 @@ static partial class Program
         Register();
         AddShortcut();
         // Does Windows find and start what was registered?  If this runs as administrator but Word will not, there is no telling.
-        foreach (var c in Elevated && !AlwaysElevated ? new string[0][] : Classes)
-            if (Activator.CreateInstance(Type.GetTypeFromProgID(c[0], true)) == null) throw new InvalidOperationException(c[0]);
+        if (!Elevated || AlwaysElevated)
+        {
+            string answer = StartsElsewhere();
+            if (answer != "starts") throw new InvalidOperationException(answer);
+        }
         return HasWebView() ? 0 : 3;
     }
 
@@ -116,7 +120,7 @@ static partial class Program
                         s.SetValue("Class", c[1]);
                         s.SetValue("Assembly", assembly);
                         s.SetValue("RuntimeVersion", "v4.0.30319");
-                        s.SetValue("CodeBase", new Uri(file).AbsoluteUri);
+                        s.SetValue("CodeBase", "file:///" + file.Replace('\\', '/')); // as it is: .NET does not find a folder written with %20
                     }
                 }
             }

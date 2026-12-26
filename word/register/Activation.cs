@@ -3,6 +3,7 @@
 //   Word has switched the add-in off (LoadBehavior 2, or its list of disabled items) after a crash or a failed start.
 //   Word was opened as administrator: Windows then hides a user's own COM classes, and Word switches the add-in off for good.
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -232,7 +233,9 @@ static partial class Program
 
     // ---------------------------------------------------------------- what only a person can change
 
-    const string Office = @"Software\Microsoft\Office\16.0\Word\", Policies = @"Software\Policies\Microsoft\Office\16.0\Word\";
+    const string Office = @"Software\Microsoft\Office\16.0\Word\";
+    /// <summary>From the administrator of the computer or of the domain, and from Microsoft's cloud policy service.</summary>
+    static readonly string[] PolicyPlaces = { @"Software\Policies\Microsoft\Office\16.0\", @"Software\Policies\Microsoft\Cloud\Office\16.0\" };
 
     static object Read(RegistryKey root, string key, string name) { using (var k = root.OpenSubKey(key)) return k == null ? null : k.GetValue(name); }
 
@@ -240,7 +243,7 @@ static partial class Program
     static List<string[]> Obstacles()
     {
         var all = new List<string[]>();
-        Func<string, string, object> policy = (key, name) => Read(Registry.CurrentUser, Policies + key, name) ?? Read(Registry.LocalMachine, Policies + key, name);
+        Func<string, string, object> policy = (key, name) => PolicyPlaces.Select(p => Read(Registry.CurrentUser, p + @"Word\" + key, name) ?? Read(Registry.LocalMachine, p + @"Word\" + key, name)).FirstOrDefault(v => v != null);
         object allowed = policy(@"Resiliency\AddinList", AddInName);
         if (Equals(Convert.ToString(allowed), "0") || Equals(policy("Resiliency", "RestrictToList"), 1) && allowed == null)
             all.Add(new[] { "The administrator of this computer only allows certain add-ins in Word. Ask for Berumus.AddIn to be allowed.",
@@ -262,6 +265,90 @@ static partial class Program
                         foreach (var name in k.GetValueNames().Where(n => n.EndsWith("WINWORD.EXE", StringComparison.OrdinalIgnoreCase) && Text(k.GetValue(n)).Contains("RUNASADMIN")))
                             all.Add(new[] { "Word is set to always run as administrator, and Windows then hides Berumus from it. Right-click WINWORD.EXE, choose Properties > Compatibility, and clear \"Run this program as an administrator\".\n\n" + name,
                                 "Word diatur untuk selalu berjalan sebagai administrator, sehingga Windows menyembunyikan Berumus darinya. Klik kanan WINWORD.EXE, pilih Properties > Compatibility, lalu hapus centang \"Run this program as an administrator\".\n\n" + name });
+        return all;
+    }
+
+    // ---------------------------------------------------------------- does it start?
+
+    static int Starts()
+    {
+        try { foreach (var c in Classes) Activator.CreateInstance(Type.GetTypeFromProgID(c[0], true)); return 0; }
+        catch (Exception e) { return Marshal.GetHRForException(e.InnerException ?? e); }
+    }
+
+    /// <summary>"starts", or what went wrong.  Beside the add-in it would be found even if its registration were wrong; Word
+    /// has only the registration.  So a copy of this program elsewhere tries it.</summary>
+    static string StartsElsewhere()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "Berumus-" + Guid.NewGuid().ToString("N")), copy = Path.Combine(folder, "Berumus.exe");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.Copy(Path.Combine(Home, "Berumus.exe"), copy);
+            using (var p = Process.Start(new ProcessStartInfo(copy, "/starts") { UseShellExecute = false }))
+            {
+                if (!p.WaitForExit(60000)) { p.Kill(); return "no answer"; }
+                return p.ExitCode == 0 ? "starts" : "0x" + p.ExitCode.ToString("X8") + " " + new Win32Exception(p.ExitCode).Message;
+            }
+        }
+        finally
+        {
+            Try(() => { File.Delete(copy); Directory.Delete(folder); });
+        }
+    }
+
+    /// <summary>What is unusual in the name of the folder, without giving the name.</summary>
+    static IEnumerable<string> Peculiar()
+    {
+        if (Home.Contains(" ")) yield return "spaces";
+        if (Home.Any(c => c > 126)) yield return "letters beyond ASCII";
+        if (Home.IndexOfAny("#%&;'+".ToCharArray()) >= 0) yield return "symbols";
+        if (Home.StartsWith(@"\\")) yield return "on a network";
+    }
+
+    /// <summary>Starts a Word that nobody sees, which loads no add-ins by itself, and lets it load Berumus: only then does Word
+    /// say what is wrong.</summary>
+    static List<string> AskWord()
+    {
+        var lines = new List<string>();
+        var before = Words().Select(p => p.Id).ToList();
+        var job = new Thread(() =>
+        {
+            object word = null;
+            try
+            {
+                word = Activator.CreateInstance(Type.GetTypeFromProgID("Word.Application", true));
+                object addIns = Get(word, "COMAddIns");
+                for (int i = 1, n = (int)Get(addIns, "Count"); i <= n; i++)
+                {
+                    object a = Call(addIns, "Item", i);
+                    string id = "" + Get(a, "ProgId");
+                    lines.Add("  known to Word: " + id + (Read(Registry.CurrentUser, @"Software\Microsoft\Office\Word\Addins\" + id, "LoadBehavior") != null ? " (this user)" : ""));
+                }
+                object ours = Call(addIns, "Item", AddInName);
+                try { ours.GetType().InvokeMember("Connect", System.Reflection.BindingFlags.SetProperty, null, ours, new object[] { true }); }
+                catch (Exception e)
+                {
+                    e = e.InnerException ?? e;
+                    lines.Add("  Word: 0x" + Marshal.GetHRForException(e).ToString("X8") + " " + e.Message);
+                }
+                lines.Add("  loaded in a hidden Word: " + Get(ours, "Connect"));
+                foreach (var p in Words().Where(p => !before.Contains(p.Id)))
+                    lines.Add("  in it: " + string.Join(", ", p.Modules.Cast<ProcessModule>().Select(m => m.ModuleName)
+                        .Where(m => new[] { "mscoree.dll", "mscoreei.dll", "clr.dll", "mscorwks.dll", "berumus.addin.dll" }.Contains(m.ToLowerInvariant()))));
+            }
+            catch (Exception e) { lines.Add("  " + (e.InnerException ?? e).Message); }
+            finally
+            {
+                if (word != null) try { Call(word, "Quit", 0); } catch (Exception) { }
+            }
+        }) { IsBackground = true };
+        job.SetApartmentState(ApartmentState.STA);
+        job.Start();
+        bool ended = job.Join(60000);
+        var all = new List<string> { "hidden Word" + (ended ? ":" : ": no answer") };
+        all.AddRange(lines.ToArray());
+        for (int i = 0; i < 20 && Words().Any(p => !before.Contains(p.Id)); i++) Thread.Sleep(500);
         return all;
     }
 
@@ -290,9 +377,19 @@ static partial class Program
         add("found and repaired", string.Join(", ", found));
         add("LoadBehavior now", Read(Registry.CurrentUser, AddInKey, "LoadBehavior"));
         add("answer of Word", connectError);
-        foreach (var c in Classes)
-            try { Activator.CreateInstance(Type.GetTypeFromProgID(c[0], true)); add(c[0], "starts"); }
-            catch (Exception e) { add(c[0], e.GetType().Name + " " + e.Message); }
+        add("add-in, from another folder", StartsElsewhere());
+        add("folder", string.Join(", ", Peculiar()));
+        if (Words().Count == 0) lines.AddRange(AskWord());
+        string word = Read(Registry.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe", "") as string;
+        add("WINWORD.EXE.config", word != null && File.Exists(word.Trim('"') + ".config"));
+        foreach (DictionaryEntry v in Environment.GetEnvironmentVariables())
+            if (((string)v.Key).StartsWith("COMPLUS_", StringComparison.OrdinalIgnoreCase) || ((string)v.Key).StartsWith("COR_", StringComparison.OrdinalIgnoreCase)) add("" + v.Key, v.Value);
+        foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            foreach (var policies in PolicyPlaces)
+                foreach (var key in new[] { @"Word\Security", @"Word\Resiliency", @"Word\Resiliency\AddinList", @"Common\Security", @"Common\COM Compatibility" })
+                    using (var k = root.OpenSubKey(policies + key))
+                        if (k != null)
+                            foreach (var name in k.GetValueNames()) if (k.GetValueKind(name) == RegistryValueKind.DWord) add("policy " + key + " " + name, k.GetValue(name));
         add("WebView2 Runtime", HasWebView());
         foreach (var o in Obstacles()) add("obstacle", o[0].Replace("\n", " "));
         using (var k = Registry.CurrentUser.OpenSubKey(Resiliency + @"\DisabledItems")) add("other disabled items", k == null ? 0 : k.ValueCount);
@@ -312,15 +409,25 @@ static partial class Program
 
     static void AddShortcut()
     {
-        var type = Type.GetTypeFromProgID("WScript.Shell");
-        if (type == null) return; // switched off by an administrator
         Directory.CreateDirectory(Path.GetDirectoryName(Shortcut));
-        object link = Call(Activator.CreateInstance(type), "CreateShortcut", Shortcut);
-        Action<string, string> set = (name, value) => link.GetType().InvokeMember(name, System.Reflection.BindingFlags.SetProperty, null, link, new object[] { value });
-        set("TargetPath", Path.Combine(Home, "Berumus.exe"));
-        set("WorkingDirectory", Home);
-        set("Description", Indonesian ? "Membuka Word dengan Berumus, dan mengaktifkan Berumus jika Word mematikannya" : "Opens Word with Berumus, and switches Berumus on if Word has switched it off");
-        Call(link, "Save");
+        var link = (IShellLink)new ShellLink();
+        link.SetPath(Path.Combine(Home, "Berumus.exe"));
+        link.SetWorkingDirectory(Home);
+        link.SetDescription(Indonesian ? "Membuka Word dengan Berumus, dan mengaktifkan Berumus jika Word mematikannya" : "Opens Word with Berumus, and switches Berumus on if Word has switched it off");
+        ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Save(Shortcut, true);
+    }
+
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
+    /// <summary>In the order of Windows' own IShellLinkW; what is not used has no arguments here.</summary>
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellLink
+    {
+        void GetPath(); void GetIDList(); void SetIDList(); void GetDescription();
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+        void GetWorkingDirectory();
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string folder);
+        void GetArguments(); void SetArguments(); void GetHotkey(); void SetHotkey(); void GetShowCmd(); void SetShowCmd(); void GetIconLocation(); void SetIconLocation(); void SetRelativePath(); void Resolve();
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
     }
 
     // ---------------------------------------------------------------- Windows

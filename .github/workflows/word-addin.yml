@@ -49,19 +49,11 @@ jobs:
       # Windows ignores a user's own COM classes for administrators, and Word does not run as one.
       - name: Install, test and uninstall as a normal user
         run: |
-          $password = 'Eq-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!'
-          New-LocalUser tester -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Add-LocalGroupMember -Group Users
           $there = 'C:\berumus-test'; New-Item -ItemType Directory $there | Out-Null
           Copy-Item dist/Berumus-Word-Setup.exe, test/addin/run.cmd $there
           Copy-Item ../old/word/dist/FormulaInk-Word-Setup.exe $there
           Copy-Item -Recurse test/addin/bin/Release/net48 $there/host
-          icacls $there /grant 'tester:(OI)(CI)F' | Out-Null
-          $login = New-Object PSCredential 'tester', (ConvertTo-SecureString $password -AsPlainText -Force)
-          $h = 'C:\Users\tester'; $set = "set USERNAME=tester&& set USERPROFILE=$h&& set APPDATA=$h\AppData\Roaming&& set LOCALAPPDATA=$h\AppData\Local&& set TEMP=$h\AppData\Local\Temp&& set TMP=$h\AppData\Local\Temp"
-          Start-Process cmd.exe "/c $set&& run.cmd" -WorkingDirectory $there -Credential $login -LoadUserProfile
-          for ($i = 0; $i -lt 420 -and -not (Test-Path $there/done.txt); $i++) { Start-Sleep 1 }
-          Get-Content $there/result.txt
-          if (-not (Test-Path $there/done.txt)) { 'not finished'; exit 1 }
+          test/addin/as-user.ps1 $there run.cmd 480; if ($LASTEXITCODE) { exit 1 }
           $r = Get-Content $there/result.txt -Raw
           if ($r -match 'FAILED|Exception' -or ([regex]::Matches($r, 'all right').Count -ne 4) -or ([regex]::Matches($r, 'it is Berumus\.Pane').Count -ne 2) -or $r -notmatch 'FormulaInk was there' -or $r -notmatch 'favourites moved' -or $r -notmatch 'nothing left') { exit 1 }
       - if: always()

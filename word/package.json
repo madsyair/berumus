@@ -1,6 +1,6 @@
 {
   "name": "berumus",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Equation editor for Word",
   "main": "index.js",
   "directories": {
