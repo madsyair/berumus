@@ -15,6 +15,12 @@
 <node oor:name="Q_SHIFT_MOD1_MOD2" oor:op="replace">
 <prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_left</value></prop>
 </node>
+<node oor:name="Q_MOD2_MOD3" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_inline</value></prop>
+</node>
+<node oor:name="Q_SHIFT_MOD2_MOD3" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_left</value></prop>
+</node>
 <node oor:name="T_SHIFT_MOD2" oor:op="replace">
 <prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?toggle</value></prop>
 </node>

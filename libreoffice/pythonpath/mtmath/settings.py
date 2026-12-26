@@ -53,6 +53,14 @@ def word_font(ctx):
         path = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "cambria.ttc")
         return system_font(path, 1, os.path.dirname(_path(ctx, "x"))) \
             if os.path.exists(path) else None
+    if sys.platform == "darwin":        # Word for the Mac keeps its fonts to itself
+        for folder in ("~/Library/Fonts", "/Library/Fonts",
+                       "/Applications/Microsoft Word.app/Contents/Resources/DFonts"):
+            for name, number in (("Cambria.ttc", 1), ("Cambria Math.ttf", -1)):
+                path = os.path.join(os.path.expanduser(folder), name)
+                if os.path.exists(path):
+                    return system_font(path, number, os.path.dirname(_path(ctx, "x")))
+        return None
     import subprocess
     try:
         found = subprocess.run(["fc-match", "-f", "%{family}\t%{file}\t%{index}", "Cambria Math"],

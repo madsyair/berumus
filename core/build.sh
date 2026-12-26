@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds everything into dist/.
 # Needs: rustup targets wasm32-unknown-unknown, x86_64- and aarch64-unknown-linux-gnu, x86_64- and
-# i686-pc-windows-gnu; cargo-zigbuild with zig; MinGW-w64 for both Windows processors;
+# i686-pc-windows-gnu, aarch64-pc-windows-gnullvm, x86_64- and aarch64-apple-darwin; cargo-zigbuild with
+# zig; MinGW-w64 for both Windows processors;
 # and NODE_MODULES, a node_modules folder with binaryen, terser and acorn.
 set -e
 cd "$(dirname "$0")"
@@ -17,6 +18,14 @@ for a in x86_64 i686; do
   cargo build --release --target $a-pc-windows-gnu
   cp target/$a-pc-windows-gnu/release/berumus.dll dist/berumus-$a.dll
 done
+# Without the linker flag the name of this folder ends up in the file.
+for a in x86_64 aarch64; do
+  MACOSX_DEPLOYMENT_TARGET=11.0 RUSTFLAGS="-C link-arg=-Wl,-install_name,@rpath/libberumus.dylib" \
+    cargo zigbuild --release --target $a-apple-darwin
+  cp target/$a-apple-darwin/release/libberumus.dylib dist/libberumus-$a.dylib
+done
+cargo zigbuild --release --target aarch64-pc-windows-gnullvm
+cp target/aarch64-pc-windows-gnullvm/release/berumus.dll dist/berumus-aarch64.dll
 F="--enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-mutable-globals --enable-multivalue --enable-reference-types"
 "$N/.bin/wasm-opt" $F -Os $T/berumus.wasm -o dist/berumus.wasm
 "$N/.bin/wasm-opt" $F --signext-lowering --llvm-memory-copy-fill-lowering --llvm-nontrapping-fptoint-lowering -O1 $T/berumus.wasm -o $T/lowered.wasm

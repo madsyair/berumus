@@ -1,0 +1,69 @@
+# The LibreOffice extension in real LibreOffice on every kind of computer it is made for.
+name: LibreOffice extension
+on:
+  push:
+    paths: ['libreoffice/**', 'harness/system_check.py', 'harness/samples/equation.png', '.github/workflows/libreoffice.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -qy nsis zip > /dev/null
+          mkdir out; libreoffice/build_windows.sh out
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: out }
+  linux:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04-arm, ubuntu-24.04] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -qy libreoffice-writer libreoffice-math python3-uno python3-venv zip > /dev/null
+          libreoffice/build_deb.sh .; sudo apt-get install -qy ./berumus-libreoffice_*_all.deb | tail -3
+          /usr/bin/python3 harness/system_check.py soffice harness/samples/equation.png
+          sudo apt-get remove -qy berumus-libreoffice | tail -1; test ! -e /usr/lib/libreoffice/share/extensions/berumus-libreoffice
+  mac:
+    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15, folder: aarch64, file: aarch64 }, { os: macos-15-intel, folder: x86_64, file: x86-64 } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=https://download.documentfoundation.org/libreoffice/stable
+          V=$(curl -fsSL $B/ | grep -oE 'href="[0-9]+\.[0-9]+\.[0-9]+/' | tr -d 'href="/' | sort -V | tail -1); echo "LibreOffice $V"
+          curl -fsSL --retry 3 -o lo.dmg $B/$V/mac/${{ matrix.folder }}/LibreOffice_${V}_MacOS_${{ matrix.file }}.dmg
+          hdiutil attach lo.dmg -nobrowse -quiet; cp -R /Volumes/LibreOffice*/LibreOffice.app /Applications/
+          libreoffice/build.sh berumus-libreoffice.oxt
+          L=/Applications/LibreOffice.app/Contents
+          $L/MacOS/unopkg add --suppress-license libreoffice/berumus-libreoffice.oxt
+          $L/Resources/python harness/system_check.py $L/MacOS/soffice harness/samples/equation.png
+          $L/MacOS/unopkg remove org.mtmath.libreoffice
+  windows:
+    needs: build
+    strategy: { fail-fast: false, matrix: { include: [ { os: windows-11-arm, folder: aarch64, file: aarch64 }, { os: windows-latest, folder: x86_64, file: x86-64 } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - shell: pwsh
+        run: |
+          $B = 'https://download.documentfoundation.org/libreoffice/stable'
+          $V = [regex]::Matches((curl.exe -fsSL "$B/" | Out-String), 'href="(\d+\.\d+\.\d+)/') | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object | Select-Object -Last 1
+          "LibreOffice $V"
+          curl.exe -fsSL --retry 3 -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
+          $p = Start-Process msiexec "/i lo.msi /qn /norestart" -Wait -PassThru; "msiexec $($p.ExitCode)"
+          Get-ItemProperty HKLM:\SOFTWARE\LibreOffice\UNO\InstallPath | Format-List '(default)'
+          $p = Start-Process .\Berumus-LibreOffice-Setup.exe /S -Wait -PassThru; "installer $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
+          $program = 'C:\Program Files\LibreOffice\program'
+          & "$program\python.exe" harness/system_check.py "$program\soffice.exe" harness/samples/equation.png; if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep 5
+          Start-Process "$env:LOCALAPPDATA\Programs\Berumus-LibreOffice\Uninstall.exe" /S -Wait; Start-Sleep 20
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Berumus-LibreOffice") { 'files left'; exit 1 }
+          if ((& "$program\unopkg.com" list | Out-String) -match 'org.mtmath') { 'still in LibreOffice'; exit 1 }
+          'uninstalled'

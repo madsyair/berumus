@@ -50,10 +50,13 @@ MENU = [
     ("B2",),
     ("B3", "Bahasa Indonesia", "language"),
 ]
-# key and modifiers (MOD1 Ctrl, MOD2 Alt) -> command; the first four are MathType's own
+# key and modifiers (MOD1 Ctrl, MOD2 Alt) -> command; the first four are MathType's own.
+# On a Mac MOD1 is Command, and with Q that ends the program or the session: there it is Control, MOD3,
+# which other systems do not have.
 SHORTCUTS = {
     "Q_MOD1_MOD2": "insert_inline", "Q_MOD2": "insert_display",
     "Q_SHIFT_MOD2": "insert_right", "Q_SHIFT_MOD1_MOD2": "insert_left",
+    "Q_MOD2_MOD3": "insert_inline", "Q_SHIFT_MOD2_MOD3": "insert_left",
     "T_SHIFT_MOD2": "toggle",
 }
 

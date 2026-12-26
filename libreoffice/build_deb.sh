@@ -15,7 +15,7 @@ doc=$work/usr/share/doc/$name
 mkdir -p "$ext" "$doc" "$work/DEBIAN"
 ./build.sh "$work/x.oxt"
 unzip -q "$work/x.oxt" -d "$ext"
-rm "$work/x.oxt"
+rm "$work/x.oxt" "$ext"/pythonpath/mtmath/lib/*.dll "$ext"/pythonpath/mtmath/lib/*.dylib
 cp README.md README.id.md "$doc"
 {
     printf '%s for LibreOffice contains:\n\n' "$product"

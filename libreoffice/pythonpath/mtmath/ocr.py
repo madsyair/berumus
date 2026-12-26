@@ -5,9 +5,12 @@ downloaded once, when the user asks for it."""
 import hashlib
 import json
 import os
+import platform
 import shutil
+import ssl
 import subprocess
 import sys
+import sysconfig
 import threading
 import urllib.request
 import zipfile
@@ -25,16 +28,29 @@ MODELS = {
 }
 MODEL_BYTES = 179e6             # about; for the progress bar
 WINDOWS = sys.platform == "win32"
+MAC = sys.platform == "darwin"
 PACKAGES = ["onnxruntime", "numpy", "pillow"]
 SITES = "github.com, pypi.org"
 if WINDOWS:
     PACKAGES.append("msvc-runtime")     # onnxruntime needs it; Windows may lack it
     SITES += ", nuget.org"
 # LibreOffice for Windows brings a Python without pip.  This is python.org's own package.
-PYTHON_VERSION = "3.13.17"
-PYTHON = "https://api.nuget.org/v3-flatcontainer/python/%s/python.%s.nupkg" % (
-    PYTHON_VERSION, PYTHON_VERSION)
-PYTHON_SHA256 = "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5"
+# On a Mac LibreOffice's Python changes with LibreOffice, and there may be no other; this one stays.
+_NUGET = "https://api.nuget.org/v3-flatcontainer/%s/3.13.17/%s.3.13.17.nupkg"
+_STANDALONE = ("https://github.com/astral-sh/python-build-standalone/releases/download/20261215/"
+               "cpython-3.13.18+20261215-%s-apple-darwin-install_only_stripped.tar.gz")
+if MAC and platform.machine() == "arm64":
+    PYTHON = _STANDALONE % "aarch64"
+    PYTHON_SHA256 = "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8"
+elif MAC:
+    PYTHON = _STANDALONE % "x86_64"
+    PYTHON_SHA256 = "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0"
+elif sysconfig.get_platform() == "win-arm64":
+    PYTHON = _NUGET % ("pythonarm64", "pythonarm64")
+    PYTHON_SHA256 = "aaa8c60c0adffde214ebd13e19bd79289aedb6452b4883eb08a59592c008456b"
+else:
+    PYTHON = _NUGET % ("python", "python")
+    PYTHON_SHA256 = "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5"
 
 
 class OcrError(Exception):
@@ -44,6 +60,8 @@ class OcrError(Exception):
 def folder():
     if WINDOWS:
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
+    elif MAC:
+        base = os.path.expanduser("~/Library/Application Support")
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
     return os.path.join(base, "mtmath", "ocr")
@@ -52,6 +70,8 @@ def folder():
 def _python():
     if WINDOWS:
         return os.path.join(folder(), "env", "tools", "python.exe")
+    if MAC:
+        return os.path.join(folder(), "env", "python", "bin", "python3")
     return os.path.join(folder(), "env", "bin", "python")
 
 
@@ -63,7 +83,8 @@ def _environment():
     """LibreOffice sets variables that would lead another Python astray."""
     return {k: v for k, v in os.environ.items()
             if k not in ("PYTHONPATH", "PYTHONHOME", "LD_LIBRARY_PATH", "UNO_PATH",
-                         "URE_BOOTSTRAP")}
+                         "URE_BOOTSTRAP", "PYTHONEXECUTABLE", "__PYVENV_LAUNCHER__")
+            and not k.startswith("DYLD_")}
 
 
 def _run(command, cancelled=None):
@@ -90,8 +111,8 @@ def install(progress, cancelled):
     home = folder()
     os.makedirs(os.path.join(home, "models"), exist_ok=True)
     progress(0.0, tr("Preparing Python…"))
-    if WINDOWS:
-        _windows_python(cancelled)
+    if WINDOWS or MAC:
+        _own_python(cancelled)
     elif not os.path.exists(os.path.join(home, "env", "bin", "pip")):
         system = shutil.which("python3")
         if system is None:
@@ -122,17 +143,21 @@ def install(progress, cancelled):
     progress(1.0, tr("Ready."))
 
 
-def _windows_python(cancelled):
+def _own_python(cancelled):
     """A Python of our own in the folder env; nothing else on the computer sees it."""
     env = os.path.join(folder(), "env")
     if os.path.exists(os.path.join(env, "complete")):
         return
     shutil.rmtree(env, ignore_errors=True)
-    package = os.path.join(folder(), "python.zip")
+    package = os.path.join(folder(), "python.zip" if WINDOWS else "python.tar.gz")
     _download(PYTHON, package, PYTHON_SHA256, lambda size: None, cancelled)
     try:
-        with zipfile.ZipFile(package) as z:
-            z.extractall(env, [n for n in z.namelist() if n.startswith("tools/")])
+        if WINDOWS:
+            with zipfile.ZipFile(package) as z:
+                z.extractall(env, [n for n in z.namelist() if n.startswith("tools/")])
+        else:
+            os.mkdir(env)
+            _run(["/usr/bin/tar", "-xzf", package, "-C", env], cancelled)
         os.remove(package)
         with open(os.path.join(env, "complete"), "w"):
             pass
@@ -151,8 +176,10 @@ def _is(path, wanted):
 def _download(url, target, wanted, report, cancelled):
     """report(size) hears how many bytes have arrived."""
     digest, size = hashlib.sha256(), 0
+    # The Python in LibreOffice for the Mac does not know where the system keeps its certificates.
+    context = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if MAC else None
     try:
-        with urllib.request.urlopen(url, timeout=60) as reply, \
+        with urllib.request.urlopen(url, timeout=60, context=context) as reply, \
                 open(target + ".part", "wb") as f:
             while True:
                 chunk = reply.read(1 << 18)

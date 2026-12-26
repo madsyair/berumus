@@ -3,6 +3,7 @@
 Importing this raises ImportError or OSError where the library cannot run.
 Trees are the library's own JSON values; other modules only pass them on."""
 import os
+import platform
 import sys
 import sysconfig
 
@@ -15,9 +16,14 @@ _FONTS = {"latinmodern": "latinmodern.otf", "stixtwo": "stixtwo.ttf"}
 # By the kind of the running Python: Windows also runs programs made for other processors.
 _LIBRARIES = {"linux-x86_64": "libberumus-x86_64.so",
               "linux-aarch64": "libberumus-aarch64.so",
-              "win-amd64": "berumus-x86_64.dll", "win32": "berumus-i686.dll"}
+              "win-amd64": "berumus-x86_64.dll", "win32": "berumus-i686.dll",
+              "win-arm64": "berumus-aarch64.dll",
+              "darwin-x86_64": "libberumus-x86_64.dylib",
+              "darwin-arm64": "libberumus-aarch64.dylib"}
 
-_library = _LIBRARIES.get(sysconfig.get_platform())
+# A Mac's name for itself has the version of the system in it, and may stand for both processors.
+_library = _LIBRARIES.get("darwin-" + platform.machine() if sys.platform == "darwin"
+                          else sysconfig.get_platform())
 if _library is None:
     raise ImportError("no library for this computer")
 _core = Core(os.path.join(HERE, "lib", _library))
