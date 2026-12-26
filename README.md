@@ -8,7 +8,7 @@ Pasang satu berkas saja untuk setiap program yang Anda pakai.
 
 | Program Anda | Unduh dan pasang | Versi |
 |---|---|---|
-| **Microsoft Word** 2019 atau Microsoft 365 di Windows, Intel/AMD atau ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.7.1 |
+| **Microsoft Word** 2019 atau Microsoft 365 di Windows, Intel/AMD atau ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.7.2 |
 | **Microsoft Word** di Mac (versi uji coba) | Tanpa berkas: satu [perintah di Terminal](#word-di-mac) | 1.7.0 |
 | **LibreOffice** di Windows, Intel/AMD atau ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.9.1 |
 | **LibreOffice** di Ubuntu atau Debian, Intel/AMD atau ARM | [`berumus-libreoffice_0.9.1_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.9.1_all.deb) | 0.9.1 |
@@ -53,6 +53,15 @@ Versi ini masih baru dan belum dicoba di Word asli untuk Mac, baru dengan tiruan
 3. Buka Word dan sebuah dokumen, lalu pilih **Home > Add-ins > Berumus**. Setelah itu tab **Berumus** muncul di pita.
 
 Cara manual: simpan [`manifest.xml`](https://madsyair.github.io/berumus/word-mac/manifest.xml) dengan nama `berumus.xml` di folder `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` (di Finder: Shift+Command+G; buat folder `wef` jika belum ada).
+
+## Jika tab Berumus tidak muncul di Word
+
+Bagian ini untuk Word di Windows, mulai versi 1.7.2.
+
+1. Buka **Berumus** dari menu Start Windows, bukan Word. Berumus mengaktifkan lagi add-in yang dimatikan Word, membuka Word, lalu memeriksa apakah Berumus berjalan.
+2. Jika Berumus tidak bisa berjalan, muncul pesan berisi penyebabnya bila diketahui, misalnya pengaturan keamanan Word yang melarang add-in. Pesan itu juga menawarkan laporan `%LOCALAPPDATA%\Berumus\check.txt` yang bisa disertakan saat [bertanya](https://github.com/madsyair/berumus/issues). Baca dulu sebelum dikirim, karena isinya memuat lokasi berkas yang bisa mengandung nama pengguna Windows Anda.
+
+Pasang Berumus dengan klik dua kali, bukan dengan **Run as administrator**, dan jangan membuka Word sebagai administrator. Windows menyembunyikan add-in milik satu pengguna dari program seperti itu. Berumus tidak bekerja di Word versi web.
 
 ## Cara melepas (uninstall)
 
