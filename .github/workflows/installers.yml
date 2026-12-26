@@ -136,7 +136,7 @@ jobs:
           $n = @(& word/test/addin/listed.ps1 '{0E7D3C52-93D4-4B0C-8B0A-61F3E3A4D8C2}'); $n; if ($n.Count -ne 1 -or $n[0] -notmatch 'Berumus for LibreOffice 99\.0\.0') { exit 1 }
           New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\mtmath" | Out-Null
           msi '/x files\Newer-LibreOffice.msi'
-          if ((Test-Path $there) -or (Test-Path "$env:LOCALAPPDATA\mtmath")) { 'files left'; exit 1 }
+          foreach ($f in $there, "$env:LOCALAPPDATA\mtmath") { if (Test-Path $f) { "left: $f"; Get-ChildItem $f -Recurse | ForEach-Object FullName; Get-Content msi.log; exit 1 } }
           if (has) { 'still in LibreOffice'; exit 1 }
           'uninstalled'
   release:
