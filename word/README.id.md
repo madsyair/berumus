@@ -78,7 +78,7 @@ Word di Mac tidak menerima add-in COM, jadi panel yang sama dipasang sebagai add
 
 ## Membangun ulang
 
-Di folder `word`: `npm install`, `node build.mjs`, `dotnet build addin -c Release`, `dotnet build register -c Release`, lalu `makensis setup/installer.nsi`. Inti persamaan di `core` dibangun dari kode Rust di folder `core` di sebelahnya. Sebelumnya isi folder `models` dengan berkas dari rilis `v0.0.0` RapidLaTeXOCR; `setup/shrink-models.py` memperkecil ukurannya.
+Di folder `word`: `npm install`, `node build.mjs`, `dotnet build addin -c Release`, `dotnet build register -c Release`, lalu `makensis setup/installer.nsi`. Inti persamaan di `core` dibangun dari kode Rust di folder `core` di sebelahnya. Sebelumnya jalankan `setup/get-models.sh`, yang mengambil model dari rilis `v0.0.0` RapidLaTeXOCR dan memperkecilnya. Paket MSI dibuat dari `setup/word.wxs` dengan WiX 5; semua langkahnya ada di `.github/workflows/installers.yml`.
 
 ## Lisensi
 

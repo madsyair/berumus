@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m venv /tmp/v; /tmp/v/bin/pip install -q onnx==1.22.0 numpy; PATH=/tmp/v/bin:$PATH word/setup/get-models.sh
+      - run: python3 -m venv /tmp/v; /tmp/v/bin/pip install -q onnx==1.24.0 numpy; PATH=/tmp/v/bin:$PATH word/setup/get-models.sh
       - uses: actions/upload-artifact@v4
         with: { name: models, path: word/models, compression-level: 0 }
   windows:

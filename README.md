@@ -15,21 +15,24 @@ Install one file for each program you use.
 
 | Your program | Download and install | Version |
 |---|---|---|
-| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-Word-Setup.exe) | 1.7.0 |
+| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.7.1 |
 | **Microsoft Word** on the Mac (trial version) | No file: one [command in Terminal](#word-on-the-mac) | 1.7.0 |
-| **LibreOffice** on Windows, Intel/AMD or ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/raw/download/Berumus-LibreOffice-Setup.exe) | 0.9.0 |
-| **LibreOffice** on Ubuntu or Debian, Intel/AMD or ARM | [`berumus-libreoffice_0.9.0_all.deb`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice_0.9.0_all.deb) | 0.9.0 |
-| **LibreOffice** on the Mac, Apple silicon or Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.9.0 |
-| LibreOffice from Snap, Flatpak or the Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/raw/download/berumus-libreoffice.oxt) | 0.9.0 |
+| **LibreOffice** on Windows, Intel/AMD or ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.9.1 |
+| **LibreOffice** on Ubuntu or Debian, Intel/AMD or ARM | [`berumus-libreoffice_0.9.1_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.9.1_all.deb) | 0.9.1 |
+| **LibreOffice** on the Mac, Apple silicon or Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.9.1 |
+| LibreOffice from Snap, Flatpak or the Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.9.1 |
 
 If you use both Word and LibreOffice, install both. The same file serves both kinds of processor; Berumus picks the right part itself. You need no other file of this repository.
+
+For Windows there are also MSI packages, for those who prefer them or install on many computers: [`Berumus-Word.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word.msi) and [`Berumus-LibreOffice.msi`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice.msi). They contain the same as the `.exe` files; take one or the other, not both. All files of a version are on its [release page](https://github.com/madsyair/berumus/releases/latest).
 
 ## Install
 
 - **Windows (`.exe`)**: close Word or LibreOffice and run the file. If "Windows protected your PC" appears, choose **More info**, then **Run anyway**. The program then has a **Berumus** tab or menu.
+- **Windows (`.msi`)**: the same, with its windows in English only. It replaces a version installed by the `.exe` and keeps your settings. To go back to the `.exe`, uninstall the MSI version first. It installs for the current user, without administrator rights; silently with `msiexec /i Berumus-Word.msi /qn`. Windows may warn about it as well.
 - **Ubuntu or Debian (`.deb`)**: close LibreOffice and run this in the download folder:
 
-      sudo apt install ./berumus-libreoffice_0.9.0_all.deb
+      sudo apt install ./berumus-libreoffice_0.9.1_all.deb
 
 - **`.oxt`**: in LibreOffice choose **Tools > Extension Manager > Add**, pick the file, and restart LibreOffice. On the Mac, quit it with Command+Q before you open it again.
 
@@ -62,7 +65,7 @@ Equations in your documents stay. Removing Berumus from Word also deletes its se
 
 ## Older versions
 
-Older versions are kept in the folder [`versi-lama`](https://github.com/madsyair/berumus/tree/download/versi-lama). To go back to one, uninstall the current version first.
+Older versions are kept on the [releases page](https://github.com/madsyair/berumus/releases) and, up to Word 1.7.0 and LibreOffice 0.9.0, in the folder [`versi-lama`](https://github.com/madsyair/berumus/tree/download/versi-lama). To go back to one, uninstall the current version first.
 
 ## Source code
 
@@ -73,7 +76,7 @@ Older versions are kept in the folder [`versi-lama`](https://github.com/madsyair
 | [`word`](word/README.md) | Word add-in, its Windows installer, and the version for the Mac (`mac`) |
 | [`harness`](harness/README.md) | Four checkers run in a loop: LaTeX results, conversions, ease of use and appearance, functions |
 
-Not in the repository: the models of the Word add-in's picture reader (90 MB; `word/README.id.md` tells where they come from). The built installers are on the branch [`download`](https://github.com/madsyair/berumus/tree/download).
+Not in the repository: the models of the Word add-in's picture reader (90 MB); `word/setup/get-models.sh` fetches them. GitHub builds and tests all installers from this source (`.github/workflows/installers.yml`) and publishes them as a [release](https://github.com/madsyair/berumus/releases).
 
 The Word add-in is installed and run on Windows with a stand-in for Word at each change, on Intel/AMD and on ARM. The LibreOffice extension runs in real LibreOffice on Ubuntu and Windows (Intel/AMD and ARM) and on the Mac (Apple silicon and Intel) at each change. Version 1.4.0 also ran in real Word (Microsoft 365). MathType is a trademark of Wiris; the name only describes format compatibility.
 
