@@ -82,6 +82,41 @@ class AboutDialog(Dialog):
             self.close()
 
 
+class SettingsDialog(_Form):
+    """What LaTeX becomes, and what becomes LaTeX.  values(): make, take and marks."""
+    MAKE, TAKE, MARKS = ("object", "math"), ("all", "object", "math"), tuple(settings.MARKS)
+
+    def __init__(self, ctx, parent, chosen):
+        super().__init__(ctx, parent, 250, 142, tr("Berumus Settings"))
+        for y, name, label, entries, now in (
+                (6, "make", tr("LaTeX becomes:"),
+                 (tr("Equation object (Berumus)"), tr("LibreOffice Math formula")),
+                 self.MAKE.index(settings.made(chosen))),
+                (50, "take", tr("Turn into LaTeX:"),
+                 (tr("All equations"), tr("Only equation objects"),
+                  tr("Only LibreOffice Math formulas")), self.place(self.TAKE, chosen["take"])),
+                (68, "marks", tr("Write LaTeX as:"),
+                 ("$…$, \\[…\\]", "$…$, $$…$$", "\\(…\\), \\[…\\]", "[tex]…[/tex]"),
+                 self.place(self.MARKS, chosen["marks"]))):
+            self.add("FixedText", "l_" + name, 6, y + 2, 70, 10, Label=label)
+            self.add("ListBox", name, 80, y, 164, 14, Dropdown=True, LineCount=len(entries),
+                     StringItemList=entries, SelectedItems=(now,))
+        self.add("FixedText", "h1", 6, 24, 238, 20, MultiLine=True, Label=tr(
+            "For LaTeX between marks such as $…$ or [tex]…[/tex] in the document."))
+        self.add("FixedText", "h2", 6, 86, 238, 28, MultiLine=True, Label=tr(
+            "Other equations stay as they are. Switching a selected equation to LaTeX always "
+            "works, whatever its kind."))
+        self.buttons(250, 121, tr("Save"))
+
+    @staticmethod
+    def place(names, name):
+        return names.index(name) if name in names else 0
+
+    def values(self):
+        return {"make": self.MAKE[self.chosen("make")], "take": self.TAKE[self.chosen("take")],
+                "marks": self.MARKS[self.chosen("marks")]}
+
+
 class FormatDialog(_Form):
     """values(): look, size, colour, scope ("selected", "all", "new"), default."""
 

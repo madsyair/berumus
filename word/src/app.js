@@ -52,7 +52,7 @@ function act(button, job) {
 
 // ------------------------------------------------------------- settings
 
-const SETTINGS = ['fontName', 'letters', 'sup', 'sub', 'font', 'size', 'colour', 'side', 'brackets', 'by', 'separator', 'marks', 'make', 'change'];
+const SETTINGS = ['fontName', 'letters', 'sup', 'sub', 'font', 'size', 'colour', 'side', 'brackets', 'by', 'separator', 'marks', 'make', 'from', 'change'];
 const setting = (n) => $('s-' + n).value;
 function look() {
   const o = {};
@@ -68,6 +68,8 @@ function look() {
 const numberFormat = () => ({ left: setting('side') === 'left', by: +setting('by'), separator: setting('separator'),
   brackets: setting('brackets') === 'none' ? '' : setting('brackets') });
 const marks = () => setting('marks') || 'dollar';
+/** What LaTeX in the document becomes: 'word' or 'mathtype'. */
+const made = () => setting('make') || 'word';
 const options = () => ({ format: choice('format'), look: look(), number: numberFormat(), marks: marks(), draw: picture });
 
 // ------------------------------------------------------------- texts and tabs
@@ -90,6 +92,7 @@ function translate() {
   Array.prototype.forEach.call($('groups').children, (b) => { b.title = tr('p.' + b.value); b.setAttribute('aria-label', b.title); });
   $('insert').firstChild.data = tr(state.editing === null ? 'insert' : 'update');
   $('latex').setAttribute('aria-label', tr('latex'));
+  showChoices();
   if (state.numbers) showNumbers();
   field.setLabel(tr('field'));
   if (window.MathJax.tex2svg) showPalette();
@@ -553,8 +556,8 @@ function setPoint() {
 const JOBS = {
   mathtype: (p) => mathtypeToWord(p, look()),
   word: (p) => wordToMathtype(p, picture, {}),
-  latex: (p) => latexToWord(p, look()),
-  tolatex: (p) => equationsToLatex(p, marks()),
+  latex: (p) => latexToWord(p, look(), made() === 'mathtype' ? picture : null),
+  tolatex: (p) => equationsToLatex(p, marks(), setting('from')),
   marks: (p) => changeMarks(p, setting('change')),
   number: (p) => numberAll(p, numberFormat()),
   format: (p) => {
@@ -645,6 +648,13 @@ function report(result) {
 
 // ------------------------------------------------------------- start
 
+/** What the settings say about LaTeX, beside the buttons that use them. */
+function showChoices() {
+  const shown = (n) => $('s-' + n).options[$('s-' + n).selectedIndex].text;
+  $('made').textContent = tr('made', shown('make'));
+  $('taken').textContent = tr('taken', shown('from'), shown('marks'));
+}
+
 function showLook() {
   const colour = setting('colour') ? '#' + setting('colour') : '';
   $('swatch').style.backgroundColor = colour || 'transparent';
@@ -704,7 +714,7 @@ function ready() {
     const v = stored.get(n);
     if (v !== null) $('s-' + n).value = v;
     if ($('s-' + n).options && $('s-' + n).selectedIndex < 0) $('s-' + n).selectedIndex = 0;
-    $('s-' + n).onchange = () => { stored.set(n, setting(n)); showLook(); prepareFont(look().font); if (['by', 'separator', 'brackets'].indexOf(n) >= 0) reformat($('s-' + n)); };
+    $('s-' + n).onchange = () => { stored.set(n, setting(n)); showLook(); showChoices(); prepareFont(look().font); if (['by', 'separator', 'brackets'].indexOf(n) >= 0) reformat($('s-' + n)); };
   });
   showLook();
   prepareFont(core.PICTURE_FONT);
@@ -768,7 +778,7 @@ function ready() {
     if ($('page').value === 'favourites') showPalette();
     status(tr('favouriteDone'), 'good');
   });
-  click('toggle', () => host.toggleTex(options()).then((what) => (what.failed ? restored(what) : status(tr('toggled.' + what), 'good'))));
+  click('toggle', () => host.toggleTex(Object.assign(options(), { format: made() })).then((what) => (what.failed ? restored(what) : status(tr('toggled.' + what), 'good'))));
   click('previous', () => host.goTo(-1));
   click('following', () => host.goTo(1));
   click('m-add', addMatrix);
@@ -807,8 +817,13 @@ function ready() {
   }));
   click('fromlatex', () => {
     status(tr('working'));
-    return pause().then(() => host.restoreLatex(Object.assign(options(), { format: setting('make') || 'word' }), 'all')).then(restored);
+    return pause().then(() => host.restoreLatex(Object.assign(options(), { format: made() }), 'all')).then(restored);
   });
+  ['made', 'taken'].forEach((n) => { $(n + '-change').onclick = () => {
+    openTab('settings');
+    $('latex-choices').scrollIntoView();
+    $(n === 'made' ? 's-make' : 's-from').focus();
+  }; });
   Object.keys(JOBS).forEach((j) => click('c-' + j, () => convert(j)));
   $('choose').onclick = () => $('docx').click();
   $('docx').onchange = () => {

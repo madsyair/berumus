@@ -36,7 +36,7 @@ MENU = [
     ("B0", "Convert", [
         ("B00", "Equation objects to editable equations", "import"),
         ("B01", "LaTeX ($…$) to equations", "fromlatex"),
-        ("B02", "All equations to LaTeX", "tolatex"),
+        ("B02", "Equations to LaTeX", "tolatex"),
         ("B03",),
         ("B04", "Equations to LibreOffice Math", "tomath"),
         ("B05", "LibreOffice Math to Berumus equations", "frommath"),
@@ -48,6 +48,7 @@ MENU = [
         ("B12", "Equations as picture or LaTeX files…", "exportfiles"),
     ]),
     ("B2",),
+    ("B21", "Settings…", "settings"),
     ("B3", "Bahasa Indonesia", "language"),
     ("B4", "About Berumus…", "about"),
 ]

@@ -240,6 +240,13 @@ class Commands(unohelper.Base, XJobExecutor):
     def do_previous(self, doc):
         self.do_next(doc, False)
 
+    def do_settings(self, doc):
+        from mtmath import settings
+        from mtmath.dialogs import SettingsDialog
+        chosen = SettingsDialog(self.ctx, self.window(), self.settings()).run()
+        if chosen is not None:
+            settings.save(self.ctx, **chosen)
+
     # -- numbers
     def do_number(self, doc):
         from mtmath import numbering

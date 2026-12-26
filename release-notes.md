@@ -14,7 +14,7 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- **About Berumus** in the Berumus tab of Word and in the Berumus menu of LibreOffice: version, download address, guide and licence. / **Tentang Berumus** di tab Berumus di Word dan di menu Berumus di LibreOffice: versi, alamat unduhan, petunjuk, dan lisensi.
+- **Settings for LaTeX**: choose what LaTeX between `$…$`, `$$…$$` or `[tex]…[/tex]` becomes (Word: Word equation or equation object; LibreOffice: equation object or LibreOffice Math), which equations are turned into LaTeX, and how that LaTeX is marked. / **Setelan LaTeX**: pilih LaTeX di antara `$…$`, `$$…$$`, atau `[tex]…[/tex]` menjadi apa (Word: persamaan Word atau objek persamaan; LibreOffice: objek persamaan atau LibreOffice Math), persamaan mana yang diubah ke LaTeX, dan tanda LaTeX-nya.
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.

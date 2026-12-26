@@ -229,6 +229,46 @@ def latex_text(w, pick):
     d.undo()
     say(d.text.getString() == before, "undo", "three conversions", d.text.getString())
     d.close()
+    # the choices in the settings: what LaTeX becomes, which equations become LaTeX, and its marks
+    was = {k: settings.load(w.ctx)[k] for k in ("make", "take", "marks", "look")}
+    kinds = lambda doc: ["math" if office.is_math(o) else "object" for o in office.in_order(doc, office.objects(doc))]
+
+    def choose(**values):
+        back = answered(dialogs, "SettingsDialog", values)
+        d.do("settings")
+        back()
+
+    for look, make, wanted in (("latex", "", "object"), ("math", "", "math"), ("math", "object", "object"), ("latex", "math", "math")):
+        settings.save(w.ctx, look=look)
+        d = Work(w.ctx, w.office)
+        choose(make=make)
+        d.write("Untuk $%s$ dan\n[tex]%s[/tex]" % (a, c))
+        d.do("fromlatex")
+        d.expect([a, c], "settings", "LaTeX to %s, look %s" % (make or "(not chosen)", look))
+        say(kinds(d.doc) == [wanted] * 2, "settings", "kind for %s, look %s" % (make or "(not chosen)", look), kinds(d.doc))
+        d.do("toggle")                  # the one at the cursor, and back
+        d.do("toggle")
+        say(kinds(d.doc) == [wanted] * 2, "settings", "switch, %s" % wanted, kinds(d.doc))
+        d.close()
+    settings.save(w.ctx, look="latex")
+    for take, marks, left, found in (("object", "tex", "math", r"\[tex\].+\[/tex\]"), ("math", "dollars", "object", r"\$\$.+\$\$"),
+                                     ("math", "paren", "object", r"\\\[.+\\\]"), ("object", "dollar", "math", r"\$[^$]+\$")):
+        d = Work(w.ctx, w.office)
+        choose(make="object", take=take, marks=marks)
+        d.write("Untuk $%s$ dan\n$$%s$$" % (a, c))
+        d.do("fromlatex")
+        obj = office.in_order(d.doc, office.objects(d.doc))[1]
+        office.convert_math(w.ctx, d.doc, True, [obj])
+        say(kinds(d.doc) == ["object", "math"], "settings", "both kinds in a document", kinds(d.doc))
+        d.do("tolatex")
+        say(kinds(d.doc) == [left] and re.search(found, d.text.getString()), "settings", "only %s to LaTeX, as %s" % (take, marks), "%s %s" % (kinds(d.doc), d.text.getString()))
+        choose(take="all")
+        d.do("tolatex")
+        say(not kinds(d.doc), "settings", "all to LaTeX, as %s" % marks, d.text.getString())
+        d.do("fromlatex")
+        d.expect([a, c], "settings", "written as %s and read again" % marks)
+        d.close()
+    settings.save(w.ctx, **was)
     # in a table, a frame's text, a footnote and a header
     d = Work(w.ctx, w.office)
     table = d.doc.createInstance("com.sun.star.text.TextTable")

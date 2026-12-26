@@ -38,8 +38,16 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 ## LaTeX back to equations
 
 - One formula: put the cursor in LaTeX such as `$x^2$` and choose **LaTeX / equation**. The same button turns a selected equation into LaTeX.
-- The whole text or the selection: **All LaTeX to equations**. It changes the document itself, in one step to undo. Whether it makes Word equations or equation objects is set in the **Convert** tab.
+- The whole text or the selection: **All LaTeX to equations**. It changes the document itself, in one step to undo. It follows the choices below.
 - Marks: `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and `[tex]…[/tex]`, each within one paragraph. For LaTeX in footnotes, headers and text boxes select it first, or use **LaTeX to equations** in the Convert tab, which makes a copy.
+
+### Which kind of equation
+
+**Settings > LaTeX and equations** keeps these choices:
+
+- **LaTeX becomes**: Word equations or equation objects. This holds for one formula, the whole text and converted copies.
+- **Turn into LaTeX**: all equations, only Word equations or only equation objects. This holds for **Equations to LaTeX** in the Convert tab; an equation you select yourself can always be turned into LaTeX.
+- **Write LaTeX as**: `$…$` with `\[…\]`, `$…$` with `$$…$$`, `\(…\)` with `\[…\]`, or `[tex]…[/tex]`.
 
 Usage and `$…$` to `[tex]…[/tex]` conversion are described in `README.id.md`.
 

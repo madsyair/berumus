@@ -27,7 +27,22 @@ INDONESIAN = {
     "Convert": "Konversi",
     "Equation objects to editable equations": "Objek persamaan ke persamaan yang bisa diedit",
     "LaTeX ($…$) to equations": "LaTeX ($…$) ke persamaan",
-    "All equations to LaTeX": "Semua persamaan ke LaTeX",
+    "Equations to LaTeX": "Persamaan ke LaTeX",
+    "Settings…": "Setelan…",
+    "Berumus Settings": "Setelan Berumus",
+    "LaTeX becomes:": "LaTeX menjadi:",
+    "Equation object (Berumus)": "Objek persamaan (Berumus)",
+    "Turn into LaTeX:": "Diubah ke LaTeX:",
+    "All equations": "Semua persamaan",
+    "Only equation objects": "Hanya objek persamaan",
+    "Only LibreOffice Math formulas": "Hanya rumus LibreOffice Math",
+    "Write LaTeX as:": "Ditulis sebagai:",
+    "For LaTeX between marks such as $…$ or [tex]…[/tex] in the document.":
+        "Untuk LaTeX di antara tanda seperti $…$ atau [tex]…[/tex] di dokumen.",
+    "Other equations stay as they are. Switching a selected equation to LaTeX always "
+    "works, whatever its kind.":
+        "Persamaan jenis lain tidak diubah. Persamaan yang Anda pilih selalu bisa diubah ke "
+        "LaTeX, apa pun jenisnya.",
     "Save": "Simpan",
     "DOCX copy with MathType equations…": "Salinan DOCX dengan persamaan MathType…",
     "DOCX copy with Word equations…": "Salinan DOCX dengan persamaan Word…",

@@ -274,9 +274,7 @@ def convert_math(ctx, doc, to_math, targets=None):
     """Equations of any kind -> formulas of LibreOffice Math, or those -> equations in the
     chosen look.  -> (count, warnings, errors)"""
     done, warnings, errors = 0, set(), []
-    look = "math" if to_math else current_style(ctx)["look"]
-    if not to_math and look == "math":
-        look = settings.DEFAULTS["look"]
+    look = settings.look_for(settings.load(ctx), "math" if to_math else "object")
     with MathEngine(ctx) as engine, Undo(doc, tr("Convert equations")):
         for obj in objects(doc) if targets is None else targets:
             if is_math(obj) == to_math or (to_math and not is_equation(doc, obj)):
@@ -297,8 +295,9 @@ def latex_to_formulas(ctx, doc, selection=None, at=None, look=None):
     """$...$, $$...$$, \\(...\\), \\[...\\], [tex]...[/tex] -> equations.  -> (count, errors)
 
     selection: convert only inside this range; at: only the LaTeX around this place;
-    look: another than the chosen one, such as "math" for formulas of LibreOffice Math."""
-    style = dict(current_style(ctx), look=look) if look else None
+    look: another than the settings say, such as "math" for formulas of LibreOffice Math."""
+    chosen = settings.load(ctx)
+    style = dict(current_style(ctx), look=look or settings.look_for(chosen, settings.made(chosen)))
     from .numbering import lay_out
     search = doc.createSearchDescriptor()
     search.SearchRegularExpression = True
@@ -361,14 +360,13 @@ def shown_large(obj):
     return not is_picture(obj) or picture_style(obj)["display"]
 
 
-def _dollars(ctx, tree, large):
-    """Pattern for LaTeX inside a paragraph; says so when the equation is large there."""
+def _larger(ctx, tree, large):
+    """Is this equation, inside a paragraph, larger than LaTeX would make it there?"""
     if large:
         sizes = [(p.width, p.height) for p in
                  (typeset(ctx, tree, "latex", 10, display=d) for d in (True, False))]
-        if any(abs(a - b) > 1 for a, b in zip(*sizes)):
-            return "$\\displaystyle %s$"
-    return "$%s$"
+        return any(abs(a - b) > 1 for a, b in zip(*sizes))
+    return False
 
 
 def object_tree(engine, doc, obj):
@@ -387,10 +385,13 @@ def object_tree(engine, doc, obj):
 
 
 def formulas_to_latex(ctx, doc, targets=None):
-    """Every equation -> LaTeX source text.  -> (count, errors)"""
-    done, errors = 0, []
+    """Equations -> LaTeX source text: the targets, or all of the kind in the settings.  -> (count, errors)"""
+    done, errors, chosen = 0, [], settings.load(ctx)
+    if targets is None:
+        targets = [o for o in objects(doc) if chosen["take"] not in ("object", "math")
+                   or is_math(o) == (chosen["take"] == "math")]
     with MathEngine(ctx) as engine, Undo(doc, tr("Formulas to LaTeX")):
-        for obj in objects(doc) if targets is None else targets:
+        for obj in targets:
             try:
                 tree = object_tree(engine, doc, obj)
                 if tree is None:
@@ -400,8 +401,13 @@ def formulas_to_latex(ctx, doc, targets=None):
                 errors.append("%s: %s" % (obj.Name, tr(str(e))))
                 continue
             anchor = obj.getAnchor()
-            wrap = "\\[%s\\]" if is_display(anchor) else _dollars(ctx, tree, shown_large(obj))
-            anchor.getText().insertString(anchor.getStart(), wrap % source, False)
+            alone = is_display(anchor)
+            if chosen["marks"] == "tex" and paragraph_at(anchor).getString().strip():
+                alone = False       # [tex] says nothing about a line of its own beside other text
+            if not alone and _larger(ctx, tree, shown_large(obj)):
+                source = "\\displaystyle " + source
+            before, after = settings.MARKS.get(chosen["marks"], settings.MARKS["dollar"])[alone]
+            anchor.getText().insertString(anchor.getStart(), before + source + after, False)
             anchor.getText().removeTextContent(obj)
             done += 1
     return done, errors

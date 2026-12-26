@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `berumus-libreoffice_0.10.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.11.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./berumus-libreoffice_0.10.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.11.0_all.deb
 
 4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
@@ -59,6 +59,7 @@ Di Mac, Alt pada pintasan di bawah adalah Option, dan Ctrl+Alt+Q menjadi Control
 | Nomor persamaan | Memberi nomor berlanjut (1), per bab (2.1), atau per subbab (2.3.1); menentukan sendiri nomor bab dan subbab mulai dari posisi kursor; merujuk ke persamaan yang dicari dengan nomor atau LaTeX. |
 | Konversi | Objek persamaan ke persamaan yang bisa diedit, LaTeX (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `[tex]…[/tex]`) ke persamaan, dan persamaan ke LaTeX. Juga persamaan atau LaTeX ke rumus LibreOffice Math, dan rumus LibreOffice Math ke persamaan Berumus: hanya yang dipilih, atau semuanya jika tidak ada yang dipilih. |
 | Simpan | Salinan DOCX dengan persamaan MathType atau persamaan Word, dan berkas SVG, PNG, WMF, LaTeX, atau MathML. |
+| Setelan | LaTeX menjadi apa (objek persamaan Berumus atau rumus LibreOffice Math), persamaan mana yang diubah oleh **Persamaan ke LaTeX** (semua, atau satu jenis saja), dan tanda LaTeX-nya: `$…$`, `$$…$$`, `\(…\)`, atau `[tex]…[/tex]`. |
 
 ## Gaya tampilan
 

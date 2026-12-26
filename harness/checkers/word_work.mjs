@@ -108,12 +108,16 @@ const work = {
     await w.set({ texts }); await w.page.click('#tab-convert');
     let said = await w.press('#fromlatex'); say(/^4 /.test(said), 'LaTeX back', 'count', said);
     const got = await check('all', [a, b, c, e]); say(got.map((g) => /<m:oMathPara/.test(g.xml)).join() === 'false,false,true,false', 'LaTeX back', 'on a line of its own', '');
-    await w.page.selectOption('#s-make', 'mathtype'); await w.press('#fromlatex'); await check('as objects', [a, b, c, e], true);
+    const become = async (kind) => { await w.page.click('#tab-convert'); await w.page.click('#made-change'); await w.page.selectOption('#s-make', kind); await w.page.click('#tab-convert'); };
+    const line = await w.page.innerText('#made'); await become('mathtype'); say(await w.page.innerText('#made') !== line, 'settings', 'the Convert tab says what LaTeX becomes', line);
+    await w.press('#fromlatex'); await check('as objects', [a, b, c, e], true);
     await w.set({ texts: [{ start: 0, end: 30, text: `$\\frac{a$ dan $${a}$`, size: 0 }] }); said = await w.press('#fromlatex');
     say(/frac\{a/.test(said) && /^1 /.test(said) && (await asked()).length === 1, 'LaTeX back', 'a damaged one is named', said);
     await w.set({ texts: [] }); said = await w.press('#fromlatex'); say(said.length > 10 && !(await asked()).length, 'LaTeX back', 'none', said);
     // the switch: at the cursor, and in a selection with words around it
     await w.page.click('#tab-edit'); await w.page.check('#f-word');
+    await w.set({ texts: texts.slice(0, 1), cursor: 7, selection: p(t('')), text: '' }); await w.press('#toggle'); await check('at the cursor, as an object', [a], true);
+    await become(''); await w.page.click('#tab-edit'); await w.page.check('#f-mathtype');
     await w.set({ texts: texts.slice(0, 1), cursor: 7, selection: p(t('')), text: '' }); await w.press('#toggle'); await check('at the cursor', [a]);
     await w.set({ cursor: 1 }); said = await w.press('#toggle'); say(!(await asked()).length && said.length > 10, 'LaTeX back', 'cursor beside it', said);
     await w.set({ texts, selection: p(t('Soal $x$ dan')), text: 'Soal $x$ dan' }); await w.press('#toggle'); await check('in the selection', [a, b, c, e]);
@@ -141,8 +145,8 @@ const work = {
       const page = await pane(); await page.click('#tab-number'); await page.evaluate(() => { document.getElementById('numbering').open = true; });
       for (const k of ['by', 'separator', 'side', 'brackets']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
       await page.click('#tab-settings');
-      for (const k of ['font', 'size', 'colour']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
-      await page.click('#tab-convert'); for (const k of ['marks', 'change']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
+      for (const k of ['font', 'size', 'colour', 'make', 'from', 'marks']) if (settings[k]) await page.selectOption('#s-' + k, settings[k]);
+      await page.click('#tab-convert'); if (settings.change) await page.selectOption('#s-change', settings.change);
       await page.setInputFiles('#docx', file);
       const wait = page.waitForEvent('download', { timeout: 25000 }).catch(() => null); await page.click('#c-' + job); const f = await wait;
       const said = await page.innerText('#status'), failed = await page.innerText('#failures');
@@ -155,6 +159,15 @@ const work = {
     const word = await run(start, 'latex', 'word.docx'); check(word, 'LaTeX to Word');
     const [mathtype, numbered, styled, tex, zip] = await Promise.all([run(word, 'word', 'mathtype.docx'), run(word, 'number', 'number.docx', { side: 'left', brackets: '[]' }),
       run(word, 'format', 'format.docx', { size: '16', colour: 'C00000', font: 'Latin Modern Math' }), run(word, 'tolatex', 'tex.docx', { marks: 'tex' }), run(word, 'export', 'files.zip')]);
+    // LaTeX straight to objects, and only one kind of equation to LaTeX
+    const objects = await run(start, 'latex', 'objects.docx', { make: 'mathtype' }), kinds = (f) => listEquations(pack(f)).map((e) => e.kind).join(), raw = (f) => strFromU8(unzipSync(new Uint8Array(fs.readFileSync(f)))['word/document.xml']);
+    check(objects, 'LaTeX to objects'); say(raw(objects).split('<o:OLEObject').length === 9 && !/<m:oMath/.test(raw(objects)), 'convert', 'LaTeX to objects: kind', kinds(objects));
+    const half = unzipSync(new Uint8Array(fs.readFileSync(objects))), last = raw(word).lastIndexOf('<w:p>');
+    half['word/document.xml'] = strToU8(raw(objects).replace('</w:body>', raw(word).slice(last, raw(word).indexOf('</w:p>', last) + 6) + '</w:body>'));
+    const mixed = `${out}/mixed-${seedText}.docx`; fs.writeFileSync(mixed, zipSync(half)); say(listEquations(pack(mixed)).length === 9, 'convert', 'a document with both kinds', kinds(mixed));
+    const [noWord, noObjects] = await Promise.all([run(mixed, 'tolatex', 'only-word.docx', { from: 'word', marks: 'dollars' }), run(mixed, 'tolatex', 'only-objects.docx', { from: 'mathtype' })]);
+    say(raw(noWord).split('<o:OLEObject').length === 9 && !/<m:oMath/.test(raw(noWord)) && text(noWord).split('$').length > 2, 'convert', 'only Word equations to LaTeX', text(noWord).slice(0, 200));
+    say(!/<o:OLEObject/.test(raw(noObjects)) && listEquations(pack(noObjects)).length === 1, 'convert', 'only objects to LaTeX', text(noObjects).slice(0, 200));
     check(mathtype, 'Word to MathType'); check(numbered, 'numbering'); check(styled, 'format');
     say(listEquations(pack(numbered)).map((e) => e.number).filter(Boolean).join() === '1,2,3', 'number', 'numbers', listEquations(pack(numbered)).map((e) => e.number));
     // by chapter, with one set by hand, and back again

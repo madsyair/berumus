@@ -44,8 +44,15 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 - **Satu rumus**: letakkan kursor di dalam LaTeX seperti `$x^2$`, lalu klik **LaTeX / equation**. Tombol yang sama mengubah persamaan yang dipilih menjadi LaTeX.
 - **Seluruh dokumen atau bagian yang dipilih**: klik **All LaTeX to equations**. Teksnya diubah langsung di dokumen, dan Undo membatalkannya sekaligus.
 - Tanda yang dikenali: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, dan `[tex]…[/tex]`, masing-masing dalam satu paragraf.
-- Hasilnya bisa dipilih di tab **Convert**: persamaan Word atau objek persamaan.
 - LaTeX di catatan kaki, header, dan kotak teks tidak ikut dengan tombol ini. Pilih bagian itu dulu, atau pakai **Convert** > **LaTeX to equations**, yang membuat salinan dokumen.
+
+### Memilih jenis persamaan
+
+Pilihan ini ada di **Settings > LaTeX and equations** (Setelan > LaTeX dan persamaan) dan tetap tersimpan:
+
+- **LaTeX becomes** (LaTeX menjadi): persamaan Word atau objek persamaan. Berlaku untuk satu rumus, seluruh dokumen, dan salinan hasil konversi.
+- **Turn into LaTeX** (Diubah ke LaTeX): semua persamaan, hanya persamaan Word, atau hanya objek persamaan. Berlaku untuk **Equations to LaTeX** di tab Convert. Persamaan yang Anda pilih sendiri selalu bisa diubah ke LaTeX.
+- **Write LaTeX as** (Ditulis sebagai): `$…$` dengan `\[…\]`, `$…$` dengan `$$…$$`, `\(…\)` dengan `\[…\]`, atau `[tex]…[/tex]`.
 
 ## Posisi rumus di kalimat
 
@@ -57,7 +64,7 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 
 - Untuk satu dokumen, pilih `[tex]…[/tex]`, lalu **In the document**.
 - Untuk potongan teks, tempel di kotaknya, lalu **Change and copy**.
-- Jika dokumennya masih berisi persamaan Word atau MathType, pilih `[tex]…[/tex]` di **Write LaTeX as**, lalu **Equations to LaTeX**.
+- Jika dokumennya masih berisi persamaan Word atau MathType, pilih `[tex]…[/tex]` di **Settings > Write LaTeX as**, lalu **Convert > Equations to LaTeX**.
 
 ## Batasan
 

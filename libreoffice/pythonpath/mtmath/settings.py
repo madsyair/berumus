@@ -12,6 +12,16 @@ DEFAULTS = {
     "separator": ".",           # (2.1) or (2-1)
     "favourites": [],           # LaTeX of the user's palette page
     "copy": "latex",
+    "make": "",                 # what LaTeX becomes: object or math; empty: like the look
+    "take": "all",              # what becomes LaTeX: all, object or math
+    "marks": "dollar",          # how LaTeX is marked, see MARKS
+}
+# marks of LaTeX in a line and on a line of its own
+MARKS = {
+    "dollar": (("$", "$"), ("\\[", "\\]")),
+    "dollars": (("$", "$"), ("$$", "$$")),
+    "paren": (("\\(", "\\)"), ("\\[", "\\]")),
+    "tex": (("[tex]", "[/tex]"), ("[tex]", "[/tex]")),
 }
 FONTS = {"latex": "latinmodern", "mathtype": "stixtwo"}
 
@@ -44,6 +54,18 @@ def save(ctx, **changes):
     with open(_path(ctx, "mtmath.json"), "w", encoding="utf-8") as f:
         json.dump(values, f, ensure_ascii=False, indent=1)
     return values
+
+
+def made(values):
+    """What LaTeX becomes: "object" or "math"."""
+    return values["make"] or ("math" if values["look"] == "math" else "object")
+
+
+def look_for(values, kind):
+    """Look of an equation of this kind, "object" or "math"."""
+    if kind == "math":
+        return "math"
+    return DEFAULTS["look"] if values["look"] == "math" else values["look"]
 
 
 def word_font(ctx):

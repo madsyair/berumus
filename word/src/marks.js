@@ -4,6 +4,7 @@ const WRAPS = [['[tex]', '[/tex]'], ['[latex]', '[/latex]'], ['$$', '$$'], ['\\[
 /** Ways to mark formulas in text: [in a line, on a line of its own]. */
 export const MARKS = {
   dollar: [['$', '$'], ['\\[', '\\]']],
+  dollars: [['$', '$'], ['$$', '$$']],
   paren: [['\\(', '\\)'], ['\\[', '\\]']],
   tex: [['[tex]', '[/tex]'], ['[tex]', '[/tex]']],
 };

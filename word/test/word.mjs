@@ -45,7 +45,7 @@ const jobs = {
     const s = (await w.sent())[0]; console.log(/oMathPara/.test(s), listEquations(new FlatPackage(s))); toDocx(s, 'update');
     await w.page.click('#load'); await w.status(); await w.set({ selection: p(eq('y')), around: p(eq('y')) }); await w.page.click('#insert'); console.log('changed:', await w.status());
     await w.set({ selection: t('$a_1$'), text: '$a_1$' }); await w.page.click('#toggle'); console.log(await w.status(), /m:sSub/.test((await w.sent())[0]));
-    await w.set({ selection: p(eq('a_1')), text: '' }); await w.page.click('#tab-convert'); await w.page.selectOption('#s-marks', 'tex'); await w.page.click('#tab-edit'); await w.page.click('#toggle');
+    await w.set({ selection: p(eq('a_1')), text: '' }); await w.page.click('#tab-settings'); await w.page.selectOption('#s-marks', 'tex'); await w.page.click('#tab-edit'); await w.page.click('#toggle');
     console.log(await w.status(), (await w.sent())[0].match(/<w:t [^>]*>([^<]*)/)[1]);
   },
   async numbers() {

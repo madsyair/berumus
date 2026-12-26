@@ -602,15 +602,23 @@ export function wordToMathtype(pkg, picture, look) {
 /** Word's typographic characters -> what TeX expects. */
 export const cleanLatex = (s) => s.replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u2010-\u2014]/g, '-').replace(/\u00a0/g, ' ');
 
-/** $...$, $$...$$, \(...\), \[...\] in the text -> Word equations. */
-export function latexToWord(pkg, look) {
+/** $...$, $$...$$, \(...\), \[...\] in the text -> Word equations, or with picture (see wordToMathtype) equation objects. */
+export function latexToWord(pkg, look, picture) {
   const result = newResult(), sizeOf = sizes(pkg);
   pkg.stories().forEach((part) => {
     find(pkg.root(part), 'w:p').forEach((p) => markedFormulas(p, result, (latex, rpr, alone) => {
       const tree = dress(fromLatex(cleanLatex(latex)), look), style = lookOf(rpr, look);
       if (!style.size && JSON.stringify(tree).indexOf('"t":"Size"') >= 0) style.size = sizeOf(rpr, p); // parts are sized in points
+      const display = alone && OWN_LINE.test(latex);
+      if (picture) {
+        const size = style.size || sizeOf(rpr, p), shown = coloured(tree, style), pic = picture(shown, size, !display, look || {});
+        if (display) setJustify(p, 'center');
+        return fragment(objectRun(pic,
+          pkg.add(part, 'embeddings', 'oleObjectEq', 'bin', 'application/vnd.openxmlformats-officedocument.oleObject', writeOle(shown, !display, size), 'oleObject'),
+          pkg.add(part, 'media', 'imageEq', 'wmf', 'image/x-wmf', pic.wmf, 'image'), newId()));
+      }
       const markup = toOmml(tree, style);
-      return fragment(alone && OWN_LINE.test(latex) ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
+      return fragment(display ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
     }));
     if (result.done) declare(pkg, part);
   });
@@ -701,14 +709,14 @@ function markedFormulas(p, result, make) {
   p.kids = kids;
 }
 
-/** Word equations and MathType objects -> LaTeX text. */
-export function equationsToLatex(pkg, marks) {
+/** Word equations and MathType objects -> LaTeX text.  only: 'word' or 'mathtype' for just one of them. */
+export function equationsToLatex(pkg, marks, only) {
   const result = newResult(), sizeOf = sizes(pkg);
   pkg.stories().forEach((part) => {
     const jobs = [], ids = [];
     walk(pkg.root(part), (e, parent, chain) => {
-      if (e.name === 'm:oMathPara' || (e.name === 'm:oMath' && parent.name !== 'm:oMathPara') ||
-          (isObject(e) && parent.name === 'w:r')) jobs.push([e, parent, chain]);
+      const word = e.name === 'm:oMathPara' || (e.name === 'm:oMath' && parent.name !== 'm:oMathPara');
+      if (only !== 'mathtype' && word || only !== 'word' && isObject(e) && parent.name === 'w:r') jobs.push([e, parent, chain]);
     });
     jobs.forEach(([e, parent, chain]) => {
       try {
