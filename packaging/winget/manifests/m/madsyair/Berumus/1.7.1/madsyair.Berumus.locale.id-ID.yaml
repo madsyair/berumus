@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.12.0.schema.json
+
+PackageIdentifier: madsyair.Berumus
+PackageVersion: 1.7.1
+PackageLocale: id-ID
+ShortDescription: Editor persamaan untuk Microsoft Word
+Description: Berumus menambahkan tab dengan editor persamaan ke Word 2019 dan Microsoft 365. Berumus membuka, menyunting, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, menomori persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri. Tutup Word sebelum memasang.
+ManifestType: locale
+ManifestVersion: 1.12.0

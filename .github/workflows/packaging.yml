@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run: { description: 'Number of an Installers run (empty: the release)', required: false }
-env: { RUN: "${{ inputs.run || '51886764614' }}" }
+env: { RUN: "${{ inputs.run }}" }
 permissions: { contents: read, actions: read }
 jobs:
   prepare:
@@ -109,4 +109,4 @@ jobs:
             winget list --accept-source-agreements | Select-String Berumus
             winget uninstall --manifest $f.FullName --silent --disable-interactivity; if ($LASTEXITCODE) { exit 1 }
           }
-          $left = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'Berumus*'; if ($left) { $left; exit 1 }
+          $left = 'HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node' | ForEach-Object { Get-ItemProperty "$_\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue } | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'Berumus*' }; if ($left) { $left; exit 1 }; exit 0

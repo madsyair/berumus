@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+
+PackageIdentifier: madsyair.Berumus.LibreOffice
+PackageVersion: 0.9.1
+PackageLocale: en-US
+Publisher: Achmad Syahrul Choir
+PublisherUrl: https://github.com/madsyair
+PublisherSupportUrl: https://github.com/madsyair/berumus/issues
+Author: Achmad Syahrul Choir
+PackageName: Berumus for LibreOffice
+PackageUrl: https://github.com/madsyair/berumus
+License: MIT
+LicenseUrl: https://github.com/madsyair/berumus/blob/main/LICENSE
+Copyright: Copyright (c) 2026 Achmad Syahrul Choir
+ShortDescription: Equation editor for LibreOffice Writer
+Description: Berumus adds a menu with an equation editor to LibreOffice Writer 7.4 or later. It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer. Close LibreOffice before installing.
+Moniker: berumus-libreoffice
+Tags:
+- equation
+- latex
+- libreoffice
+- libreoffice-extension
+- math
+- mathml
+- mathtype
+ReleaseNotesUrl: https://github.com/madsyair/berumus/releases/tag/word-1.7.1-libreoffice-0.9.1
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0

@@ -60,11 +60,11 @@ for (const p of packages) {
   const write = (suffix, type, body) => writeFileSync(join(out, `${p.id}${suffix}.yaml`),
     `# yaml-language-server: $schema=https://aka.ms/winget-manifest.${type}.1.12.0.schema.json\n\nPackageIdentifier: ${p.id}\nPackageVersion: ${p.version}\n${body}ManifestType: ${type}\nManifestVersion: 1.12.0\n`);
   write('', 'version', 'DefaultLocale: en-US\n');
+  // No Scope: the MSI is per user, but Windows lists it under HKLM, so winget would take it for one of the machine and refuse upgrades.
   write('.installer', 'installer', `Platform:
 - Windows.Desktop
 MinimumOSVersion: 10.0.17763.0
 InstallerType: wix
-Scope: user
 UpgradeBehavior: install
 ReleaseDate: ${date.slice(0, 10)}
 Dependencies:
