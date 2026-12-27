@@ -38,6 +38,12 @@ fs.rmSync(mac, { recursive: true, force: true });
 fs.cpSync(out, mac, { recursive: true });
 await esbuild.build({ entryPoints: ['src/office.js'], bundle: true, format: 'iife', target: 'es2020', charset: 'utf8', outfile: mac + '/office.js' });
 fs.cpSync('mac/icons', mac + '/icons', { recursive: true });
+// Its keys, which Word reads from the address in the manifest.
+const { LETTERS } = await import('./src/shortcuts.js'), { tr } = await import('./src/i18n.js');
+fs.writeFileSync(mac + '/shortcuts.json', JSON.stringify({
+  actions: Object.keys(LETTERS).map((id) => ({ id, type: 'ExecuteFunction', name: tr('key.' + id) })),
+  shortcuts: Object.keys(LETTERS).map((action) => ({ action, key: { default: 'Ctrl+Alt+Shift+' + LETTERS[action], mac: 'Command+Alt+Shift+' + LETTERS[action] } })),
+}, null, 1) + '\n');
 ['manifest.xml', 'install.sh'].forEach((f) => fs.copyFileSync('mac/' + f, mac + '/' + f));
 const page = fs.readFileSync(out + '/index.html', 'utf8'), scripts = [];
 // The pane's own scripts wait until Word has answered.

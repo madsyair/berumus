@@ -126,6 +126,12 @@ await Promise.all([300, 340, 480].map(async (width) => {
   await page.click('#new'); await until(() => !document.querySelector('#new:disabled, #insert:disabled')); await page.click('math-field');
   say(await until(() => document.activeElement.tagName === 'MATH-FIELD'), 'steps', 'a click brings the cursor into the field'); await page.keyboard.type('x+1'); await page.keyboard.press('Control+Enter');
   say(await until(() => window.DOC.sent.length === 2), 'steps', 'Ctrl+Enter inserts from the field', await page.evaluate(() => [window.DOC.sent.length, document.querySelector('math-field').value, document.getElementById('latex').value, document.activeElement.tagName, document.getElementById('status').innerText].join(' | ')));
+  // The keys of the buttons, also while typing a formula
+  await page.click('math-field'); const typed = await page.evaluate(() => document.querySelector('math-field').value);
+  for (const [key, tab] of [['KeyC', 'convert'], ['KeyO', 'settings'], ['KeyM', 'number'], ['KeyN', 'edit']]) {
+    await page.keyboard.press('Control+Alt+Shift+' + key); say(await page.getAttribute('#tab-' + tab, 'aria-selected') === 'true', 'keyboard', 'Ctrl+Alt+Shift+' + key + ' opens ' + tab);
+    if (key === 'KeyC') say(await page.evaluate(() => document.querySelector('math-field').value) === typed, 'keyboard', 'a key of a button writes nothing');
+  }
   // Arrow keys in the symbols
   await page.focus('#groups button[tabindex="0"]'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForTimeout(50);
   say(await page.getAttribute('#groups button:nth-child(2)', 'aria-pressed') === 'true', 'keyboard', 'arrow keys between groups');

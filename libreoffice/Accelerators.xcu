@@ -24,6 +24,69 @@
 <node oor:name="T_SHIFT_MOD2" oor:op="replace">
 <prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?toggle</value></prop>
 </node>
+<node oor:name="N_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?insert_inline</value></prop>
+</node>
+<node oor:name="E_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?edit</value></prop>
+</node>
+<node oor:name="T_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?toggle</value></prop>
+</node>
+<node oor:name="J_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?next</value></prop>
+</node>
+<node oor:name="B_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?previous</value></prop>
+</node>
+<node oor:name="L_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?fromlatex</value></prop>
+</node>
+<node oor:name="X_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?tolatex</value></prop>
+</node>
+<node oor:name="I_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?import</value></prop>
+</node>
+<node oor:name="F_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?reference</value></prop>
+</node>
+<node oor:name="M_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?numberformat</value></prop>
+</node>
+<node oor:name="U_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?numberupdate</value></prop>
+</node>
+<node oor:name="G_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?number</value></prop>
+</node>
+<node oor:name="A_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?numberall</value></prop>
+</node>
+<node oor:name="Y_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?numberpoint</value></prop>
+</node>
+<node oor:name="K_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?format</value></prop>
+</node>
+<node oor:name="Z_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?ocr_clipboard</value></prop>
+</node>
+<node oor:name="D_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?export</value></prop>
+</node>
+<node oor:name="W_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?exportword</value></prop>
+</node>
+<node oor:name="P_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?exportfiles</value></prop>
+</node>
+<node oor:name="O_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?settings</value></prop>
+</node>
+<node oor:name="H_SHIFT_MOD1_MOD2" oor:op="replace">
+<prop oor:name="Command" oor:type="xs:string"><value xml:lang="en-US">service:org.mtmath.Commands?about</value></prop>
+</node>
 </node>
 </node>
 </node>

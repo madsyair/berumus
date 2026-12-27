@@ -5,7 +5,7 @@
     <AssemblyName>Berumus</AssemblyName>
     <RootNamespace>Berumus</RootNamespace>
     <ApplicationIcon>..\setup\icon.ico</ApplicationIcon>
-    <Version>1.9.0</Version>
+    <Version>1.10.0</Version>
     <Product>Berumus</Product>
     <Copyright>(c) 2026 Achmad Syahrul Choir, MIT licence</Copyright>
     <PlatformTarget>AnyCPU</PlatformTarget>

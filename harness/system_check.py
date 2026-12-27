@@ -68,6 +68,21 @@ def main():
         # inside LibreOffice, with the command of the menu
         desktop = service("com.sun.star.frame.Desktop")
         doc = desktop.loadComponentFromURL("private:factory/swriter", "_blank", 0, ())
+        keys = service("com.sun.star.ui.ModuleUIConfigurationManagerSupplier").getUIConfigurationManager(
+            "com.sun.star.text.TextDocument").getShortCutManager()
+        from com.sun.star.awt import Key, KeyEvent
+        from mtmath.menu import LETTERS
+        wrong = []
+        for letter, command in LETTERS.items():
+            event = KeyEvent()
+            event.KeyCode, event.Modifiers = getattr(Key, letter), 1 | 2 | 4        # Shift, Ctrl (Command), Alt (Option)
+            try:
+                found = keys.getCommandByKeyEvent(event)
+            except Exception as error:
+                found = repr(error)
+            if found != "service:org.mtmath.Commands?" + command:
+                wrong.append((letter, found))
+        check("Writer knows the %d keys of the menu" % len(LETTERS), not wrong, wrong)
         text, commands = doc.getText(), service("org.mtmath.Commands")
         view = doc.getCurrentController().getViewCursor()
         doc.getCurrentController().getFrame().activate()        # as the window of a user

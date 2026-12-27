@@ -35,6 +35,27 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 - To set a chapter or section number yourself, put the cursor where it begins, type the number and choose **Set here**.
 - After moving equations or headings, choose **Update numbers**.
 
+## Keyboard shortcuts
+
+Hold **Ctrl+Alt+Shift** on Windows, or **Command+Option+Shift** on the Mac, and press the letter. The tooltips of the buttons and **Settings** show them too.
+
+| Letter | Command |
+|---|---|
+| N | New equation |
+| E | Edit the selected equation |
+| T | LaTeX to equation and back |
+| L | All LaTeX to equations |
+| F | Refer to an equation |
+| M | Number format |
+| U | Update numbers |
+| B | Previous equation |
+| J | Next equation |
+| C | Convert document |
+| O | Settings |
+| H | About Berumus |
+
+On Windows, **Alt**, then **E**, then the letter also works, one key after the other. If Word, MathType or you already use one of these combinations in Word, it keeps its old meaning. Use the left Alt key. On the Mac this needs Word 16.88 or later; whoever added Berumus before version 1.10.0 runs the command in Terminal once more.
+
 ## LaTeX back to equations
 
 - One formula: put the cursor in LaTeX such as `$x^2$` and choose **LaTeX / equation**. The same button turns a selected equation into LaTeX.

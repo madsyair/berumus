@@ -161,6 +161,12 @@ check('footnote', await refused((await open(P(), { story: 'Footnote' })).ask('po
   await new Promise((r) => setTimeout(r, 5));
   check('  and then opens its page', commands.join() === 'number', commands);
   const labels = fs.readFileSync('mac/manifest.xml', 'utf8').match(/<FunctionName>\w+/g).map((s) => s.slice(14));
+  const { LETTERS } = await import('../src/shortcuts.js'), keys = JSON.parse(fs.readFileSync('web-mac/shortcuts.json', 'utf8'));
+  check('  and has its key', keys.actions.map((a) => a.id).join() === labels.join() && keys.shortcuts.every((s) => LETTERS[s.action] === s.key.mac.slice(-1) && !/[SVRQ]/.test(LETTERS[s.action])), keys);
+  check('  the same on Windows', labels.every((l) => fs.readFileSync('addin/Ribbon.xml', 'utf8').includes(`<button id="${l}" keytip="${LETTERS[l]}"`)) && new Set(Object.values(LETTERS)).size === 12);
+  w.Office.actions.made.settings();
+  await new Promise((r) => setTimeout(r, 5));
+  check('  which comes without an event', commands[commands.length - 1] === 'settings', commands);
   check('every button of the tab is answered', labels.length === 12 && labels.every((l) => w.Office.actions.made[l]), labels);
 }
 console.log(failed ? failed + ' failed' : 'all right');

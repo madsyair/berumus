@@ -12,6 +12,7 @@ import * as field from './field.js';
 import { readPicture } from './ocr.js';
 import * as host from './host.js';
 import { ask, listen } from './bridge.js';
+import { LETTERS, pressed, shown } from './shortcuts.js';
 import { EqError, Size, SIZES, simplify, asRow, is } from './ast.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,6 +94,7 @@ function translate() {
   $('insert').firstChild.data = tr(state.editing === null ? 'insert' : 'update');
   $('latex').setAttribute('aria-label', tr('latex'));
   showChoices();
+  showKeys();
   if (state.numbers) showNumbers();
   field.setLabel(tr('field'));
   if (window.MathJax.tex2svg) showPalette();
@@ -655,6 +657,18 @@ function showChoices() {
   $('taken').textContent = tr('taken', shown('from'), shown('marks'));
 }
 
+/** The list of keys in the settings. */
+function showKeys() {
+  const list = $('keys');
+  clear(list);
+  Object.keys(LETTERS).forEach((c) => {
+    const row = make('div', 'key');
+    row.appendChild(make('span', '', tr('key.' + c)));
+    row.appendChild(make('kbd', '', shown(c)));
+    list.appendChild(row);
+  });
+}
+
 function showLook() {
   const colour = setting('colour') ? '#' + setting('colour') : '';
   $('swatch').style.backgroundColor = colour || 'transparent';
@@ -848,7 +862,20 @@ function ready() {
   window.MathJax.startup.promise.then(() => {
     showGroups();
     refresh();
-    listen(fromRibbon);
+    listen((command) => {
+      if (command === state.key && Date.now() - state.keyTime < 500) return; // Word has seen the same key too
+      fromRibbon(command);
+    });
+    document.addEventListener('keydown', (e) => {
+      const command = pressed(e);
+      if (!command) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) return;
+      state.key = command;
+      state.keyTime = Date.now();
+      fromRibbon(command);
+    }, true);
     tellLanguage();
   });
 }

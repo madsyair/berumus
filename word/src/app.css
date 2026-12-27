@@ -92,6 +92,9 @@ h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
 .row + h2, .hint + h2 { margin-top: 18px; }
 #latex-choices { margin-bottom: 18px; }
 .choice .link { margin: 0; padding: 4px 0; }
+#shortcuts { margin-top: 18px; }
+.key { display: flex; justify-content: space-between; padding: 3px 0; }
+.key kbd { font-family: inherit; color: #444; white-space: nowrap; margin-left: 10px; }
 #about { border-top: 1px solid #c8c8c8; margin-top: 18px; padding-top: 14px; }
 #about p { margin: 0 0 10px; line-height: 1.5; }
 #about details p { font-size: 11px; }

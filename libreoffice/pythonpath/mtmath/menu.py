@@ -52,6 +52,16 @@ MENU = [
     ("B3", "Bahasa Indonesia", "language"),
     ("B4", "About Berumus…", "about"),
 ]
+# The other commands: this letter with Ctrl+Alt+Shift, on a Mac with Command+Option+Shift.  The same letters as in Word
+# (word/src/shortcuts.js).  Not used on purpose: V (paste without format in Writer), R (records the screen in GNOME),
+# Q (Command+Option+Shift+Q logs out), S (Styles in Word).
+LETTERS = {
+    "N": "insert_inline", "E": "edit", "T": "toggle", "J": "next", "B": "previous",
+    "L": "fromlatex", "X": "tolatex", "I": "import",
+    "F": "reference", "M": "numberformat", "U": "numberupdate", "G": "number", "A": "numberall", "Y": "numberpoint",
+    "K": "format", "Z": "ocr_clipboard", "D": "export", "W": "exportword", "P": "exportfiles",
+    "O": "settings", "H": "about",
+}
 # key and modifiers (MOD1 Ctrl, MOD2 Alt) -> command; the first four are MathType's own.
 # On a Mac MOD1 is Command, and with Q that ends the program or the session: there it is Control, MOD3,
 # which other systems do not have.
@@ -61,6 +71,7 @@ SHORTCUTS = {
     "Q_MOD2_MOD3": "insert_inline", "Q_SHIFT_MOD2_MOD3": "insert_left",
     "T_SHIFT_MOD2": "toggle",
 }
+SHORTCUTS.update({letter + "_SHIFT_MOD1_MOD2": command for letter, command in LETTERS.items()})
 
 
 def titles(items=MENU, path=""):

@@ -284,6 +284,84 @@ public static class Program
     }
     static void SynchronizationContext_() { System.Threading.SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext()); }
 
+    // ------------------------------------------------------------ keys
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern ushort RegisterClassW(ref WindowClass c);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateWindowExW(int ex, string type, string name, int style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr module, IntPtr more);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandleW(string name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr module, string name);
+    [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr window);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern bool GetKeyboardState(byte[] keys);
+    [DllImport("user32.dll")] static extern bool SetKeyboardState(byte[] keys);
+    [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, int flags, IntPtr more);
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WindowClass { public int Style; public IntPtr Proc; public int ClassMore, WindowMore; public IntPtr Module, Icon, Cursor, Brush; public string Menu, Name; }
+
+    /// <summary>The keys of the buttons, in a window with the name that Word gives to the text of a document.</summary>
+    static async Task Keys(FakeWord word, object addIn, Func<string, Task<string>> js, WebView2 view)
+    {
+        var c = new WindowClass { Module = GetModuleHandleW(null), Name = "_WwG", Proc = GetProcAddress(GetModuleHandleW("user32.dll"), "DefWindowProcW") };
+        RegisterClassW(ref c);
+        var form = new Form { Text = "keys", ClientSize = new Size(300, 100) };
+        var box = new TextBox { Dock = DockStyle.Bottom };
+        form.Controls.Add(box);
+        form.Show();
+        IntPtr text = CreateWindowExW(0, "_WwG", "", 0x50000000, 0, 0, 200, 50, form.Handle, IntPtr.Zero, c.Module, IntPtr.Zero);
+        Check("a window like Word's text", text != IntPtr.Zero, Marshal.GetLastWin32Error());
+        object keys = addIn.GetType().GetField("keys", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(addIn);
+        Check("the add-in listens to keys", keys != null && (IntPtr)keys.GetType().GetField("hook", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(keys) != IntPtr.Zero);
+        var onKey = keys.GetType().GetMethod("OnKey", BindingFlags.NonPublic | BindingFlags.Instance);
+        Func<Task<string>> shown = async () => { await Task.Delay(400); return (await js("document.querySelector('[role=tab][aria-selected=true]').id")).Trim('"'); };
+        // What the add-in makes of a key, with these keys held down.
+        Func<char, int[], long, bool> press = (letter, held, how) =>
+        {
+            byte[] before = new byte[256], now = new byte[256];
+            GetKeyboardState(before);
+            foreach (int k in held) now[k] = 0x80;
+            SetKeyboardState(now);
+            try { return (IntPtr)onKey.Invoke(keys, new object[] { 0, new IntPtr(letter), new IntPtr(how) }) == new IntPtr(1); }
+            finally { SetKeyboardState(before); }
+        };
+        int[] all = { 0x11, 0xA2, 0x12, 0xA4, 0x10, 0xA0 };
+        SetFocus(text);
+        Check("Ctrl+Alt+Shift+O is taken from Word", press('O', all, 1));
+        Check("  and opens the settings", await shown() == "tab-settings", await shown());
+        SetFocus(text);
+        Check("Ctrl+Alt+Shift+C", press('C', all, 1) && await shown() == "tab-convert", await shown());
+        SetFocus(text);
+        Check("Ctrl+Alt+Shift+M", press('M', all, 1) && await shown() == "tab-number", await shown());
+        SetFocus(text);
+        Check("letting the key go does nothing", !press('O', all, 0xC0000001) && await shown() == "tab-number");
+        SetFocus(text);
+        Check("S stays Word's", !press('S', all, 1));
+        Check("without Shift it is Word's", !press('O', new[] { 0x11, 0xA2, 0x12, 0xA4 }, 1));
+        Check("AltGr writes letters", !press('O', new[] { 0x11, 0xA2, 0x12, 0xA5, 0x10, 0xA0 }, 1));
+        word.UsedKeys.Add(1792 + 'O');
+        Check("keys that somebody else uses in Word stay theirs", !press('O', all, 1));
+        word.UsedKeys.Clear();
+        SetFocus(box.Handle);
+        Check("not in a dialog box", !press('O', all, 1));
+        // And with real keys, where this computer lets a program have the keyboard.
+        SetForegroundWindow(form.Handle);
+        SetFocus(text);
+        await Task.Delay(300);
+        if (GetForegroundWindow() == form.Handle)
+        {
+            foreach (byte k in new byte[] { 0x11, 0x12, 0x10, (byte)'O' }) keybd_event(k, 0, 0, IntPtr.Zero);
+            foreach (byte k in new byte[] { (byte)'O', 0x10, 0x12, 0x11 }) keybd_event(k, 0, 2, IntPtr.Zero);
+            Check("real keys", await shown() == "tab-settings", await shown());
+        }
+        else Console.WriteLine("        real keys: not possible here");
+        // In the pane the page itself hears them.
+        await js("document.dispatchEvent(Object.defineProperty(new KeyboardEvent('keydown',{ctrlKey:true,altKey:true,shiftKey:true,bubbles:true}),'keyCode',{value:67}))");
+        Check("keys in the pane", await shown() == "tab-convert", await shown());
+        DestroyWindow(text);
+        form.Close();
+    }
+
     static async Task Work(string folder)
     {
         var word = new FakeWord("Nilai  dan $\\frac{1}{2}$ selesai.\rBaris kedua.\r");
@@ -296,7 +374,7 @@ public static class Program
         foreach (var id in new[] { "new", "load", "toggle", "fromlatex", "number", "numbering", "renew", "previous", "following", "convert", "settings", "about" })
         {
             var c = new Control { Id = id };
-            Check("button " + id, addIn.GetLabel(c) != id && addIn.GetTip(c) != "" && addIn.GetImage(c) != null);
+            Check("button " + id, addIn.GetLabel(c) != id && addIn.GetTip(c).Contains("\nCtrl+Alt+Shift+") && addIn.GetImage(c) != null);
         }
         addIn.OnButton(new Control { Id = "new" });
         var pane = factory.Window.Controls[0];
@@ -373,6 +451,7 @@ public static class Program
         addIn.OnButton(new Control { Id = "about" });
         await Task.Delay(500);
         await picture("about");
+        await Keys(word, addIn, js, view);
         ((IDTExtensibility2)addIn).OnDisconnection(0, ref none);
     }
 }

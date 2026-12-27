@@ -14,7 +14,7 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- **Settings for LaTeX**: choose what LaTeX between `$…$`, `$$…$$` or `[tex]…[/tex]` becomes (Word: Word equation or equation object; LibreOffice: equation object or LibreOffice Math), which equations are turned into LaTeX, and how that LaTeX is marked. / **Setelan LaTeX**: pilih LaTeX di antara `$…$`, `$$…$$`, atau `[tex]…[/tex]` menjadi apa (Word: persamaan Word atau objek persamaan; LibreOffice: objek persamaan atau LibreOffice Math), persamaan mana yang diubah ke LaTeX, dan tanda LaTeX-nya.
+- **Keyboard shortcuts** for the Berumus commands: Ctrl+Alt+Shift and a letter on Windows and Linux, Command+Option+Shift and the letter on the Mac. The list is in Settings (Word) and in the guides. Word on the Mac: run the install command once more to get them. / **Pintasan keyboard** untuk perintah Berumus: Ctrl+Alt+Shift dan satu huruf di Windows dan Linux, Command+Option+Shift dan huruf itu di Mac. Daftarnya ada di Setelan (Word) dan di petunjuk. Word di Mac: jalankan sekali lagi perintah pemasangannya.
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.

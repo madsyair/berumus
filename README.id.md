@@ -15,12 +15,12 @@ Pasang satu berkas saja untuk setiap program yang Anda pakai.
 
 | Program Anda | Unduh dan pasang | Versi |
 |---|---|---|
-| **Microsoft Word** 2019 atau Microsoft 365 di Windows, Intel/AMD atau ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.9.0 |
-| **Microsoft Word** di Mac (versi uji coba) | Tanpa berkas: satu [perintah di Terminal](#word-di-mac) | 1.9.0 |
-| **LibreOffice** di Windows, Intel/AMD atau ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.11.0 |
-| **LibreOffice** di Ubuntu atau Debian, Intel/AMD atau ARM | [`berumus-libreoffice_0.11.0_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.11.0_all.deb) | 0.11.0 |
-| **LibreOffice** di Mac, Apple Silicon atau Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.11.0 |
-| LibreOffice dari Snap, Flatpak, atau Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.11.0 |
+| **Microsoft Word** 2019 atau Microsoft 365 di Windows, Intel/AMD atau ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.10.0 |
+| **Microsoft Word** di Mac (versi uji coba) | Tanpa berkas: satu [perintah di Terminal](#word-di-mac) | 1.10.0 |
+| **LibreOffice** di Windows, Intel/AMD atau ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.12.0 |
+| **LibreOffice** di Ubuntu atau Debian, Intel/AMD atau ARM | [`berumus-libreoffice_0.12.0_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.12.0_all.deb) | 0.12.0 |
+| **LibreOffice** di Mac, Apple Silicon atau Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.12.0 |
+| LibreOffice dari Snap, Flatpak, atau Microsoft Store | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.12.0 |
 
 Jika memakai Word dan LibreOffice, pasang keduanya. Berkas yang sama dipakai untuk kedua jenis prosesor, karena Berumus memilih sendiri bagian yang cocok. Berkas lain di repositori ini tidak perlu diunduh.
 
@@ -32,7 +32,7 @@ Untuk Windows ada juga paket MSI, bagi yang lebih suka MSI atau memasang di bany
 - **Windows (`.msi`)**: caranya sama, tetapi jendelanya hanya berbahasa Inggris. MSI menggantikan versi yang dipasang dengan `.exe` dan mempertahankan pengaturan Anda. Untuk kembali ke `.exe`, lepas dulu versi MSI. MSI memasang untuk pengguna yang sedang masuk, tanpa hak administrator; tanpa jendela dengan `msiexec /i Berumus-Word.msi /qn`. Windows bisa memberi peringatan juga.
 - **Ubuntu atau Debian (`.deb`)**: tutup LibreOffice, lalu jalankan di folder unduhan:
 
-      sudo apt install ./berumus-libreoffice_0.11.0_all.deb
+      sudo apt install ./berumus-libreoffice_0.12.0_all.deb
 
 - **`.oxt`**: di LibreOffice, buka **Perkakas > Manajer Ekstensi > Tambah**, pilih berkasnya, lalu buka ulang LibreOffice. Di Mac, tutup dulu dengan Command+Q.
 

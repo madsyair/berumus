@@ -39,6 +39,27 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 - **Menentukan sendiri**: letakkan kursor di awal bagian, isi nomor bab atau subbab, lalu klik **Set here**. Titik itu bisa dilihat atau dihapus di daftarnya.
 - Setelah memindahkan persamaan atau judul, klik **Update numbers**.
 
+## Pintasan keyboard
+
+Tahan **Ctrl+Alt+Shift** di Windows, atau **Command+Option+Shift** di Mac, lalu tekan hurufnya. Pintasan juga tampil di keterangan tombol dan di **Settings** (Setelan).
+
+| Huruf | Perintah |
+|---|---|
+| N | Persamaan baru |
+| E | Ubah persamaan yang dipilih |
+| T | LaTeX ke persamaan dan sebaliknya |
+| L | Semua LaTeX ke persamaan |
+| F | Rujuk persamaan |
+| M | Atur penomoran |
+| U | Perbarui nomor |
+| B | Persamaan sebelumnya |
+| J | Persamaan berikutnya |
+| C | Konversi dokumen |
+| O | Setelan |
+| H | Tentang Berumus |
+
+Di Windows bisa juga dengan menekan bergantian **Alt**, **E**, lalu hurufnya. Jika Word, MathType, atau Anda sendiri sudah memakai salah satu kombinasi ini di Word, artinya tetap yang lama. Pakai tombol Alt kiri. Di Mac diperlukan Word 16.88 ke atas; jika Berumus dipasang sebelum versi 1.10.0, jalankan sekali lagi perintah di Terminal.
+
 ## Mengembalikan LaTeX menjadi persamaan
 
 - **Satu rumus**: letakkan kursor di dalam LaTeX seperti `$x^2$`, lalu klik **LaTeX / equation**. Tombol yang sama mengubah persamaan yang dipilih menjadi LaTeX.

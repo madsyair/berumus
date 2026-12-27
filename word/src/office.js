@@ -322,9 +322,10 @@ export function start() {
     if (!info || info.host !== 'Word') return false;
     window.BerumusPort = port;
     if (Office.actions) {
+      // From a button, or without an event from a key (shortcuts.json).
       COMMANDS.forEach((c) => Office.actions.associate(c, (event) => {
         waiting.push(c);
-        Promise.resolve(Office.addin && Office.addin.showAsTaskpane()).then(pass, pass).then(() => event.completed());
+        Promise.resolve(Office.addin && Office.addin.showAsTaskpane()).then(pass, pass).then(() => event && event.completed());
       }));
     }
     return true;

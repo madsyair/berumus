@@ -7,6 +7,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
+[ComVisible(true)]
+public class FakeKey { public int KeyCategory; }
 public class Item { public char C; public XElement Xml; public bool Table; public int Heading; }
 [ComVisible(true)]
 public class FakeBookmark
@@ -76,6 +78,10 @@ public class FakeWord
     public FakeWindow ActiveWindow = new FakeWindow();
     public FakeDocument ActiveDocument;
     public FakeSelection Selection;
+
+    /// <summary>Keys that are in use: 1792 (Ctrl+Alt+Shift) and the letter.</summary>
+    public HashSet<int> UsedKeys = new HashSet<int>();
+    public FakeKey FindKey(int code) { return new FakeKey { KeyCategory = UsedKeys.Contains(code) ? 2 : -1 }; }
 
     public FakeWord(string text)
     {

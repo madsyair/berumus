@@ -14,6 +14,7 @@ namespace Berumus
     public class AddIn : IDTExtensibility2, IRibbonExtensibility, ICustomTaskPaneConsumer
     {
         dynamic word, factory, ribbon;
+        Shortcuts keys;
         /// <summary>Word has a window per document, and a task pane belongs to one window.</summary>
         readonly Dictionary<int, dynamic> panes = new Dictionary<int, dynamic>();
 
@@ -41,10 +42,13 @@ namespace Berumus
                 using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Berumus")) k.SetValue("RunsIn", System.Diagnostics.Process.GetCurrentProcess().Id, RegistryValueKind.DWord);
             });
             Log.Try("connect", () => Log.Write("started in Word " + word.Version + " " + RuntimeInformation.ProcessArchitecture));
+            Log.Try("shortcuts", () => keys = new Shortcuts(application, Press));
         }
 
         public void OnDisconnection(int mode, ref Array custom)
         {
+            if (keys != null) keys.Dispose();
+            keys = null;
             panes.Clear();
             ribbon = factory = word = null;
             GC.Collect();
@@ -58,7 +62,9 @@ namespace Berumus
 
         // ------------------------------------------------------------ ribbon
 
-        public string GetCustomUI(string id)
+        public string GetCustomUI(string id) { return Ribbon(); }
+
+        internal static string Ribbon()
         {
             using (var s = typeof(AddIn).Assembly.GetManifestResourceStream("Ribbon.xml"))
             using (var r = new StreamReader(s)) return r.ReadToEnd();
@@ -66,7 +72,11 @@ namespace Berumus
 
         public void OnRibbon(object ui) { ribbon = ui; }
         public string GetLabel(object control) { return Texts.Get(((dynamic)control).Id, 0); }
-        public string GetTip(object control) { return Texts.Get(((dynamic)control).Id, 1); }
+        public string GetTip(object control)
+        {
+            string id = ((dynamic)control).Id;
+            return Texts.Get(id, 1) + "\n" + Shortcuts.Shown(id);
+        }
 
         public object GetImage(object control)
         {
@@ -75,9 +85,11 @@ namespace Berumus
                 return s == null ? null : Pictures.ToOffice(new Bitmap(s));
         }
 
-        public void OnButton(object control)
+        public void OnButton(object control) { Press((string)((dynamic)control).Id); }
+
+        void Press(string id)
         {
-            try { ShowPane().Run((string)((dynamic)control).Id); }
+            try { ShowPane().Run(id); }
             catch (Exception e)
             {
                 Log.Write(e.ToString());

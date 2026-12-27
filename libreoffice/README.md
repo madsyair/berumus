@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `berumus-libreoffice_0.11.0_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.12.0_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./berumus-libreoffice_0.11.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.12.0_all.deb
 
 4. Open Writer. The menu bar has a **Berumus** menu.
 
@@ -42,7 +42,7 @@ This is not the Word add-in, which has its own installer. Both can be installed 
 
 To remove it: the same window, **Berumus**, **Remove**.
 
-On the Mac, Alt in the shortcuts below is Option, and Ctrl+Alt+Q is Control+Option+Q. Do not use Command there: Command+Q ends LibreOffice, and with Shift it logs you out.
+On the Mac, Alt in the shortcuts with Q is Option, and Ctrl+Alt+Q is Control+Option+Q. Do not use Command with Q: Command+Q ends LibreOffice, and with Shift it logs you out.
 
 ## Language
 
@@ -62,6 +62,33 @@ The interface is in English. For Indonesian choose **Berumus > Bahasa Indonesia*
 | Convert | Equation objects to editable equations, LaTeX (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `[tex]…[/tex]`) to equations, and equations to LaTeX. Also equations or LaTeX to LibreOffice Math formulas, and LibreOffice Math to Berumus equations: the selected one, or all when none is selected. |
 | Save | DOCX copy with MathType or Word equations; SVG, PNG, WMF, LaTeX or MathML files. |
 | Settings | What LaTeX becomes (equation objects of Berumus or LibreOffice Math formulas), which equations **Equations to LaTeX** changes (all, or only one kind), and how LaTeX is marked: `$…$`, `$$…$$`, `\(…\)` or `[tex]…[/tex]`. |
+
+### Keyboard shortcuts
+
+Hold **Ctrl+Alt+Shift** on Windows and Linux, or **Command+Option+Shift** on the Mac, and press the letter. The letters are the same as in Word.
+
+| Letter | Command |
+|---|---|
+| N | New equation in the line |
+| E | Equation editor |
+| T | Switch between equation and LaTeX |
+| J / B | Next / previous equation |
+| K | Format equations |
+| Z | Equation from the picture on the clipboard |
+| G / A | Number this equation / all |
+| F | Insert equation reference |
+| M | Format numbers |
+| Y | Set chapter and section number |
+| U | Update numbers |
+| I | Equation objects to editable equations |
+| L | LaTeX to equations |
+| X | Equations to LaTeX |
+| D / W | DOCX copy with MathType / Word equations |
+| P | Equations as files |
+| O | Settings |
+| H | About Berumus |
+
+The shortcuts with Q and Alt+Shift+T in the menu table above stay. Shortcuts can be changed in **Tools > Customize > Keyboard**.
 
 ## Looks
 

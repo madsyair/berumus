@@ -1,24 +1,24 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnRibbon">
   <ribbon>
     <tabs>
-      <tab id="BerumusTab" label="Berumus" insertAfterMso="TabInsert">
+      <tab id="BerumusTab" label="Berumus" keytip="E" insertAfterMso="TabInsert">
         <group id="GroupEquation" getLabel="GetLabel">
-          <button id="new" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="load" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="toggle" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="fromlatex" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="new" keytip="N" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="load" keytip="E" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="toggle" keytip="T" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="fromlatex" keytip="L" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
         </group>
         <group id="GroupNumbers" getLabel="GetLabel">
-          <button id="number" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="numbering" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="renew" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="previous" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="following" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="number" keytip="F" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="numbering" keytip="M" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="renew" keytip="U" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="previous" keytip="B" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="following" keytip="J" size="normal" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
         </group>
         <group id="GroupDocument" getLabel="GetLabel">
-          <button id="convert" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="settings" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
-          <button id="about" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="convert" keytip="C" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="settings" keytip="O" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
+          <button id="about" keytip="H" size="large" getLabel="GetLabel" getSupertip="GetTip" getImage="GetImage" onAction="OnButton" />
         </group>
       </tab>
     </tabs>

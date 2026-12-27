@@ -99,6 +99,7 @@ jobs = [lambda p=p, c=c: office(p, c) for c in ("", "python") for p in ("inserti
 jobs += [word, builds,
          lambda: old("LibreOffice conversions", [sys.executable, "tests/test_roundtrip.py"], LO),
          lambda: old("LibreOffice translations", [sys.executable, "tests/test_i18n.py"], LO),
+         lambda: old("LibreOffice shortcuts", [sys.executable, "tests/test_shortcuts.py"], LO),
          lambda: old("LibreOffice counting", [sys.executable, "tests/test_counting.py"], LO),
          lambda: old("Word counting", ["node", "--import", "./test/load.mjs", "test/numbering.mjs"], WORD)]
 with ThreadPoolExecutor(4) as pool:

@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `berumus-libreoffice_0.11.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.12.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./berumus-libreoffice_0.11.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.12.0_all.deb
 
 4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 
@@ -44,7 +44,7 @@ Ini bukan add-in Word, yang punya installer sendiri. Keduanya bisa dipasang bers
 
 Untuk melepas: jendela yang sama, pilih **Berumus**, lalu **Hapus**.
 
-Di Mac, Alt pada pintasan di bawah adalah Option, dan Ctrl+Alt+Q menjadi Control+Option+Q. Jangan memakai Command: Command+Q menutup LibreOffice, dan jika ditambah Shift Anda keluar dari akun Mac.
+Di Mac, Alt pada pintasan dengan Q adalah Option, dan Ctrl+Alt+Q menjadi Control+Option+Q. Jangan memakai Command bersama Q: Command+Q menutup LibreOffice, dan jika ditambah Shift Anda keluar dari akun Mac.
 
 ## Isi menu Berumus
 
@@ -60,6 +60,33 @@ Di Mac, Alt pada pintasan di bawah adalah Option, dan Ctrl+Alt+Q menjadi Control
 | Konversi | Objek persamaan ke persamaan yang bisa diedit, LaTeX (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `[tex]…[/tex]`) ke persamaan, dan persamaan ke LaTeX. Juga persamaan atau LaTeX ke rumus LibreOffice Math, dan rumus LibreOffice Math ke persamaan Berumus: hanya yang dipilih, atau semuanya jika tidak ada yang dipilih. |
 | Simpan | Salinan DOCX dengan persamaan MathType atau persamaan Word, dan berkas SVG, PNG, WMF, LaTeX, atau MathML. |
 | Setelan | LaTeX menjadi apa (objek persamaan Berumus atau rumus LibreOffice Math), persamaan mana yang diubah oleh **Persamaan ke LaTeX** (semua, atau satu jenis saja), dan tanda LaTeX-nya: `$…$`, `$$…$$`, `\(…\)`, atau `[tex]…[/tex]`. |
+
+### Pintasan keyboard
+
+Tahan **Ctrl+Alt+Shift** di Windows dan Linux, atau **Command+Option+Shift** di Mac, lalu tekan hurufnya. Hurufnya sama dengan di Word.
+
+| Huruf | Perintah |
+|---|---|
+| N | Persamaan baru di dalam baris |
+| E | Editor persamaan |
+| T | Bolak-balik persamaan dan LaTeX |
+| J / B | Persamaan berikutnya / sebelumnya |
+| K | Format persamaan |
+| Z | Persamaan dari gambar di papan klip |
+| G / A | Beri nomor persamaan ini / semua |
+| F | Sisipkan rujukan persamaan |
+| M | Format nomor |
+| Y | Atur nomor bab dan subbab |
+| U | Perbarui nomor |
+| I | Objek persamaan ke persamaan yang bisa diedit |
+| L | LaTeX ke persamaan |
+| X | Persamaan ke LaTeX |
+| D / W | Salinan DOCX dengan persamaan MathType / Word |
+| P | Persamaan sebagai berkas |
+| O | Setelan |
+| H | Tentang Berumus |
+
+Pintasan dengan Q dan Alt+Shift+T di tabel menu di atas tetap berlaku. Pintasan bisa diganti lewat **Perkakas > Ubahsuai > Papan Ketik**.
 
 ## Gaya tampilan
 
