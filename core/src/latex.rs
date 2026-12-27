@@ -889,6 +889,15 @@ fn accent(base: &Node, kind: &str, under: bool) -> String {
     format!("\\{}{{{mark}}}{body}", if under { "underset" } else { "overset" })
 }
 
+/// Words of an equation as LaTeX text: whatever a document has there, it is never read as commands.
+fn plain(s: &str) -> String {
+    let mut t = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c { '\\' | '^' => {} '~' => t.push(' '), '%' | '&' | '#' | '$' | '_' | '{' | '}' => { t.push('\\'); t.push(c) } _ => t.push(c) }
+    }
+    t
+}
+
 fn write(n: &Node) -> String {
     match n {
         Row(_) => group(n),
@@ -911,14 +920,14 @@ fn write(n: &Node) -> String {
         Text { s, kind: "num", .. } => s.replace(',', "{,}"),
         Text { s, kind: "func", .. } => {
             let name = match s.as_str() { "lim sup" => "limsup", "lim inf" => "liminf", s => s };
-            if listed(FUNCTIONS, name) && !listed(NOT_TEX, name) { format!("\\{name}") } else { format!("\\operatorname{{{}}}", s.trim().replace(' ', "\\,")) }
+            if listed(FUNCTIONS, name) && !listed(NOT_TEX, name) { format!("\\{name}") } else { format!("\\operatorname{{{}}}", plain(s.trim()).replace(' ', "\\,")) }
         }
         Text { s, bold, .. } => {
             let (mut t, open) = (String::new(), format!("\\{}{{", if *bold { "textbf" } else { "text" }));
             for c in s.chars() {
                 // Fonts for text lack symbols and Greek letters; they are written as math between two texts.
                 if let Some(n) = command_for(c).filter(|_| !c.is_ascii() && (is_greek(c) || !c.is_alphabetic())) { t += &format!("}}\\{n}{open}"); continue; }
-                match c { '\\' | '^' => {} '~' => t.push(' '), '%' | '&' | '#' | '$' | '_' | '{' | '}' => { t.push('\\'); t.push(c) } _ => t.push(c) }
+                t += &plain(&c.to_string());
             }
             let mut s = format!("{open}{t}}}");
             while let Some(i) = s.find(&format!("{open}}}")).filter(|_| s.len() > open.len() + 1) { s.replace_range(i..i + open.len() + 1, "") }

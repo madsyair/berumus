@@ -12,9 +12,10 @@ pub fn u16_at(d: &[u8], i: usize) -> Option<u16> { Some(u16::from_le_bytes(d.get
 pub fn u32_at(d: &[u8], i: usize) -> Option<u32> { Some(u32::from_le_bytes(d.get(i..i + 4)?.try_into().ok()?)) }
 fn words(d: &[u8]) -> Vec<u32> { d.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect() }
 
-/// Sectors of a chain; `sector(n)` gives the bytes of one.
-fn chain<'a>(start: u32, table: &[u32], sector: impl Fn(u32) -> Option<&'a [u8]>, pad: usize) -> Option<Vec<u8>> {
-    let (mut out, mut n, mut left) = (vec![], start, table.len());
+/// Sectors of a chain; `sector(n)` gives the bytes of one.  In a sound file a chain has no sector twice, so it is no
+/// longer than `most`, the sectors there are; the table alone can promise far more than the file holds.
+fn chain<'a>(start: u32, table: &[u32], sector: impl Fn(u32) -> Option<&'a [u8]>, pad: usize, most: usize) -> Option<Vec<u8>> {
+    let (mut out, mut n, mut left) = (vec![], start, table.len().min(most));
     while n < MAXREG {
         if left == 0 { return None; }
         left -= 1;
@@ -50,8 +51,8 @@ fn read(d: &[u8], name: &str) -> Option<Option<Vec<u8>>> {
         fat.extend(words(sector(s)?));
         fat.resize(fat.len().div_ceil(ss / 4) * (ss / 4), FREE);
     }
-    let mini_table = if nmini > 0 { words(&chain(minifat, &fat, sector, ss)?) } else { vec![] };
-    let entries = chain(dir, &fat, sector, ss)?;
+    let mini_table = if nmini > 0 { words(&chain(minifat, &fat, sector, ss, most)?) } else { vec![] };
+    let entries = chain(dir, &fat, sector, ss, most)?;
     let entry = |e: &[u8]| -> Option<(String, u8, u32, u32)> {
         let n = (u16_at(e, 64)? as usize).clamp(2, 64) - 2;
         let units: Vec<u16> = e[..n].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
@@ -61,9 +62,9 @@ fn read(d: &[u8], name: &str) -> Option<Option<Vec<u8>>> {
     let Some((_, _, start, size)) = entries.iter().find(|e| e.1 == 2 && e.0.eq_ignore_ascii_case(name)) else { return Some(None) };
     let mut data = if *size < cutoff {
         let root = entries.iter().find(|e| e.1 == 5)?;
-        let mini = chain(root.2, &fat, sector, ss)?;
-        chain(*start, &mini_table, |n| mini.get(n as usize * 64..mini.len().min(n as usize * 64 + 64)).filter(|s| !s.is_empty()), 0)?
-    } else { chain(*start, &fat, sector, ss)? };
+        let mini = chain(root.2, &fat, sector, ss, most)?;
+        chain(*start, &mini_table, |n| mini.get(n as usize * 64..mini.len().min(n as usize * 64 + 64)).filter(|s| !s.is_empty()), 0, mini.len().div_ceil(64))?
+    } else { chain(*start, &fat, sector, ss, most)? };
     if data.len() < *size as usize { return None; }
     data.truncate(*size as usize);
     Some(Some(data))

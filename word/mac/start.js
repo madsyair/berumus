@@ -8,10 +8,10 @@
     e.preventDefault();
     word.ui.openBrowserWindow(a.href);
   });
-  for (const { src, code } of SCRIPTS) {
+  for (const src of SCRIPTS) {
     const s = document.createElement('script');
-    if (src) s.src = src; else s.textContent = code;
-    const loaded = src && new Promise((done, failed) => { s.onload = done; s.onerror = () => failed(new Error(src)); });
+    s.src = src;
+    const loaded = new Promise((done, failed) => { s.onload = done; s.onerror = () => failed(new Error(src)); });
     document.body.appendChild(s);
     await loaded;
   }

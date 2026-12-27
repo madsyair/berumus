@@ -75,8 +75,11 @@ namespace Berumus
                 core.Settings.AreBrowserAcceleratorKeysEnabled = false; // F5 or Ctrl+P would act on the pane
                 core.Settings.IsStatusBarEnabled = false;
                 core.Settings.IsZoomControlEnabled = false;
-                core.SetVirtualHostNameToFolderMapping(Address, Path.Combine(Log.Home, "web"), CoreWebView2HostResourceAccessKind.Allow);
-                core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + Address + "/", StringComparison.Ordinal)) e.Cancel = true; };
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreHostObjectsAllowed = false;
+                core.SetVirtualHostNameToFolderMapping(Address, Path.Combine(Log.Home, "web"), CoreWebView2HostResourceAccessKind.DenyCors);
+                core.NavigationStarting += (s, e) => { if (!Ours(e.Uri)) e.Cancel = true; };
+                core.FrameNavigationStarting += (s, e) => e.Cancel = true; // the pages have no frames
                 core.NewWindowRequested += (s, e) =>
                 {
                     e.Handled = true;
@@ -84,6 +87,7 @@ namespace Berumus
                 };
                 core.WebMessageReceived += (s, e) =>
                 {
+                    if (!Ours(e.Source)) return;
                     string text = e.TryGetWebMessageAsString();
                     BeginInvoke(new Action(() => Receive(text))); // Word may show a window; not inside the browser's event
                 };
@@ -97,6 +101,8 @@ namespace Berumus
                 Apologise(Texts.Get("failed", 0) + " " + e.Message, null);
             }
         }
+
+        static bool Ours(string address) { return address.StartsWith("https://" + Address + "/", StringComparison.Ordinal); }
 
         void Apologise(string text, string link)
         {

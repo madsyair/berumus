@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only the program's own files; no scripts out of a document, and nothing sent anywhere.  build.mjs adds Office.js for the Mac. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta http-equiv="X-UA-Compatible" content="IE=Edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Berumus</title>
@@ -201,16 +203,8 @@
 
 <script src="lib/core/berumus.js"></script>
 <script src="app.js"></script>
-<script>
-window.MathJax = {
-  startup: { typeset: false },
-  loader: { load: ['core', 'input/tex-full', 'output/svg'] },
-  tex: { packages: { '[+]': ['ams', 'boldsymbol', 'enclose', 'cancel', 'mathtools', 'unicode'] }, macros: window.Equations.MACROS },
-  svg: { fontCache: 'none' },
-  options: { enableAssistiveMml: false }
-};
-</script>
+<script src="mathjax-config.js"></script>
 <script src="lib/mathjax/startup.js"></script>
-<script>window.Equations.begin();</script>
+<script src="begin.js"></script>
 </body>
 </html>

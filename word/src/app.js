@@ -496,7 +496,7 @@ function showNumbers() {
     b.appendChild(make('span', 'n', n.number ? '(' + n.number + ')' : ''));
     const m = make('span', 'm');
     try {
-      m.appendChild(n.latex ? draw(n.latex, false) : document.createTextNode('…'));
+      m.appendChild(n.latex ? draw(toLatex(fromLatex(n.latex)), false) : document.createTextNode('…'));
     } catch (e) { m.appendChild(document.createTextNode(n.latex)); }
     b.appendChild(m);
     if (n.number && !n.bookmark) m.appendChild(make('span', 'hint', tr('noBookmark')));

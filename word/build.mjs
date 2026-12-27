@@ -16,7 +16,7 @@ fs.writeFileSync(out + '/app.js', '/* Berumus. MIT licence. Third-party parts: s
 fs.copyFileSync('node_modules/core-js-bundle/minified.js', out + '/lib/polyfill.js');
 const MATHJAX = ['startup.js', 'core.js', 'input/tex-full.js', 'output/svg.js', 'output/svg/fonts/tex.js'];
 MATHJAX.forEach((f) => fs.cpSync('node_modules/mathjax/es5/' + f, out + '/lib/mathjax/' + f));
-['index.html', 'app.css'].forEach((f) => fs.copyFileSync('src/' + f, out + '/' + f));
+['index.html', 'app.css', 'mathjax-config.js', 'begin.js'].forEach((f) => fs.copyFileSync('src/' + f, out + '/' + f));
 // The core that reads, writes and draws equations.
 fs.cpSync('core', out + '/lib/core', { recursive: true });
 fs.mkdirSync(out + '/lib/core/fonts');
@@ -45,15 +45,16 @@ fs.writeFileSync(mac + '/shortcuts.json', JSON.stringify({
   shortcuts: Object.keys(LETTERS).map((action) => ({ action, key: { default: 'Ctrl+Alt+Shift+' + LETTERS[action], mac: 'Command+Alt+Shift+' + LETTERS[action] } })),
 }, null, 1) + '\n');
 ['manifest.xml', 'install.sh'].forEach((f) => fs.copyFileSync('mac/' + f, mac + '/' + f));
-const page = fs.readFileSync(out + '/index.html', 'utf8'), scripts = [];
+const OFFICE = 'https://appsforoffice.microsoft.com';
+const page = fs.readFileSync(out + '/index.html', 'utf8').replace("script-src 'self'", "script-src 'self' " + OFFICE).replace("connect-src 'self'", "connect-src 'self' " + OFFICE), scripts = [];
 // The pane's own scripts wait until Word has answered.
-const waiting = page.replace(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>\n?/g, (all, src, code) => {
+const waiting = page.replace(/<script src="([^"]+)"><\/script>\n?/g, (all, src) => {
   if (src === 'lib/polyfill.js') return '';
-  scripts.push(src ? { src } : { code });
+  scripts.push(src);
   return '';
 });
-fs.writeFileSync(mac + '/index.html', waiting.replace('</body>', '<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>\n<script src="office.js"></script>\n<script>\n' +
-  fs.readFileSync('mac/start.js', 'utf8').replace('SCRIPTS', () => JSON.stringify(scripts).replace(/<\//g, '<\\/')) + '</script>\n</body>'));
+fs.writeFileSync(mac + '/index.html', waiting.replace('</body>', '<script src="' + OFFICE + '/lib/1/hosted/office.js"></script>\n<script src="office.js"></script>\n<script src="start.js"></script>\n</body>'));
+fs.writeFileSync(mac + '/start.js', fs.readFileSync('mac/start.js', 'utf8').replace('SCRIPTS', () => JSON.stringify(scripts)));
 ['app.js', 'lib/polyfill.js', 'lib/core/berumus.js', 'lib/core/berumus-fallback.js'].concat(MATHJAX.map((f) => 'lib/mathjax/' + f)).forEach((f) => {
   acorn.parse(fs.readFileSync(out + '/' + f, 'utf8'), { ecmaVersion: 5 });
 });
