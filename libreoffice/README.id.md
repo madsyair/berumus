@@ -103,7 +103,7 @@ Palet simbol, pencarian simbol, matriks ukuran bebas, warna, dan halaman "Persam
 
 ## Persamaan dari gambar
 
-Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Di Ubuntu, paket `python3-venv` diperlukan. Di Windows, ekstensi juga mengunduh salinan Python sendiri dari nuget.org, dan Windows-nya harus 64-bit. Di Mac salinan itu diambil dari github.com, dan Mac Apple Silicon memerlukan macOS 14 ke atas.
+Pengenalnya berjalan di komputer sendiri; gambar tidak dikirim ke mana pun. Saat pertama dipakai, ekstensi meminta izin mengunduh sekitar 250 MB dari github.com dan pypi.org. Salinan Python sendiri ikut diunduh: di Ubuntu dan Mac dari github.com, di Windows dari nuget.org. Windows harus 64-bit, dan Mac Apple Silicon memerlukan macOS 14 ke atas.
 
 Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terbaca persis. Matriks dan rumus bercabang sering salah baca. Tulisan tangan belum diuji. Selalu cocokkan hasilnya dengan gambarnya sebelum menyisipkan.
 

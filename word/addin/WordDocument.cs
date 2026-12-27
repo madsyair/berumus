@@ -226,7 +226,7 @@ namespace Berumus
                 string code = (string)f.Code.Text ?? "";
                 if (!Regex.IsMatch(code, @"^\s*SEQ\s+""?Equation""?(\s|$)", RegexOptions.IgnoreCase) || Regex.IsMatch(code, @"\\c\b", RegexOptions.IgnoreCase)) continue;
                 var n = new Number { Field = f, Code = code.Trim(), Start = (int)f.Code.Start - 1, End = (int)f.Result.End + 1 };
-                var mark = marks.Where(m => m.Item2 <= n.Start && m.Item3 >= n.End).OrderBy(m => m.Item3 - m.Item2).FirstOrDefault();
+                var mark = marks.Where(m => m.Item2 <= n.Start && m.Item3 >= n.End && OnlyNumber(m.Item2, n)).OrderBy(m => m.Item3 - m.Item2).FirstOrDefault();
                 if (mark != null) { n.Mark = mark.Item1; n.From = mark.Item2; }
                 else
                 {
@@ -235,11 +235,25 @@ namespace Berumus
                     n.From = n.Start - (typed.Success ? typed.Groups[1].Length : 0);
                 }
                 // Up to 1.5.1 the chapter was a field of its own; what it shows is wanted, not its code.
-                n.Prefix = n.From == n.Start ? "" : Regex.Replace(TextAt(n.From, n.Start), "\x13[^\x14\x15]*\x14|[\x13-\x15]", "").Trim();
+                n.Prefix = n.From == n.Start ? "" : Shown(TextAt(n.From, n.Start));
                 if (Regex.IsMatch(code, @"\\s\b") && !Regex.IsMatch(n.Prefix, @"^(\d+|[A-Z])[.\-]")) n.Prefix = "1" + (n.Prefix.EndsWith("-", StringComparison.Ordinal) ? "-" : ".");
                 found.Add(n);
             }
             return found.OrderBy(n => n.Start).ToList();
+        }
+
+        /// <summary>Text with what its fields show, without their codes.</summary>
+        static string Shown(string text) { return Regex.Replace(text, "\x13[^\x14\x15]*\x14|[\x13-\x15]", "").Trim(); }
+
+        /// <summary>Does nothing but the number of the chapter stand between this place and the number?  A bookmark
+        /// that a user put around more, such as a sentence, is not ours to change.</summary>
+        bool OnlyNumber(int from, Number n)
+        {
+            if (from == n.Start) return true;
+            if (n.Start - from > 400) return false;
+            string text = TextAt(from, n.Start);
+            if (text.IndexOf('\x13') >= 0 && Regex.IsMatch(n.Code, @"\\s\b", RegexOptions.IgnoreCase)) return true;
+            return Regex.IsMatch(Shown(text), @"^(?:(?:\d{1,6}|[A-Z])[.\-]){0,2}$");
         }
 
         object NumberEvents()

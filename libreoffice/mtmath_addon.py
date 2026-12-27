@@ -12,6 +12,7 @@ from com.sun.star.text.TextContentAnchorType import AS_CHARACTER
 from com.sun.star.task import XJob, XJobExecutor
 
 from mtmath import i18n
+from mtmath.errors import LatexError, MtefError
 from mtmath.i18n import Refused, tr
 from mtmath.menu import titles
 from mtmath.product import NAME
@@ -44,6 +45,8 @@ class Commands(unohelper.Base, XJobExecutor):
             getattr(self, "do_" + command)(doc)
         except Refused as error:
             self.message(str(error), True)
+        except (LatexError, MtefError) as error:    # an equation that cannot be read or is too large
+            self.message(tr(str(error)), True)
         except Exception:
             self.message(tr("An error occurred:") + "\n" + traceback.format_exc(), True)
 

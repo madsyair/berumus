@@ -8,7 +8,7 @@ from com.sun.star.awt import XCallback
 
 from . import product, settings
 from .editor import Dialog, listener
-from .engine import from_latex
+from .engine import CORE, WHY, from_latex
 from .i18n import tr
 
 LOOKS = ("latex", "mathtype", "word", "math")
@@ -54,7 +54,9 @@ class AboutDialog(Dialog):
         with open(path, encoding="utf-8") as f:
             licence = "\n\n".join(" ".join(p.split()) for p in f.read().split("\n\n"))
         self.add("FixedText", "name", 6, 6, 238, 12, FontHeight=12.0, FontWeight=150.0,
-                 Label="%s %s" % (product.NAME, product.version()))
+                 Label="%s %s%s" % (product.NAME, product.version(),
+                                    "" if CORE == "rust" else " (Python)"),
+                 HelpText=WHY)
         self.add("FixedText", "what", 6, 21, 238, 28, MultiLine=True, Label=tr(
             "Equation editor for Word and LibreOffice. It opens and writes MathType equations, "
             "converts from and to LaTeX, and numbers equations."))

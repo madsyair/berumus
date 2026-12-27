@@ -105,7 +105,7 @@ Symbol palette, symbol search, matrices of any size, colour, and a page "My equa
 
 ## Equations from pictures
 
-The recogniser runs on your own computer; pictures are not sent anywhere. At first use the extension asks to download about 250 MB from github.com and pypi.org. On Ubuntu it needs the package `python3-venv`; on Windows it also downloads its own copy of Python from nuget.org and needs 64-bit Windows; on the Mac that copy comes from github.com, and an Apple silicon Mac needs macOS 14 or later.
+The recogniser runs on your own computer; pictures are not sent anywhere. At first use the extension asks to download about 250 MB from github.com and pypi.org. It brings its own copy of Python: on Ubuntu and the Mac from github.com, on Windows from nuget.org. Windows must be 64-bit, and an Apple silicon Mac needs macOS 14 or later.
 
 Of 144 clean test pictures (18 equations, two fonts, four resolutions) 126 were read exactly. Matrices and case distinctions are often misread. Handwriting has not been tested. Always compare the result with the picture before inserting it.
 

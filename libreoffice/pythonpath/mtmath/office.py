@@ -38,9 +38,26 @@ def _space(found):
 def formula_for(tree):
     """Tree -> (formula text for LibreOffice Math, warnings)."""
     text, warnings = to_starmath(tree)
+    if _depth(text) > _DEEPEST:
+        raise MtefError(tr("formula nested too deeply"))
     if warnings:
         text = with_source(text, to_latex(tree))
     return text, warnings
+
+
+_DEEPEST = 80       # LibreOffice's own reader gives up a little above 100, without an error that Python hears
+
+
+def _depth(text):
+    """How deep the groups of a StarMath formula stand in each other."""
+    depth = deepest = 0
+    for part in re.findall(r'"[^"]*"|\\[{}]|[{}]|\bleft\b|\bright\b', text):
+        if part in ("{", "left"):
+            depth += 1
+            deepest = max(deepest, depth)
+        elif part in ("}", "right"):
+            depth -= 1
+    return deepest
 
 
 class MathEngine:
@@ -124,6 +141,9 @@ def is_math(obj):
     return not is_picture(obj) and obj.CLSID.lower() == MATH_CLSID.lower()
 
 
+_LARGEST = 8        # megabytes; what is larger is a table or a film, no equation
+
+
 def ole_bytes(doc, obj):
     """Raw OLE file of a foreign embedded object, or None."""
     storage = doc.getDocumentStorage()
@@ -138,6 +158,8 @@ def ole_bytes(doc, obj):
             parts.append(getattr(chunk, "value", chunk))
             if n < 1 << 20:
                 break
+            if len(parts) > _LARGEST:
+                return None
     finally:
         stream.closeInput()
     return b"".join(parts)
@@ -214,6 +236,8 @@ def style_of(ctx, doc, obj):
 def replace_object(ctx, doc, obj, tree, style=None):
     """Put an equation in the place of obj.  -> (object, warnings)"""
     anchor = obj.getAnchor()
+    if protected(anchor):
+        raise MtefError(tr("this part of the document is protected"))
     display = shown_large(obj)
     new = insert_equation(ctx, doc, anchor.getStart(), tree, display, style)
     anchor.getText().removeTextContent(obj)
@@ -304,7 +328,7 @@ def latex_to_formulas(ctx, doc, selection=None, at=None, look=None):
     search.SearchString = _LATEX
     found = doc.findAll(search)
     ranges = [found.getByIndex(i) for i in range(found.getCount())]
-    done, errors = 0, []
+    done, errors, inputs = 0, [], _input_fields(doc)
     with Undo(doc, tr("LaTeX to formulas")):
         for r in reversed(ranges):
             if selection is not None and not _inside(r, selection):
@@ -312,22 +336,78 @@ def latex_to_formulas(ctx, doc, selection=None, at=None, look=None):
             if at is not None and not _inside(at, r):
                 continue
             source = r.getString()
+            if not source:
+                continue
             try:
+                if protected(r):
+                    raise LatexError(tr("this part of the document is protected"))
+                if not _only_text(r) or any(_inside(r, f) for f in inputs):
+                    raise LatexError(tr("there is more than text in it, so it was left as it is"))
                 tree = from_latex(source)
             except LatexError as e:
                 errors.append("%s: %s" % (source[:60], e))
                 continue
             display = source[:2] in ("$$", "\\[") or (
                 source[0] == "[" and paragraph_at(r).getString().strip() == source.strip())
-            cursor = r.getText().createTextCursorByRange(r)
-            cursor.setString("")
             large = display or "\\displaystyle" in source[:16]
-            obj = insert_equation(ctx, doc, cursor, tree, large, style)[0]
+            text = r.getText()
+            try:
+                obj = insert_equation(ctx, doc, text.createTextCursorByRange(r.getEnd()), tree, large, style)[0]
+            except (LatexError, MtefError) as e:
+                errors.append("%s: %s" % (source[:60], e))
+                continue
+            # The source goes only when the equation is there.
+            old = text.createTextCursorByRange(obj.getAnchor().getStart())
+            old.goLeft(len(source.encode("utf-16-le")) // 2, True)
+            if old.getString() != source:
+                text.removeTextContent(obj)
+                errors.append("%s: %s" % (source[:60], tr("there is more than text in it, so it was left as it is")))
+                continue
+            old.setString("")
             if display and re.fullmatch(r"\s*[.,;:]?\s*",
                                         paragraph_at(obj.getAnchor()).getString()):
                 lay_out(doc, obj.getAnchor())
             done += 1
     return done, errors[::-1]
+
+
+def _input_fields(doc):
+    """The places a user fills in.  They hold text, and nothing else may be put there."""
+    fields, found = doc.getTextFields().createEnumeration(), []
+    while fields.hasMoreElements():
+        field = fields.nextElement()
+        if field.supportsService("com.sun.star.text.TextField.Input"):
+            found.append(field.getAnchor())
+    return found
+
+
+def _only_text(rng):
+    """No field, note, picture or tracked change in this range?"""
+    text = rng.getText()
+    paragraphs = text.createTextCursorByRange(rng).createEnumeration()
+    while paragraphs.hasMoreElements():
+        portions = paragraphs.nextElement().createEnumeration()
+        while portions.hasMoreElements():
+            portion = portions.nextElement()
+            kind = portion.TextPortionType
+            if kind == "Bookmark":          # one at an end stays
+                place = portion.Bookmark.getAnchor()
+                place = place.getStart() if portion.IsStart else place.getEnd()
+                if text.compareRegionStarts(rng.getStart(), place) and text.compareRegionStarts(rng.getEnd(), place):
+                    return False
+            elif kind not in ("Text", "SoftPageBreak"):
+                return False
+    return True
+
+
+def protected(rng):
+    """Is this in a section or table cell that the user may not change?"""
+    section = rng.TextSection
+    while section is not None:
+        if section.IsProtected:
+            return True
+        section = section.getParentSection()
+    return rng.Cell is not None and rng.Cell.IsProtected
 
 
 def _inside(r, selection):
@@ -401,6 +481,9 @@ def formulas_to_latex(ctx, doc, targets=None):
                 errors.append("%s: %s" % (obj.Name, tr(str(e))))
                 continue
             anchor = obj.getAnchor()
+            if protected(anchor):
+                errors.append("%s: %s" % (obj.Name, tr("this part of the document is protected")))
+                continue
             alone = is_display(anchor)
             if chosen["marks"] == "tex" and paragraph_at(anchor).getString().strip():
                 alone = False       # [tex] says nothing about a line of its own beside other text

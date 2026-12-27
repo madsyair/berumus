@@ -20,7 +20,7 @@ from com.sun.star.text.ReferenceFieldPart import TEXT
 from com.sun.star.text.ReferenceFieldSource import BOOKMARK, SEQUENCE_FIELD
 from com.sun.star.text.SetVariableType import SEQUENCE
 
-from .counting import count_numbers, point_name, read_point, read_prefix, roman
+from .counting import count_numbers, is_prefix, point_name, read_point, read_prefix, roman
 from .i18n import Refused, tr
 from .office import Undo, insert_equation, is_equation, objects, paragraph_at
 
@@ -46,6 +46,8 @@ def _items(enumerable):
 
 _TYPED = re.compile(r"(?:^|[(\[{<\s])((?:(?:\d{1,3}|[A-Z])[.-]){1,2})$")
 _FRAME = "com.sun.star.text.TextFrame"
+_OBJECT = "\ufffc"                      # stands for a picture, a note or whatever else is no text
+_HOLDERS = ("Frame", "TextContent", "Footnote", "Annotation", "ControlCharacter", "ContentControl")
 
 
 def read(doc):
@@ -69,24 +71,24 @@ def _read_text(text, events, chapters):
             events.append(_heading(paragraph))
         for frame in _items_of(paragraph):
             _read_text(frame.getText(), events, chapters)
-        open_mark, before = None, ""
+        open_marks, before = [], ""
         for portion in _items(paragraph):
             kind = portion.TextPortionType
             if kind == "Bookmark":
                 name = portion.Bookmark.getName()
                 if name.startswith("Eq_"):
                     if portion.IsStart:
-                        open_mark = (name, len(before), portion.Bookmark)
+                        open_marks.append((name, len(before), portion.Bookmark))
                     else:
-                        open_mark = None
+                        open_marks = [m for m in open_marks if m[0] != name]
                 elif portion.IsStart and read_point(name):
                     events.append(dict(read_point(name), name=name, text=paragraph.getString()))
             elif kind == "Frame":
                 for frame in _items_of(portion):
                     _read_text(frame.getText(), events, chapters)
             elif kind == "TextField" and _is_number(portion.TextField):
-                events.append(_number(portion.TextField, open_mark, before, chapters))
-            before += portion.getString()
+                events.append(_number(portion.TextField, open_marks, before, chapters))
+            before += portion.getString() or _OBJECT * (kind in _HOLDERS)
 
 
 def _items_of(place):
@@ -127,7 +129,9 @@ def _heading(paragraph):
             "letters": letters}
 
 
-def _number(field, mark, before, chapters):
+def _number(field, marks, before, chapters):
+    # A bookmark of a number holds nothing else; what a user marked with more in it stays as it is.
+    mark = next((m for m in reversed(marks) if is_prefix(before[m[1]:])), None)
     start = int(field.Content) if field.Content.isdigit() else 0
     event = {"number": True, "field": field, "mark": mark and mark[0], "typed": 0,
              "bookmark": mark and mark[2], "start": start}

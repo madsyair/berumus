@@ -1,5 +1,6 @@
 #!/bin/sh
 # Build the Windows installer: ./build_windows.sh [output folder]      Needs NSIS (makensis).
+# For trying out; releases are built with a newer NSIS than Ubuntu's, see .github/workflows/installers.yml.
 # It hands the extension to an installed LibreOffice, for the current user.
 set -e
 cd "$(dirname "$0")"

@@ -29,25 +29,29 @@ MODELS = {
 MODEL_BYTES = 179e6             # about; for the progress bar
 WINDOWS = sys.platform == "win32"
 MAC = sys.platform == "darwin"
-PACKAGES = ["onnxruntime", "numpy", "pillow"]
-SITES = "github.com, pypi.org"
-if WINDOWS:
-    PACKAGES.append("msvc-runtime")     # onnxruntime needs it; Windows may lack it
-    SITES += ", nuget.org"
+# Each with its version and checksums, for the Python below; made by tools/pin_packages.py.
+PACKAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr_packages.txt")
+SITES = "github.com, pypi.org" + (", nuget.org" if WINDOWS else "")
 # LibreOffice for Windows brings a Python without pip.  This is python.org's own package.
-# On a Mac LibreOffice's Python changes with LibreOffice, and there may be no other; this one stays.
+# On other systems LibreOffice's or the system's Python may be of any age, or change; this one stays.
 _NUGET = "https://api.nuget.org/v3-flatcontainer/%s/3.13.17/%s.3.13.17.nupkg"
 _STANDALONE = ("https://github.com/astral-sh/python-build-standalone/releases/download/20261215/"
-               "cpython-3.13.18+20261215-%s-apple-darwin-install_only_stripped.tar.gz")
+               "cpython-3.13.18+20261215-%s-install_only_stripped.tar.gz")
 if MAC and platform.machine() == "arm64":
-    PYTHON = _STANDALONE % "aarch64"
+    PYTHON = _STANDALONE % "aarch64-apple-darwin"
     PYTHON_SHA256 = "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8"
 elif MAC:
-    PYTHON = _STANDALONE % "x86_64"
+    PYTHON = _STANDALONE % "x86_64-apple-darwin"
     PYTHON_SHA256 = "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0"
 elif sysconfig.get_platform() == "win-arm64":
     PYTHON = _NUGET % ("pythonarm64", "pythonarm64")
     PYTHON_SHA256 = "aaa8c60c0adffde214ebd13e19bd79289aedb6452b4883eb08a59592c008456b"
+elif not WINDOWS and platform.machine() == "aarch64":
+    PYTHON = _STANDALONE % "aarch64-unknown-linux-gnu"
+    PYTHON_SHA256 = "6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d"
+elif not WINDOWS:
+    PYTHON = _STANDALONE % "x86_64-unknown-linux-gnu"
+    PYTHON_SHA256 = "ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7"
 else:
     PYTHON = _NUGET % ("python", "python")
     PYTHON_SHA256 = "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5"
@@ -70,13 +74,25 @@ def folder():
 def _python():
     if WINDOWS:
         return os.path.join(folder(), "env", "tools", "python.exe")
-    if MAC:
-        return os.path.join(folder(), "env", "python", "bin", "python3")
-    return os.path.join(folder(), "env", "bin", "python")
+    return os.path.join(folder(), "env", "python", "bin", "python3")
+
+
+def _parts():
+    """What an installation is made of; another set is installed again."""
+    with open(PACKAGES, "rb") as f:
+        return PYTHON_SHA256 + "\n" + hashlib.sha256(f.read()).hexdigest() + "\n"
+
+
+def _holds(path, wanted):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read() == wanted
+    except OSError:
+        return False
 
 
 def ready():
-    return os.path.exists(os.path.join(folder(), "ready"))
+    return _holds(os.path.join(folder(), "ready"), _parts())
 
 
 def _environment():
@@ -111,22 +127,10 @@ def install(progress, cancelled):
     home = folder()
     os.makedirs(os.path.join(home, "models"), exist_ok=True)
     progress(0.0, tr("Preparing Python…"))
-    if WINDOWS or MAC:
-        _own_python(cancelled)
-    elif not os.path.exists(os.path.join(home, "env", "bin", "pip")):
-        system = shutil.which("python3")
-        if system is None:
-            raise OcrError(tr("Python 3 was not found on this computer."))
-        try:
-            _run([system, "-m", "venv", "--clear", os.path.join(home, "env")], cancelled)
-        except OcrError as e:
-            if cancelled():
-                raise
-            raise OcrError(tr("Install the package python3-venv first:\n%s",
-                              "sudo apt install python3-venv") + "\n\n" + str(e)[:300])
+    _own_python(cancelled)
     progress(0.05, tr("Downloading the program parts…"))
     _run([_python(), "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
-          "--only-binary", ":all:"] + PACKAGES, cancelled)
+          "--only-binary", ":all:", "--require-hashes", "--no-deps", "-r", PACKAGES], cancelled)
     done = 0
     for name, wanted in MODELS.items():
         path = os.path.join(home, "models", name)
@@ -138,15 +142,15 @@ def install(progress, cancelled):
         done += os.path.getsize(path)
     progress(0.97, tr("Trying it out…"))
     _run([_python(), "-c", "import onnxruntime, numpy, PIL"], cancelled)
-    with open(os.path.join(home, "ready"), "w") as f:
-        f.write("1\n")
+    with open(os.path.join(home, "ready"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(_parts())
     progress(1.0, tr("Ready."))
 
 
 def _own_python(cancelled):
     """A Python of our own in the folder env; nothing else on the computer sees it."""
     env = os.path.join(folder(), "env")
-    if os.path.exists(os.path.join(env, "complete")):
+    if _holds(os.path.join(env, "complete"), PYTHON_SHA256):
         return
     shutil.rmtree(env, ignore_errors=True)
     package = os.path.join(folder(), "python.zip" if WINDOWS else "python.tar.gz")
@@ -157,10 +161,10 @@ def _own_python(cancelled):
                 z.extractall(env, [n for n in z.namelist() if n.startswith("tools/")])
         else:
             os.mkdir(env)
-            _run(["/usr/bin/tar", "-xzf", package, "-C", env], cancelled)
+            _run(["tar", "-xzf", package, "-C", env], cancelled)
         os.remove(package)
-        with open(os.path.join(env, "complete"), "w"):
-            pass
+        with open(os.path.join(env, "complete"), "w", encoding="utf-8") as f:
+            f.write(PYTHON_SHA256)
     except (OSError, zipfile.BadZipFile) as e:
         raise OcrError(str(e))
 
@@ -206,8 +210,10 @@ def remove():
 def read(path, cancelled=None):
     """Best LaTeX for the picture file.  -> (LaTeX, understood by our reader)"""
     worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr_worker.py")
-    found = json.loads(_run([_python(), "-I", worker, os.path.join(folder(), "models"), path],
-                            cancelled))["latex"]
+    answer = json.loads(_run([_python(), "-I", worker, os.path.join(folder(), "models"), path], cancelled))
+    if "error" in answer:
+        raise OcrError(tr(answer["error"]))
+    found = answer["latex"]
     if not found:
         raise OcrError(tr("No equation was found in this picture."))
     for latex in found:

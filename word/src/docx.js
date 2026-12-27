@@ -60,14 +60,23 @@ class Package {
   }
 }
 
+const LARGEST = 256 << 20; // bytes of all parts together, unpacked
+
 export class ZipPackage extends Package {
-  constructor(data) {
+  constructor(data, largest = LARGEST) {
     super();
+    const names = [];
+    let total = 0;
     try {
-      this.files = unzipSync(data);
+      this.files = unzipSync(data, { filter: (f) => {
+        names.push([f.name, f.originalSize]);
+        return (total += Math.max(f.size, f.originalSize)) <= largest;
+      } });
     } catch (e) {
       throw new EqError('err.notdocx');
     }
+    if (total > largest) throw new EqError('err.bigdocx');
+    if (names.some(([name, size]) => (this.files[name] || '').length !== size)) throw new EqError('err.notdocx');
     if (!this.files['[Content_Types].xml'] || !this.stories().length) throw new EqError('err.notdocx');
   }
 
@@ -379,7 +388,7 @@ export function numberedTable(equation, number, left, width) {
 
 const run = (body) => '<w:r>' + body + '</w:r>';
 const text = (s) => (s ? run('<w:t xml:space="preserve">' + encode(s) + '</w:t>') : '');
-const field = (code, result) => run('<w:fldChar w:fldCharType="begin"/>') + run('<w:instrText xml:space="preserve"> ' + code +
+const field = (code, result) => run('<w:fldChar w:fldCharType="begin"/>') + run('<w:instrText xml:space="preserve"> ' + encode(code) +
   ' </w:instrText>') + run('<w:fldChar w:fldCharType="separate"/>') + run('<w:t>' + encode('' + result) + '</w:t>') +
   run('<w:fldChar w:fldCharType="end"/>');
 
@@ -399,6 +408,8 @@ export const referenceMarkup = (label, bookmark, format) => {
   const { brackets } = format || PLAIN;
   return text(brackets[0]) + field('REF ' + bookmark + ' \\h', label) + text(brackets[1]);
 };
+/** A name that can stand in a field as it is; Word allows no other names. */
+const isName = (s) => /^[^\s\x00-\x1f!-\/:-@[-^`{-~]+$/.test(s);
 export const newBookmark = () => 'Eq_' + Math.floor(Math.random() * 0x7FFFFFFF).toString(36);
 const newId = () => 100000 + Math.floor(Math.random() * 1000000000);
 
@@ -434,9 +445,11 @@ export function listEquations(pkg) {
     const p = chain.filter((c) => c.name === 'w:p').pop();
     // The number stands in the same paragraph, or in the same row of a numbered layout.
     const f = [p, box].map((b) => b && list.filter((x) => find(b, ['w:r', 'w:fldSimple']).indexOf(x.first) >= 0)[0]).filter(Boolean)[0];
-    const mark = f && f.bookmarks.filter((b) => b.name !== '_GoBack').pop();
+    const marks = f ? f.bookmarks.filter((b) => b.name !== '_GoBack') : [];
+    // Rather one with the number alone than one around a sentence.
+    const mark = marks.filter((b) => /^((\d+|[A-Z])[.-]){0,2}\d+$/.test(joinText(b.texts))).pop() || marks.pop();
     out.push({ latex: latexIn(pkg, part, { name: '', attrs: [], kids: [e] }), kind, nth, paragraph,
-      number: f ? (mark && joinText(mark.texts)) || joinText(f.texts) : '', bookmark: mark ? mark.name : null });
+      number: f ? (mark && joinText(mark.texts)) || joinText(f.texts) : '', bookmark: mark && isName(mark.name) ? mark.name : null });
   });
   return out;
 }
@@ -795,6 +808,21 @@ function cutPrefix(parent, first, only) {
   return m[2];
 }
 
+/** The bookmark that belongs to a number: nothing but the number of the chapter stands before the field in it.
+ *  One that a user put around more, such as a sentence, is not ours to change. */
+function ownMark(parent, f) {
+  return f.bookmarks.filter((b) => {
+    const from = parent.kids.indexOf(b.start);
+    if (from < 0 || !/^Eq_/.test(b.name)) return false;
+    const between = parent.kids.slice(from + 1, parent.kids.indexOf(f.first)).filter((k) => typeof k !== 'string' && LAYOUT.indexOf(k.name) < 0);
+    const inside = { name: '', attrs: [], kids: between };
+    // Up to 1.5.1 the chapter was a field of its own.
+    if (/\\s\b/.test(f.code) && find(inside, ['w:fldChar', 'w:fldSimple']).length) return true;
+    return /^\s*((\d{1,6}|[A-Z])[.-]){0,2}\s*$/.test(find(inside, 'w:t').map(textOf).join('')) &&
+      between.every((k) => k.name === 'w:r' && elems(k).every((x) => x.name === 'w:rPr' || x.name === 'w:t'));
+  })[0];
+}
+
 /** Count the numbers again in this format, or take those that are given, and update what refers to them; add missing bookmarks. */
 function refresh(pkg, root, format, wanted) {
   const set = (f, v) => f.texts.forEach((t, i) => { t.kids = i ? [] : [encode('' + v)]; });
@@ -804,7 +832,7 @@ function refresh(pkg, root, format, wanted) {
   const events = numberEvents(pkg, root), numbers = wanted || countNumbers(events, format.by, format.separator).numbers, label = {}, old = {};
   let id = newId();
   events.filter((e) => e.number).forEach(({ field: f }, i) => {
-    const at = numbers[i], a = parentOf(f.first), own = f.bookmarks.filter((b) => a.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
+    const at = numbers[i], a = parentOf(f.first), own = ownMark(a, f);
     set(f, at.n);
     if (f.codes) f.codes.forEach((c, k) => { c.kids = k ? [] : [encode(' ' + numberCode(at) + ' ')]; });
     else f.first.attrs.filter((x) => x[0] === 'w:instr').forEach((x) => { x[1] = numberCode(at); });
@@ -921,7 +949,7 @@ function bracket(parent, first, last, brackets) {
 function stretch(root, f) {
   let parent = null;
   walk(root, (e, p) => { if (e === f.first) parent = p; });
-  const own = f.bookmarks.filter((b) => parent.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
+  const own = ownMark(parent, f);
   const end = own && parent.kids.filter((k) => k.name === 'w:bookmarkEnd' && attr(k, 'w:id') === attr(own.start, 'w:id'))[0];
   return end ? { parent, first: own.start, last: end } : { parent, first: f.first, last: f.last };
 }

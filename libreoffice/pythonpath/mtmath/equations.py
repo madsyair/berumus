@@ -6,6 +6,7 @@
   text (Description) and its look in the Title: "mtmath:latex 12 000000 display".
 """
 import os
+import re
 import tempfile
 
 import uno
@@ -54,8 +55,11 @@ def picture_style(obj):
         size = float(words[1])
     except ValueError:
         size = 12.0
+    if not 1 <= size <= 2000:           # also what is not a number
+        size = 12.0
+    colour = words[2] if re.fullmatch("[0-9A-Fa-f]{6}", words[2]) else "000000"
     return {"look": words[0] if words[0] in ("latex", "mathtype", "word") else "latex",
-            "size": size, "colour": words[2] or "000000", "display": words[3] != "inline"}
+            "size": size, "colour": colour, "display": words[3] != "inline"}
 
 
 def graphic(ctx, data):

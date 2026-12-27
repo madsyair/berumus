@@ -85,7 +85,7 @@ export function demand(events, format) {
 export const pointName = (chapter, section) => 'EqSet_' + (chapter === null ? 'x' : chapter) + '_' + (section === null ? 'x' : section) +
   '_' + Math.floor(Math.random() * 0x7FFFFFFF).toString(36);
 export function readPoint(name) {
-  const m = /^EqSet_(\w+?)_(\w+?)_/.exec(name || ''), value = (s) => (s === 'x' ? null : /^\d+$/.test(s) ? +s : s);
+  const m = /^EqSet_(x|\d{1,6}|[A-Za-z])_(x|\d{1,6}|[A-Za-z])_/.exec(name || ''), value = (s) => (s === 'x' ? null : /^\d+$/.test(s) ? +s : s);
   return m && { set: true, chapter: value(m[1]), section: value(m[2]) };
 }
 

@@ -120,11 +120,16 @@ def point_name(chapter, section):
 
 
 def read_point(name):
-    m = re.match(r"EqSet_(\w+?)_(\w+?)_", name or "")
+    m = re.match(r"EqSet_(x|[0-9]{1,6}|[A-Za-z])_(x|[0-9]{1,6}|[A-Za-z])_", name or "")
     if not m:
         return None
-    chapter, section = (None if v == "x" else int(v) if v.isdigit() else v for v in m.groups())
+    chapter, section = (None if v == "x" else v if v.isalpha() else int(v) for v in m.groups())
     return {"set": True, "chapter": chapter, "section": section}
+
+
+def is_prefix(text):
+    """Is this only the number of a chapter, such as 2. or 2.3., or nothing?"""
+    return re.fullmatch(r"(?:(?:[0-9]{1,6}|[A-Z])[.-]){0,2}", text) is not None
 
 
 def read_prefix(prefix):

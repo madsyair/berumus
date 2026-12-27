@@ -281,7 +281,12 @@ class Editor(Dialog):
         self.busy = False
 
     def set_tree(self, tree):
-        self.set_text(to_latex(tree) if self.latex else formula_for(tree)[0])
+        try:
+            text = to_latex(tree) if self.latex else formula_for(tree)[0]
+        except ValueError as e:
+            self.status(str(e), True)
+            return
+        self.set_text(text)
         self.refresh()
 
     def current(self):
@@ -313,7 +318,7 @@ class Editor(Dialog):
                 tree, _, warnings = self.current()
                 view.Graphic = self.drawn(tree, 20, self.display, self.style["look"],
                                           self.style["colour"])
-        except LatexError as e:
+        except ValueError as e:
             self.status(str(e), True)       # keep the last good preview
             return
         self.status(tr("Note: %s", "; ".join(warnings)) if warnings else "")

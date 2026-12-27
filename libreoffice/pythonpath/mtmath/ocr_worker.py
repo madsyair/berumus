@@ -1,6 +1,6 @@
 """Reads the equation in a picture.  Runs in its own Python environment:
 
-    python ocr_worker.py <model folder> <picture>     -> JSON {"latex": [...]} on stdout
+    python ocr_worker.py <model folder> <picture>     -> JSON {"latex": [...]} or {"error": ...} on stdout
 
 The models are those of RapidLaTeXOCR (MIT licence), an ONNX version of LaTeX-OCR
 (MIT licence); the picture is prepared the way they were trained.
@@ -137,10 +137,22 @@ def tidy(latex):
     return re.sub(r"\s+", "", latex).replace("\0", " ")
 
 
+# Kinds of pictures that are accepted.
+FORMATS = ("PNG", "JPEG", "BMP", "GIF", "TIFF", "WEBP")
+MOST = 20000000                 # pixels; a whole page at 400 dots per inch has 15 million
+
+
+def small_enough(image):
+    return image.width * image.height <= MOST
+
+
 def main(folder, path):
-    with Image.open(path) as image:
-        found = Reader(folder).read(image)
-    sys.stdout.write(json.dumps({"latex": found}))
+    with Image.open(path, formats=FORMATS) as image:
+        if small_enough(image):
+            answer = {"latex": Reader(folder).read(image)}
+        else:
+            answer = {"error": "the picture is too large"}
+    sys.stdout.write(json.dumps(answer))
 
 
 if __name__ == "__main__":

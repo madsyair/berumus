@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get update -q; sudo apt-get install -qy libreoffice-writer libreoffice-math python3-uno python3-venv zip > /dev/null
+          sudo apt-get update -q; sudo apt-get install -qy libreoffice-writer libreoffice-math python3-uno zip > /dev/null
           libreoffice/build_deb.sh "$PWD"; sudo apt-get install -qy ./berumus-libreoffice_*_all.deb | tail -3
           /usr/bin/python3 harness/system_check.py soffice harness/samples/equation.png
           sudo apt-get remove -qy berumus-libreoffice | tail -1; test ! -e /usr/lib/libreoffice/share/extensions/berumus-libreoffice

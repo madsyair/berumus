@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get update -q; sudo apt-get install -qy nsis zip > /dev/null
+          sudo apt-get update -q; sudo apt-get install -qy zip > /dev/null
           mkdir out; libreoffice/build.sh "$PWD/out/berumus-libreoffice.oxt"
-          libreoffice/build_deb.sh "$PWD/out"; libreoffice/build_windows.sh "$PWD/out"
+          libreoffice/build_deb.sh "$PWD/out"
       - uses: actions/upload-artifact@v4
         with: { name: libreoffice, path: out, compression-level: 0 }
   models:
@@ -45,9 +45,16 @@ jobs:
           npm ci; if ($LASTEXITCODE) { exit 1 }
           New-Item -ItemType Directory -Force dist | Out-Null; node build.mjs; if ($LASTEXITCODE) { exit 1 }
           foreach ($p in 'addin', 'register', 'test/addin') { dotnet build $p -c Release; if ($LASTEXITCODE) { exit 1 } }
+      # Both installers with the same NSIS; the one in Ubuntu is older.
       - run: |
           choco install nsis -y --no-progress | Out-Null
-          & 'C:\Program Files (x86)\NSIS\makensis.exe' -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+          $nsis = 'C:\Program Files (x86)\NSIS\makensis.exe'; $v = (& $nsis /VERSION) -replace '^v'; "NSIS $v"
+          if ([version]$v -lt [version]'3.12') { 'NSIS 3.12 or later is needed'; exit 1 }
+          & $nsis -V2 setup/installer.nsi; if ($LASTEXITCODE) { exit 1 }
+          $l = (Resolve-Path ../libreoffice).Path
+          $name = [regex]::Match((Get-Content "$l/pythonpath/mtmath/product.py" -Raw), '(?m)^NAME = "(.*)"').Groups[1].Value
+          $version = ([xml](Get-Content "$l/description.xml")).description.version.value
+          & $nsis -V2 -INPUTCHARSET UTF8 "-DNAME=$name" "-DVERSION=$version" "-DOXT=$l\out\berumus-libreoffice.oxt" "-DOUT=$l\out\$name-LibreOffice-Setup.exe" "$l\windows\installer.nsi"; if ($LASTEXITCODE) { exit 1 }
       # The newer version is for the test only.
       - name: MSI
         run: |
