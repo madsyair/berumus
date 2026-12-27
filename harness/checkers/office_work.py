@@ -588,14 +588,15 @@ def native(w, pick):
 
 
 PARTS = {"native": native, "chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
-FOLDER = tempfile.mkdtemp(prefix="fi-office")
-with Office(FOLDER) as running:
-    rng = random.Random(int(sys.argv[2]))
+if __name__ == "__main__":
+    FOLDER = tempfile.mkdtemp(prefix="fi-office")
+    with Office(FOLDER) as running:
+        rng = random.Random(int(sys.argv[2]))
 
-    class Base:
-        ctx, office = running.ctx, running
-    for part_name in sys.argv[3:]:
-        try:
-            PARTS[part_name](Base, lambda n: rng.sample(FORMULAS, n))
-        except Exception:
-            say(False, "error", "stopped", traceback.format_exc()[-480:])
+        class Base:
+            ctx, office = running.ctx, running
+        for part_name in sys.argv[3:]:
+            try:
+                PARTS[part_name](Base, lambda n: rng.sample(FORMULAS, n))
+            except Exception:
+                say(False, "error", "stopped", traceback.format_exc()[-480:])

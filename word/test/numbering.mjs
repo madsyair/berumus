@@ -8,7 +8,7 @@ for (const c of JSON.parse(fs.readFileSync(new URL('../../harness/samples/number
 }
 check('point', readPoint(pointName(3, null)), { set: true, chapter: 3, section: null });
 check('point', readPoint(pointName('B', 2)), { set: true, chapter: 'B', section: 2 });
-check('no point', readPoint('Eq_abc'), null);
+for (const name of ['Eq_abc', 'EqSet_1234567_x_1', 'EqSet_ab_x_1', 'EqSet__x_1']) check('no point', readPoint(name), null);
 check('prefix', ['', '2.', '2-3-', 'A.', 'x'].map((p) => readPrefix(p)).map((r) => r.by + r.separator), ['0.', '1.', '2-', '1.', '0.']);
 console.log(bad ? bad + ' failed' : 'numbering all right');
 process.exit(bad ? 1 : 0);

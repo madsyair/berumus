@@ -1,6 +1,6 @@
 """The loop.  python3 run.py [rounds] [first seed]
 
-Each round runs the four checkers at the same time with a new seed, writes out/rounds.jsonl and compares with the round
+Each round runs the six checkers at the same time with a new seed, writes out/rounds.jsonl and compares with the round
 before.  It stops at the first round with findings, so that they can be repaired, or after the given number of clean ones.
 Exit code 0: the last round was clean."""
 import json
@@ -11,7 +11,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("EQ_OUT", os.path.join(HERE, "out"))
-CHECKERS = ("latex", "conversion", "appearance", "functional")
+CHECKERS = ("latex", "conversion", "appearance", "functional", "security", "documents")
 
 
 def findings(checker, folder):

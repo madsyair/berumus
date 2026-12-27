@@ -157,6 +157,13 @@ public static class Program
         doc.Do("unpoint", Q("name", "EqSet_5_2_b"));
         Check("point taken away", !events().Contains("EqSet"), events());
 
+        // a bookmark that the user put around a sentence
+        w = FakeWord.Written("#Satu\rkalimat penting (2.{SEQ Equation \\* ARABIC|1}) lain\r");
+        doc = new WordDocument(w);
+        w.Marks.Add(new FakeBookmark { Word = w, Name = "Eq_energi", Start = w.Text.IndexOf("kalimat"), End = w.Text.IndexOf(')') + 1 });
+        renumber("[]", new[] { "3." });
+        Check("a sentence in a bookmark stays", w.Shown == "Satu\u00B6kalimat penting [3.1] lain\u00B6" && w.Marks.Any(m => m.Name == "Eq_energi") && w.Marks.Any(m => m.Name == "Eq_new0"), w.Shown + " " + string.Join(" ", w.Marks.Select(m => m.Name)));
+
         // as versions up to 1.5.1 made them
         w = FakeWord.Written("#Satu\rx ({STYLEREF 1 \\s|1}.{SEQ Equation \\* ARABIC \\s 1|1})\r");
         doc = new WordDocument(w);

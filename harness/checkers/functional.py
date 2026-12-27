@@ -101,6 +101,10 @@ jobs += [word, builds,
          lambda: old("LibreOffice translations", [sys.executable, "tests/test_i18n.py"], LO),
          lambda: old("LibreOffice shortcuts", [sys.executable, "tests/test_shortcuts.py"], LO),
          lambda: old("LibreOffice counting", [sys.executable, "tests/test_counting.py"], LO),
+         lambda: old("LibreOffice fallback", [sys.executable, "tests/test_fallback.py"], LO),
+         lambda: old("LibreOffice pictures", [sys.executable, "tests/test_pictures.py"], LO),
+         lambda: old("LibreOffice Word files", [sys.executable, "tests/test_docx.py"], LO),
+         lambda: old("Word files", ["node", "--import", "./test/load.mjs", "test/package.mjs"], WORD),
          lambda: old("Word counting", ["node", "--import", "./test/load.mjs", "test/numbering.mjs"], WORD)]
 with ThreadPoolExecutor(4) as pool:
     for found in pool.map(lambda job: job(), jobs):

@@ -1,0 +1,43 @@
+# The equation library on every kind of computer it is made for: its tests, and the files in core/dist against unusual equations.
+name: Core
+on:
+  push:
+    paths: ['core/**', 'harness/checkers/**', 'libreoffice/pythonpath/**', 'libreoffice/tests/**', 'word/core/**', 'word/src/**', 'word/test/**', '.github/workflows/core.yml']
+  pull_request:
+    paths: ['core/**', 'harness/checkers/**', 'libreoffice/pythonpath/**', 'libreoffice/tests/**', 'word/core/**', 'word/src/**', 'word/test/**', '.github/workflows/core.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, library: libberumus-x86_64.so }
+          - { os: ubuntu-24.04-arm, library: libberumus-aarch64.so }
+          - { os: windows-latest, library: berumus-x86_64.dll }
+          - { os: windows-11-arm, library: berumus-aarch64.dll }
+          - { os: macos-15, library: libberumus-aarch64.dylib }
+          - { os: macos-15-intel, library: libberumus-x86_64.dylib }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    env:
+      EQ_LIB: ${{ github.workspace }}/core/dist/${{ matrix.library }}
+      EQ_OUT: ${{ github.workspace }}/out
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: cargo test --release --locked
+        working-directory: core
+      # Each run has formulas and files of its own; the number of the run gives them again.
+      - run: EQ_SEED=${{ github.run_number }} python harness/checkers/security.py -v
+      - run: |
+          for t in fallback docx roundtrip counting pictures; do python libreoffice/tests/test_$t.py; done
+          cd word; npm ci --ignore-scripts; node --import ./test/load.mjs test/package.mjs; node --import ./test/load.mjs test/numbering.mjs
