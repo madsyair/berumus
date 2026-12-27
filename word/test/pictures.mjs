@@ -95,11 +95,19 @@ pkg = without(objects(), () => ROOT.replace('>', ' xmlns:r="http://schemas.openx
 assert.equal(D.mathtypeToWord(pkg, {}).done, 0, 'a picture beside another is part of a drawing');
 
 // Long words of a picture, and one large picture in many places, take no longer than others.
-const begun = Date.now();
-assert.deepEqual(read(libre([' descr="mtmath:' + 'a'.repeat(30000) + '"'])), []);
-pkg = without(objects(), (x) => ROOT.replace('>', ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">') +
-  ('<w:p><w:r>' + drawing(/<v:imagedata r:id="([^"]*)"/.exec(x)[1]) + '</w:r></w:p>').repeat(60) + '</w:body></w:document>');
-Object.keys(pkg.files).filter((n) => /\.wmf$/.test(n)).forEach((n) => { pkg.files[n] = new Uint8Array(7 << 20).fill(65); });
-assert.deepEqual(read(pkg), []);
-assert.ok(Date.now() - begun < 5000, 'too slow: ' + (Date.now() - begun));
+// Only the reading is timed, against the same picture in one place: a slow computer is slow for both.
+const timed = (p) => { const begun = Date.now(); assert.deepEqual(read(p), []); return Date.now() - begun; };
+const places = (n) => {
+  const p = without(objects(), (x) => ROOT.replace('>', ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">') +
+    ('<w:p><w:r>' + drawing(/<v:imagedata r:id="([^"]*)"/.exec(x)[1]) + '</w:r></w:p>').repeat(n) + '</w:body></w:document>');
+  Object.keys(p.files).filter((f) => /\.wmf$/.test(f)).forEach((f) => { p.files[f] = new Uint8Array(7 << 20).fill(65); });
+  return p;
+};
+const worded = (n) => libre([' descr="mtmath:' + 'a'.repeat(n) + '"']);
+timed(places(1));
+for (const [what, small, large] of [['one picture in many places', places(1), places(60)], ['long words', worded(30), worded(30000)]]) {
+  const one = timed(small), many = timed(large);
+  if (process.env.TIMES) console.log(what, one, many);
+  assert.ok(many < 5 * one + 500, 'too slow: ' + what + ' ' + many + ' ms, one ' + one + ' ms');
+}
 console.log('Pictures of equations all right');
