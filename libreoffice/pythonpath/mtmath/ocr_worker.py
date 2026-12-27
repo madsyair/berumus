@@ -80,8 +80,8 @@ class Reader:
         for _ in range(10):
             height = max(1, int(height * scale))
             method = Image.Resampling.BILINEAR if scale > 1 else Image.Resampling.LANCZOS
-            result = cropped(source.resize((width, height), method))
-            result = padded(result)
+            result = source.resize((width, height), method)
+            result = padded(cropped(result) or result)      # thin lines can fade away
             width = (int(np.argmax(self.run("image_resizer", numbers(result)))) + 1) * STEP
             if width == result.width:
                 break

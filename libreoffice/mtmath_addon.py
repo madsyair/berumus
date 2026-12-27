@@ -42,6 +42,7 @@ class Commands(unohelper.Base, XJobExecutor):
             if doc is None or not doc.supportsService("com.sun.star.text.TextDocument"):
                 self.message(tr("Open a Writer document first."), True)
                 return
+            self.check_writable(command, doc)
             getattr(self, "do_" + command)(doc)
         except Refused as error:
             self.message(str(error), True)
@@ -49,6 +50,12 @@ class Commands(unohelper.Base, XJobExecutor):
             self.message(tr(str(error)), True)
         except Exception:
             self.message(tr("An error occurred:") + "\n" + traceback.format_exc(), True)
+
+    @staticmethod
+    def check_writable(command, doc):
+        """Say it before anything is done, not for each equation."""
+        if doc.isReadonly() and command not in ("next", "previous", "settings", "export", "exportword", "exportfiles", "ocr_remove"):
+            raise Refused(tr("This document is open for reading only, so nothing in it can be changed."))
 
     # -- helpers
     def service(self, name):

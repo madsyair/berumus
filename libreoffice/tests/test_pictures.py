@@ -41,6 +41,41 @@ assert len(packages) > 5
 for line in packages:
     assert re.match(r"[a-z0-9-]+==[0-9.]+(post\d+)? ", line) and re.search(r"--hash=sha256:[0-9a-f]{64}(\s|$)", line), line
 
+# The reader's own Python sees neither the packages nor the pip settings of the user, and reports nothing.
+from mtmath import ocr  # noqa: E402
+with tempfile.TemporaryDirectory() as folder:
+    ocr.folder = lambda: os.path.join(folder, "ocr")
+    ran = []
+    ocr._own_python = lambda cancelled: None
+    ocr._run, ocr._is = lambda command, cancelled=None: ran.append(command), lambda path, wanted: open(path, "a").close() or True
+    ocr.install(lambda *a: None, lambda: False)
+    assert [c[1] for c in ran] == ["-I", "-I"] and "--isolated" in ran[0] and "--require-hashes" in ran[0], ran
+    assert ocr._environment()["ORT_DISABLE_TELEMETRY"] == "1"
+
+    # Without its Python it is not ready; one that fails is set up again.
+    assert not ocr.ready()
+    os.makedirs(os.path.dirname(ocr._python()))
+    open(ocr._python(), "w").close()
+    assert ocr.ready()
+
+    def fails(command, cancelled=None):
+        raise ocr.OcrError("broken")
+    ocr._run = fails
+    try:
+        ocr.read("x.png")
+        raise AssertionError("read without a reader")
+    except ocr.OcrError as e:
+        assert "damaged" in str(e) and not ocr.ready()
+
+    # A folder that is a link: what else is in there stays.
+    if os.name != "nt":
+        other = os.path.join(folder, "other")
+        os.rename(ocr.folder(), other)
+        open(os.path.join(other, "mine"), "w").close()
+        os.symlink(other, ocr.folder())
+        ocr.remove()
+        assert os.listdir(other) == ["mine"] and not os.path.lexists(ocr.folder())
+
 # The picture reader looks at the size of a picture before it opens it, and takes only the usual kinds.
 sys.modules.setdefault("onnxruntime", types.ModuleType("onnxruntime"))
 try:

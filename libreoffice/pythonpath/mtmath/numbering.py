@@ -324,7 +324,19 @@ def _references(doc):
 
 def renumber(doc, chosen=None, strict=False):
     """Count again, in the format of the document or a new one, and update the references.
-    -> how many numbers"""
+    -> how many numbers
+
+    What takes the place of another number is not recorded as a change: the one that is struck out
+    would be counted and shown as well.  What is only added is recorded, if the user wants that."""
+    recorded = doc.RecordChanges
+    try:
+        return _renumber(doc, chosen, strict, recorded)
+    finally:
+        if doc.RecordChanges != recorded:
+            doc.RecordChanges = recorded
+
+
+def _renumber(doc, chosen, strict, recorded):
     events = read(doc)
     old = document_format(events)
     chosen = dict(chosen or {"by": 0, "separator": ".", "brackets": "()"}, **({} if chosen else old))
@@ -346,7 +358,13 @@ def renumber(doc, chosen=None, strict=False):
         cursor = text.createTextCursorByRange(start)
         cursor.gotoRange(field.getAnchor().getStart(), True)
         changed = event["mark"] is None
-        if cursor.getString() != prefix:
+        there = "" if cursor.isCollapsed() else cursor.getString()  # a cursor before a field can give that
+        if recorded:
+            added = there in ("", prefix) \
+                and _around(cursor.getStart(), field.getAnchor().getEnd()) in ("", chosen["brackets"])
+            if doc.RecordChanges != added:
+                doc.RecordChanges = added
+        if there != prefix:
             cursor.setString(prefix)
             changed = True
 
@@ -372,7 +390,9 @@ def renumber(doc, chosen=None, strict=False):
             field = _replace_reference(doc, field, marks[value])
         anchor = field.getAnchor()
         # Where the user took the brackets away they stay away.
-        if old and _around(anchor.getStart(), anchor.getEnd()) == old["brackets"]:
+        if old and _around(anchor.getStart(), anchor.getEnd()) == old["brackets"] != chosen["brackets"]:
+            if recorded:
+                doc.RecordChanges = False
             _rebracket(anchor.getStart(), anchor.getEnd(), chosen["brackets"])
     doc.getTextFields().refresh()
     return len(found)

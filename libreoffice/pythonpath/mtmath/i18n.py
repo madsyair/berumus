@@ -297,6 +297,10 @@ INDONESIAN = {
     "the picture is too large": "gambar terlalu besar",
     "formula nested too deeply": "rumus terlalu dalam",
     "this part of the document is protected": "bagian dokumen ini dilindungi",
+    "This document is open for reading only, so nothing in it can be changed.":
+        "Dokumen ini dibuka hanya untuk dibaca, jadi isinya tidak dapat diubah.",
+    "The picture reader is damaged. Read the picture again to set it up anew.":
+        "Pembaca gambar rusak. Baca lagi gambarnya untuk menyiapkannya kembali.",
     "there is more than text in it, so it was left as it is":
         "di dalamnya ada selain teks, jadi dibiarkan apa adanya",
     "formula is incomplete": "rumus belum lengkap",

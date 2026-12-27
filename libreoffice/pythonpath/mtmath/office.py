@@ -351,18 +351,25 @@ def latex_to_formulas(ctx, doc, selection=None, at=None, look=None):
                 source[0] == "[" and paragraph_at(r).getString().strip() == source.strip())
             large = display or "\\displaystyle" in source[:16]
             text = r.getText()
+            # Before the last character, so that a bookmark or comment around the source is around the equation.
+            place = text.createTextCursorByRange(r.getEnd())
+            place.goLeft(1, False)
             try:
-                obj = insert_equation(ctx, doc, text.createTextCursorByRange(r.getEnd()), tree, large, style)[0]
+                obj = insert_equation(ctx, doc, place, tree, large, style)[0]
             except (LatexError, MtefError) as e:
                 errors.append("%s: %s" % (source[:60], e))
                 continue
             # The source goes only when the equation is there.
             old = text.createTextCursorByRange(obj.getAnchor().getStart())
-            old.goLeft(len(source.encode("utf-16-le")) // 2, True)
-            if old.getString() != source:
+            old.goLeft(len(source) - 1, True)       # counts characters, also those outside the BMP
+            last = text.createTextCursorByRange(obj.getAnchor().getStart())
+            last.goRight(1, False)                  # over the equation
+            last.goRight(1, True)
+            if old.getString() + last.getString() != source:
                 text.removeTextContent(obj)
                 errors.append("%s: %s" % (source[:60], tr("there is more than text in it, so it was left as it is")))
                 continue
+            last.setString("")
             old.setString("")
             if display and re.fullmatch(r"\s*[.,;:]?\s*",
                                         paragraph_at(obj.getAnchor()).getString()):
@@ -382,15 +389,25 @@ def _input_fields(doc):
 
 
 def _only_text(rng):
-    """No field, note, picture or tracked change in this range?"""
-    text = rng.getText()
+    """No field, note, picture or tracked change in this range?  All of it may be a tracked insertion."""
+    text, begun, over = rng.getText(), False, False
     paragraphs = text.createTextCursorByRange(rng).createEnumeration()
     while paragraphs.hasMoreElements():
         portions = paragraphs.nextElement().createEnumeration()
         while portions.hasMoreElements():
             portion = portions.nextElement()
             kind = portion.TextPortionType
-            if kind == "Bookmark":          # one at an end stays
+            if kind == "Text" and portion.getString():
+                if over:
+                    return False
+                begun = True
+            elif kind == "Redline":         # where a change begins or ends; one beside the text is another's
+                if portion.IsStart if begun else not portion.IsStart:
+                    pass
+                elif portion.RedlineType != "Insert":
+                    return False
+                over = begun
+            elif kind == "Bookmark":        # one at an end stays
                 place = portion.Bookmark.getAnchor()
                 place = place.getStart() if portion.IsStart else place.getEnd()
                 if text.compareRegionStarts(rng.getStart(), place) and text.compareRegionStarts(rng.getEnd(), place):
@@ -573,12 +590,14 @@ def _export_by_libreoffice(ctx, doc, path):
             uno.systemPathToFileUrl(odt), "_blank", 0, (prop("Hidden", True),))
         try:
             errors = convert_mathtype(ctx, copy)[2]
-            own = [o for o in objects(copy) if is_picture(o)]
+            own = {}                        # by colour; a converted one no longer tells its own
+            for o in objects(copy):
+                if is_picture(o):
+                    own.setdefault(picture_style(o)["colour"], []).append(o)
             count = sum(1 for o in objects(copy) if is_math(o))
-            for look in {picture_style(o)["colour"] for o in own}:
+            for look, items in own.items():
                 done, _, failed = format_equations(
-                    ctx, copy, [o for o in own if picture_style(o)["colour"] == look],
-                    {"look": "math", "size": 0, "colour": look})
+                    ctx, copy, items, {"look": "math", "size": 0, "colour": look})
                 count += done
                 errors += failed
             copy.storeToURL(uno.systemPathToFileUrl(plain),

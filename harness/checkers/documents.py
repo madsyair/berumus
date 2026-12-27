@@ -142,6 +142,80 @@ def inside(source, core):
     def formulas(state):
         return sum(len(re.findall(r"\$[^$]+\$", t)) for t in [state["text"], *state["notes"]])
 
+    def shape(doc):
+        """The first paragraphs in signs: text, * an equation, ( ) a bookmark, + - where a change begins and ends."""
+        out, paragraphs = [], doc.getText().createEnumeration()
+        while paragraphs.hasMoreElements():
+            portions, line = paragraphs.nextElement().createEnumeration(), ""
+            while portions.hasMoreElements():
+                p = portions.nextElement()
+                line += {"Text": p.getString(), "TextField": p.getString(), "Bookmark": "(" if p.IsStart else ")", "Redline": "+" if p.IsStart else "-", "Frame": "*"}.get(p.TextPortionType, "")
+            out.append(line)
+        return out
+
+    def beside(lo, core):
+        """What stands around a formula or a number, and documents that may not be changed."""
+        from mtmath_addon import Commands
+        blank = lambda: lo.open("private:factory/swriter")
+        if core:
+            doc = blank()
+            write(doc, "a $x$ b $y$ c")
+            office.latex_to_formulas(lo.ctx, doc)
+            office.format_equations(lo.ctx, doc, [o for o in office.objects(doc)][1:], {"look": "latex", "size": 0, "colour": "FF0000"})
+            with tempfile.TemporaryDirectory() as there:
+                count, errors = office.export_docx(lo.ctx, doc, os.path.join(there, "two.docx"))
+            w.say(count == 2 and not errors, "colours", "equations in two colours are saved", "%s %s" % (count, errors))
+            doc.close(True)
+            return
+        for words_, begin, stop, wanted in (("a $\\text{\U0001f44d}+\U0001d465$ b", None, None, "a * b"), ("a $x$ b", 2, 5, "a (*) b"), ("a $x$ b", 0, 7, "(a * b)")):
+            doc = blank()
+            write(doc, words_)
+            if stop:
+                around = text(doc).createTextCursorByRange(text(doc).getStart())
+                around.goRight(begin, False)
+                around.goRight(stop - begin, True)
+                made = new(doc, "Bookmark")
+                made.setName("mine")
+                text(doc).insertTextContent(around, made, True)
+            office.latex_to_formulas(lo.ctx, doc)
+            w.say(shape(doc) == [wanted], "around", words_, shape(doc))
+            doc.close(True)
+        for words_, wanted in (("$a$ b", "old +* b-"), ("b $a$", "old +b *-"), ("$a$", "old +*-")):
+            doc = blank()
+            write(doc, "old ")
+            doc.RecordChanges = True
+            write(doc, words_)
+            doc.RecordChanges = False
+            office.latex_to_formulas(lo.ctx, doc)
+            w.say(shape(doc) == [wanted], "around", "recorded " + words_, shape(doc))
+            doc.close(True)
+        doc = blank()
+        numbered(doc, "Eq_one", "")
+        doc.RecordChanges = True
+        for brackets in ("[]", "()", "[]"):
+            numbering.format_numbers(doc, {"by": 0, "separator": ".", "brackets": brackets})
+            numbering.update(doc)
+        w.say(doc.getText().getString().strip() == "[1]" and doc.RecordChanges, "numbers", "while changes are recorded", shape(doc))
+        doc.close(True)
+        doc = blank()
+        write(doc, "Bab")
+        text(doc).createEnumeration().nextElement().ParaStyleName = "Heading 1"
+        w_break(doc)
+        doc.RecordChanges = True
+        numbering.insert_display(lo.ctx, doc, end(doc), engine.from_latex("x"), {"by": 1, "separator": ".", "brackets": "()"}, "right")
+        recorded = [l for l in shape(doc) if "*" in l]
+        w.say(len(recorded) == 1 and re.search(r"\+\t\(\(1\.1\)\)-$", recorded[0]), "numbers", "a new one is recorded as a whole", recorded)
+        doc.close(True)
+        closed = type("Closed", (), {"isReadonly": lambda self: True})()
+        said = {}
+        for command in ("fromlatex", "numberall", "format", "edit", "ocr_file", "export", "next"):
+            try:
+                Commands.check_writable(command, closed)
+                said[command] = True
+            except numbering.Refused:
+                said[command] = False
+        w.say([k for k, v in said.items() if v] == ["export", "next"], "readonly", "commands on a document open for reading", said)
+
     COMMANDS = ("fromlatex", "latextomath", "tomath", "frommath", "tolatex", "import", "numberall", "numberupdate", "format")
     kinds = {"marked sentences": marked, "odd chapter marks": points, "input field": field, "notes in formulas": notes, "protected part": shut,
              "deep LaTeX": deep, "deep equation": deep_object, "long LaTeX": long}
@@ -189,6 +263,7 @@ def inside(source, core):
                 same = [re.sub(r"\(\d+\)", "(n)", json.dumps(x)) for x in (before, again)]      # numbers are counted again
                 w.say(same[0] == same[1], "undo", item, "%s\n%s" % (before, again))
                 doc.close(True)
+        beside(lo, core)
         w.say(True, "done", "all")
 
 

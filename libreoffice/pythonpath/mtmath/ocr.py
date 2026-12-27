@@ -87,20 +87,27 @@ def _holds(path, wanted):
     try:
         with open(path, encoding="utf-8") as f:
             return f.read() == wanted
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
 def ready():
-    return _holds(os.path.join(folder(), "ready"), _parts())
+    needed = [_python()] + [os.path.join(folder(), "models", name) for name in MODELS]
+    return _holds(os.path.join(folder(), "ready"), _parts()) and all(map(os.path.isfile, needed))
 
 
 def _environment():
     """LibreOffice sets variables that would lead another Python astray."""
-    return {k: v for k, v in os.environ.items()
+    kept = {k: v for k, v in os.environ.items()
             if k not in ("PYTHONPATH", "PYTHONHOME", "LD_LIBRARY_PATH", "UNO_PATH",
                          "URE_BOOTSTRAP", "PYTHONEXECUTABLE", "__PYVENV_LAUNCHER__")
             and not k.startswith("DYLD_")}
+    return dict(kept, ORT_DISABLE_TELEMETRY="1")        # onnxruntime reports nothing about its use
+
+
+def _try_out(cancelled=None):
+    """-I: only the environment's own packages count, not those of the user."""
+    _run([_python(), "-I", "-c", "import onnxruntime, numpy, PIL"], cancelled)
 
 
 def _run(command, cancelled=None):
@@ -129,7 +136,7 @@ def install(progress, cancelled):
     progress(0.0, tr("Preparing Python…"))
     _own_python(cancelled)
     progress(0.05, tr("Downloading the program parts…"))
-    _run([_python(), "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+    _run([_python(), "-I", "-m", "pip", "--isolated", "install", "--quiet", "--disable-pip-version-check",
           "--only-binary", ":all:", "--require-hashes", "--no-deps", "-r", PACKAGES], cancelled)
     done = 0
     for name, wanted in MODELS.items():
@@ -141,7 +148,7 @@ def install(progress, cancelled):
             _download(SOURCE + name, path, wanted, report, cancelled)
         done += os.path.getsize(path)
     progress(0.97, tr("Trying it out…"))
-    _run([_python(), "-c", "import onnxruntime, numpy, PIL"], cancelled)
+    _try_out(cancelled)
     with open(os.path.join(home, "ready"), "w", encoding="utf-8", newline="\n") as f:
         f.write(_parts())
     progress(1.0, tr("Ready."))
@@ -152,7 +159,7 @@ def _own_python(cancelled):
     env = os.path.join(folder(), "env")
     if _holds(os.path.join(env, "complete"), PYTHON_SHA256):
         return
-    shutil.rmtree(env, ignore_errors=True)
+    _clear(env)
     package = os.path.join(folder(), "python.zip" if WINDOWS else "python.tar.gz")
     _download(PYTHON, package, PYTHON_SHA256, lambda size: None, cancelled)
     try:
@@ -203,14 +210,48 @@ def _download(url, target, wanted, report, cancelled):
     os.replace(target + ".part", target)
 
 
+def _clear(path):
+    """A folder with all in it, or a file.  Of a link only the link goes, not what it leads to."""
+    try:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            os.remove(path)
+    except OSError:
+        pass
+
+
 def remove():
-    shutil.rmtree(folder(), ignore_errors=True)
+    home = folder()
+    if os.path.islink(home):        # the user keeps it elsewhere, perhaps with other files
+        for name in ("env", "models", "ready", "python.zip", "python.tar.gz", "python.zip.part", "python.tar.gz.part"):
+            _clear(os.path.join(home, name))
+    _clear(home)
+
+
+def _check_parts():
+    """After a failure: is everything still whole?  If not, it is set up anew the next time."""
+    broken = ["ready"]
+    try:
+        _try_out()
+        if all(_is(os.path.join(folder(), "models", name), wanted) for name, wanted in MODELS.items()):
+            return
+    except (OcrError, OSError):
+        broken.append(os.path.join("env", "complete"))
+    for name in broken:
+        _clear(os.path.join(folder(), name))
+    raise OcrError(tr("The picture reader is damaged. Read the picture again to set it up anew."))
 
 
 def read(path, cancelled=None):
     """Best LaTeX for the picture file.  -> (LaTeX, understood by our reader)"""
     worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr_worker.py")
-    answer = json.loads(_run([_python(), "-I", worker, os.path.join(folder(), "models"), path], cancelled))
+    try:
+        answer = json.loads(_run([_python(), "-I", worker, os.path.join(folder(), "models"), path], cancelled))
+    except (OcrError, OSError, ValueError) as e:
+        if cancelled is None or not cancelled():
+            _check_parts()
+        raise OcrError(str(e))
     if "error" in answer:
         raise OcrError(tr(answer["error"]))
     found = answer["latex"]
