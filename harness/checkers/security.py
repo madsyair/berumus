@@ -17,7 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 from common import CORE, FONT, LIBRARY, LO, SEED, WORD, Report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SECONDS = {"rust": 2, "python": 6}              # processor time for one answer
+SECONDS = {"rust": 2, "python": 6}              # processor time for one answer, on a computer that needs REFERENCE for reference()
+REFERENCE = 0.1
 LARGEST = lambda asked: 6_000_000 + 1000 * asked    # characters of one answer
 TOGETHER = 100                                  # seconds for one build
 WRITERS = ("toLatex", "toMathml", "toOmml", "toStarmath", "toAsciimath", "toMtef", "toOle", "picture")
@@ -324,6 +325,17 @@ class Python:
                 "toMtef": e.write_mtef, "toOle": e.write_ole}[op](tree)
 
 
+def reference():
+    """Processor time of a fixed piece of work: slower computers get more time."""
+    def once():
+        begun = time.process_time()
+        words = {}
+        for i in range(1_000_000):
+            words[i % 5000] = "%d" % i
+        return time.process_time() - begun
+    return min(once() for _ in range(3))
+
+
 def work(name, out):
     """One build does everything, in a process of its own: a crash then costs only that build."""
     if sys.platform == "linux":
@@ -333,7 +345,7 @@ def work(name, out):
     commands = set(Core(LIBRARY).call("commands")) | set(WRITTEN)
     build = Rust() if name == "rust" else Python()
     say = lambda *what: print(json.dumps(what), file=out, flush=True)
-    trees = []
+    trees, allowed = [], SECONDS[name] * max(1, reference() / REFERENCE)
 
     def ask(item, op, f, *given):
         say("begun", item, op)
@@ -346,8 +358,8 @@ def work(name, out):
             answer, bad = None, str(e)
             say("fail", "error", item, "%s: %s: %s" % (op, type(e).__name__, bad[:300]))
         seconds = time.process_time() - begun
-        if seconds > SECONDS[name]:
-            say("fail", "slow", item, "%s: %.1f seconds" % (op, seconds))
+        if seconds > allowed:
+            say("fail", "slow", item, "%s: %.1f seconds, %.1f allowed" % (op, seconds, allowed))
         say("ok", 1)
         return answer, bad
 
