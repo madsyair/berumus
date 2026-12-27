@@ -13,9 +13,9 @@ A LibreOffice Writer extension that makes, opens and edits equations compatible 
 
    A message that it is not installed does no harm. An earlier `.deb`, also one named FormulaInk, is replaced by itself.
 
-3. Double-click `berumus-libreoffice_0.12.0_all.deb` and choose Install, or run this in the download folder:
+3. Double-click `berumus-libreoffice_0.13.0_all.deb` and choose Install, or run this in the download folder:
 
-       sudo apt install ./berumus-libreoffice_0.12.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.13.0_all.deb
 
 4. Open Writer. The menu bar has a **Berumus** menu.
 

@@ -13,9 +13,9 @@ Ekstensi LibreOffice Writer untuk membuat, membuka, dan mengedit persamaan yang 
 
    Pesan bahwa ekstensinya tidak terpasang boleh diabaikan. Versi lama yang dipasang dari `.deb`, termasuk yang bernama FormulaInk, diganti otomatis.
 
-3. Klik dua kali `berumus-libreoffice_0.12.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
+3. Klik dua kali `berumus-libreoffice_0.13.0_all.deb` lalu pilih Pasang, atau jalankan di folder unduhan:
 
-       sudo apt install ./berumus-libreoffice_0.12.0_all.deb
+       sudo apt install ./berumus-libreoffice_0.13.0_all.deb
 
 4. Buka Writer. Menu **Berumus** muncul di bilah menu.
 

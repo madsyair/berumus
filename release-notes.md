@@ -14,8 +14,9 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- **Keyboard shortcuts** for the Berumus commands: Ctrl+Alt+Shift and a letter on Windows and Linux, Command+Option+Shift and the letter on the Mac. The list is in Settings (Word) and in the guides. Word on the Mac: run the install command once more to get them. / **Pintasan keyboard** untuk perintah Berumus: Ctrl+Alt+Shift dan satu huruf di Windows dan Linux, Command+Option+Shift dan huruf itu di Mac. Daftarnya ada di Setelan (Word) dan di petunjuk. Word di Mac: jalankan sekali lagi perintah pemasangannya.
-- **Security**: Berumus reads documents from others more strictly. Please update. / **Keamanan**: Berumus membaca dokumen dari orang lain dengan lebih ketat. Mohon perbarui.
+- **Documents stay whole**: numbering, updating and converting equations leave the text, notes, pictures and bookmarks around them alone. What cannot be converted safely stays as it is, with a message. / **Isi dokumen tetap utuh**: memberi nomor, memperbarui, dan mengonversi persamaan tidak mengubah teks, catatan, gambar, dan bookmark di sekitarnya. Yang tidak aman dikonversi dibiarkan, dengan pesan.
+- **Pictures become equations again**: equations of which only the picture is left can be edited again, and LibreOffice says when equations turn into pictures in .doc and .rtf files. / **Gambar kembali menjadi persamaan**: persamaan yang tinggal gambarnya bisa diedit lagi, dan LibreOffice memberi tahu bila persamaan menjadi gambar dalam berkas .doc dan .rtf.
+- **Security**: equations, pictures and documents from others are read more strictly. Please update. / **Keamanan**: persamaan, gambar, dan dokumen dari orang lain dibaca dengan lebih ketat. Mohon perbarui.
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.
