@@ -35,7 +35,7 @@ jobs:
       - run: |
           B=https://download.documentfoundation.org/libreoffice/stable
           V=$(curl -fsSL $B/ | grep -oE 'href="[0-9]+\.[0-9]+\.[0-9]+/' | tr -d 'href="/' | sort -V | tail -1); echo "LibreOffice $V"
-          curl -fsSL --retry 3 -o lo.dmg $B/$V/mac/${{ matrix.folder }}/LibreOffice_${V}_MacOS_${{ matrix.file }}.dmg
+          curl -fsSL --connect-timeout 20 --speed-limit 500000 --speed-time 20 --retry 8 --retry-all-errors -o lo.dmg $B/$V/mac/${{ matrix.folder }}/LibreOffice_${V}_MacOS_${{ matrix.file }}.dmg
           hdiutil attach lo.dmg -nobrowse -quiet; cp -R /Volumes/LibreOffice*/LibreOffice.app /Applications/
           libreoffice/build.sh berumus-libreoffice.oxt
           L=/Applications/LibreOffice.app/Contents
@@ -56,7 +56,7 @@ jobs:
           $B = 'https://download.documentfoundation.org/libreoffice/stable'
           $V = [regex]::Matches((curl.exe -fsSL "$B/" | Out-String), 'href="(\d+\.\d+\.\d+)/') | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object | Select-Object -Last 1
           "LibreOffice $V"
-          curl.exe -fsSL --retry 3 -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
+          curl.exe -fsSL --connect-timeout 20 --speed-limit 500000 --speed-time 20 --retry 8 --retry-all-errors -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
           $p = Start-Process msiexec "/i lo.msi /qn /norestart" -Wait -PassThru; "msiexec $($p.ExitCode)"
           Get-ItemProperty HKLM:\SOFTWARE\LibreOffice\UNO\InstallPath | Format-List '(default)'
           $p = Start-Process .\Berumus-LibreOffice-Setup.exe /S -Wait -PassThru; "installer $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }

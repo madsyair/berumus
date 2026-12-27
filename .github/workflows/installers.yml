@@ -116,7 +116,7 @@ jobs:
       - run: |
           $B = 'https://download.documentfoundation.org/libreoffice/stable'
           $V = [regex]::Matches((curl.exe -fsSL "$B/" | Out-String), 'href="(\d+\.\d+\.\d+)/') | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object | Select-Object -Last 1
-          curl.exe -fsSL --retry 3 -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
+          curl.exe -fsSL --connect-timeout 20 --speed-limit 500000 --speed-time 20 --retry 8 --retry-all-errors -o lo.msi "$B/$V/win/${{ matrix.folder }}/LibreOffice_${V}_Win_${{ matrix.file }}.msi"; if ($LASTEXITCODE) { exit 1 }
           $p = Start-Process msiexec "/i lo.msi /qn /norestart" -Wait -PassThru; "msiexec $($p.ExitCode)"
       - name: Over the .exe, a newer version, uninstall
         run: |
