@@ -1,5 +1,6 @@
 // src/office.js, the line to Word on the Mac, against a small Word (office-mock.js).  usage: node test/office.mjs
 import fs from 'fs';
+import './load.mjs';
 import { fakeWord } from './office-mock.js';
 
 globalThis.window = globalThis;
