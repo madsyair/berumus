@@ -1,11 +1,10 @@
 """Equation tree -> MathML and AsciiMath."""
 import re
-from xml.sax.saxutils import escape
 
 from .ast import Ch, Row, Stack, Text, as_row, simplify
 from .chars import (ALPHA_OF, BINARY, CLOSERS, COLOURS, GREEK_LC, GREEK_UC, LETTERS, OPENERS,
-                    RELATIONS)
-from .render import _BIGOPS, _COMBINING, _INTEGRALS, math_char
+                    RELATIONS, is_digits)
+from .render import _BIGOPS, _COMBINING, _INTEGRALS, escape, math_char
 from .starmath import split_relation
 
 _MARK = {"dot": "˙", "ddot": "¨", "tilde": "~", "hat": "^", "bar": "¯", "vec": "→",
@@ -82,9 +81,10 @@ class _MathML:
         return "<%s>%s%s%s</%s>" % (both, base, self.row(low), self.row(high), both)
 
     def m_frac(self, n):
-        inside = self.row(n.num) + self.row(n.den)
+        num, den = self.row(n.num), self.row(n.den)
         if n.kind == "slash":
-            return "<mrow>%s<mo>/</mo>%s</mrow>" % (self.row(n.num), self.row(n.den))
+            return "<mrow>%s<mo>/</mo>%s</mrow>" % (num, den)
+        inside = num + den
         if n.kind == "binom":
             return '<mrow><mo>(</mo><mfrac linethickness="0">%s</mfrac><mo>)</mo></mrow>' % inside
         return "<mfrac>%s</mfrac>" % inside
@@ -176,6 +176,8 @@ xx * * -: +- -+ ** @ o+ ox o. nn uu ^^ vv <= >= != ~~ -= ~= ~ prop in !in sub su
 oo del grad O/ AA EE not :. :' /_ ... cdots vdots ddots ' - RR NN ZZ QQ CC (: :) |__ __| |~ ~|
 || | || _|_ aleph -> larr => <=> square
 """.split()))
+_ASCII['"'] = "\"''\""      # alone it would begin a text
+_ASCII.update((c, '"%s"' % c) for c in "^_\\`")    # and these would be commands
 _ASCII_OPS = {"∑": "sum", "∏": "prod", "∫": "int", "∮": "oint", "⋃": "uuu", "⋂": "nnn",
               "∬": "int int", "∭": "int int int", "∪": "uuu", "∩": "nnn", "⋁": "vvv",
               "⋀": "^^^"}
@@ -192,7 +194,9 @@ class _AsciiMath:
             digits = out[-1:].isdigit() and s[:1].isdigit()
             if letters and not digits or isinstance(n, Ch) and (
                     n.c in RELATIONS or n.c in BINARY or n.c in "+-") or \
-                    re.search(r"[<>=~|+*-]$", out):
+                    re.search(r"[<>=~|+*-]$", out) or \
+                    out.endswith(":") and s[:1] in (")", "}") or \
+                    out.endswith(("(", "{")) and s[:1] == ":":      # (: and :) are other brackets
                 out = out.rstrip() + " "
             out += s
             if isinstance(n, Ch) and (n.c in RELATIONS or n.c in BINARY or n.c in "+-") \
@@ -201,7 +205,10 @@ class _AsciiMath:
         return re.sub(r" +", " ", out).strip()
 
     def arg(self, node):
-        s = self.row(node)
+        return self.grouped(self.row(node))
+
+    @staticmethod
+    def grouped(s):
         return s if len(s) == 1 or s.isdigit() else "(%s)" % s
 
     def node(self, n):
@@ -223,7 +230,8 @@ class _AsciiMath:
     def s_text(self, n):
         if n.kind == "text":
             return '"%s"' % n.s.replace('"', "'")
-        return n.s if n.kind == "num" or " " not in n.s else '"%s"' % n.s
+        return n.s if is_digits(n.s) or n.kind == "func" and n.s.isalpha() else \
+            '"%s"' % n.s.replace('"', "'")
 
     def s_space(self, n):
         return " "
@@ -236,7 +244,7 @@ class _AsciiMath:
             out += "_" + self.arg(n.sub)
         if n.sup is not None:
             primes = self.row(n.sup)
-            out += primes if set(primes) == {"'"} else "^" + self.arg(n.sup)
+            out += primes if set(primes) == {"'"} else "^" + self.grouped(primes)
         return out + (self.row(n.base) if n.pre else "")
 
     def s_frac(self, n):
@@ -261,7 +269,7 @@ class _AsciiMath:
         return "|"
 
     def s_bigop(self, n):
-        out = _ASCII_OPS.get(n.op, n.op)
+        out = _ASCII_OPS.get(n.op) or _ASCII.get(n.op, n.op)
         if n.sub is not None:
             out += "_" + self.arg(n.sub)
         if n.sup is not None:

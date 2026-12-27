@@ -235,9 +235,7 @@ INDONESIAN = {
     "Reading the equation…": "Membaca persamaan…",
     "The recogniser is not on this computer.": "Pengenal tidak ada di komputer ini.",
     "Remove the recogniser in %s?": "Hapus pengenal di %s?",
-    "Python 3 was not found on this computer.": "Python 3 tidak ditemukan di komputer ini.",
     "Preparing Python…": "Menyiapkan Python…",
-    "Install the package python3-venv first:\n%s": "Pasang dulu paket python3-venv:\n%s",
     "Downloading the program parts…": "Mengunduh bagian program…",
     "Downloading the recogniser: %d MB": "Mengunduh pengenal: %d MB",
     "Trying it out…": "Mencoba…",
@@ -296,7 +294,11 @@ INDONESIAN = {
     # LaTeX errors
     "%s (position %d)": "%s (posisi %d)",
     "'%s' expected": "diharapkan '%s'",
+    "the picture is too large": "gambar terlalu besar",
     "formula nested too deeply": "rumus terlalu dalam",
+    "this part of the document is protected": "bagian dokumen ini dilindungi",
+    "there is more than text in it, so it was left as it is":
+        "di dalamnya ada selain teks, jadi dibiarkan apa adanya",
     "formula is incomplete": "rumus belum lengkap",
     "unmatched }": "kurung } tidak berpasangan",
     "'%s' is out of place": "'%s' tidak pada tempatnya",

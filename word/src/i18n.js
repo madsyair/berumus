@@ -269,6 +269,7 @@ const T = {
   'err.colour': ['{0} is not a colour.', '{0} bukan warna.'],
   'err.font': ['The font {0} is not loaded.', 'Huruf {0} belum dimuat.'],
   'err.host': ['Word reported: {0}', 'Pesan dari Word: {0}'],
+  'err.bigdocx': ['This document is too large.', 'Dokumen ini terlalu besar.'],
   'err.notdocx': ['This is not a .docx document.', 'Ini bukan dokumen .docx.'],
   'err.damaged': ['The equation data is damaged or not recognised.', 'Data persamaan rusak atau tidak dikenali.'],
   'err.version': ['MathType format version {0} is not supported.', 'Format MathType versi {0} tidak didukung.'],

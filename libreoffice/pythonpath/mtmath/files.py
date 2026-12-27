@@ -24,6 +24,8 @@ def extract_mtef(data):
         if pos < 0:
             break
         head = pos + len(_COMMENT) + 2
+        if head + 8 > len(data):
+            raise MtefError("damaged MathType data")
         total, size = struct.unpack_from("<II", data, head)
         start = data.find(b"\0", head + 8) + 1
         if not start or size > len(data):

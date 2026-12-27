@@ -211,10 +211,13 @@ fn letter(c: char, style: &'static str) -> Option<Node> {
 
 fn node(e: &El) -> Vec<Node> {
     let items = plain_node(e);
+    match colour_of(e) { Some(colour) if !items.is_empty() => vec![Color { body: bx(Row(items)), colour }], _ => items }
+}
+/// RRGGBB, unless it is black
+fn colour_of(e: &El) -> Option<String> {
     let colour = e.attr("mathcolor").or(e.attr("color")).unwrap_or("").trim();
     let hex = look(&COLOURS, colour.to_lowercase().as_str()).map_or_else(|| colour.trim_start_matches('#').to_uppercase(), String::from);
-    if !items.is_empty() && hex.len() == 6 && hex != "000000" && hex.bytes().all(|b| b.is_ascii_hexdigit()) { return vec![Color { body: bx(Row(items)), colour: hex }]; }
-    items
+    Some(hex).filter(|h| h.len() == 6 && h != "000000" && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 fn plain_node(e: &El) -> Vec<Node> {
@@ -329,7 +332,8 @@ fn plain_node(e: &El) -> Vec<Node> {
         }
         _ => {
             if let [a, f, z] = k[..] {
-                if tag(f) == "mfrac" && content(a) == "(" && content(z) == ")" { if let [n @ Frac { kind: "binom", .. }] = &node(f)[..] { return vec![n.clone()]; } }
+                // Read here only when it is one: what is inside would be read twice otherwise.
+                if tag(f) == "mfrac" && f.attr("linethickness").is_some_and(|t| t.starts_with('0')) && colour_of(f).is_none() && content(a) == "(" && content(z) == ")" { if let [n @ Frac { kind: "binom", .. }] = &node(f)[..] { return vec![n.clone()]; } }
             }
             row(&k)
         }

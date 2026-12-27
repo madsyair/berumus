@@ -2,6 +2,7 @@
 use crate::ast::{Node::*, *};
 use crate::chars::*;
 use crate::mtef::{attach, is_primes, push_digit};
+use std::collections::HashSet;
 
 const BIG: [(&str, char); 18] = [("sum", '∑'), ("prod", '∏'), ("coprod", '∐'), ("int", '∫'), ("iint", '∬'), ("iiint", '∭'), ("oint", '∮'),
     ("oiint", '∯'), ("oiiint", '∰'), ("bigcup", '⋃'), ("bigcap", '⋂'), ("bigoplus", '⨁'), ("bigotimes", '⨂'), ("bigodot", '⨀'),
@@ -28,6 +29,8 @@ const GATHER: &str = "gather gather* gathered multline multline* substack";
 const CASES: &str = "cases dcases rcases";
 const WRAP: &str = "equation equation* displaymath math";
 const NOT_TEX: &str = "lcm mod tg ctg sgn arccot sech csch arsinh arcosh artanh";
+/// Characters with a meaning of their own in TeX and no command: written as the accent over a thin space.
+const MARKED: [(char, &str); 2] = [('^', "hat"), ('~', "tilde")];
 const PRIMES: &str = "′″‴";
 
 fn is_limited(s: &str) -> bool { matches!(s, "lim" | "max" | "min" | "sup" | "inf" | "lim sup" | "lim inf" | "det" | "gcd" | "Pr") }
@@ -42,7 +45,8 @@ pub fn command_names() -> Vec<&'static str> { commands().into_iter().chain(BIG.i
 enum K { Cmd, Char, Space, End }
 type Key<'a> = (K, &'a str);
 /// inner: how many fractions, scripts and tables we are in, where TeX sets fractions small
-struct Parser<'a> { t: Vec<(K, &'a str, usize)>, len: usize, i: usize, depth: usize, optional: bool, inner: usize }
+/// unpaired: where brackets begin that were tried and have no partner; padding: cells that tables lack
+struct Parser<'a> { t: Vec<(K, &'a str, usize)>, len: usize, i: usize, depth: usize, optional: bool, inner: usize, unpaired: HashSet<usize>, padding: usize }
 
 const CLOSE: &[Key] = &[(K::Char, "}")];
 const END: &[Key] = &[(K::End, "")];
@@ -255,7 +259,9 @@ impl<'a> Parser<'a> {
 
     /// \bigl( ... \bigr): brackets with something between them, or None.
     fn sized(&mut self, close: &'static [Key<'static>]) -> Option<Node> {
-        self.attempt(&mut |p| {
+        let start = self.i;
+        if self.unpaired.contains(&start) { return None; }
+        let found = self.attempt(&mut |p| {
             let left = p.delimiter()?;
             if left.is_none_or(|c| CLOSERS.contains(c)) { return err("err.delimiter", ""); }
             let body = bx(Row(p.row(close)?));
@@ -263,7 +269,9 @@ impl<'a> Parser<'a> {
             let right = p.delimiter()?;
             if right.is_none_or(|c| OPENERS.contains(c)) { return err("err.delimiter", ""); }
             Ok(Fence { left, right, body })
-        })
+        });
+        if found.is_none() { self.unpaired.insert(start); }
+        found
     }
 
     /// An operator whose scripts stand under and over it.
@@ -403,7 +411,10 @@ impl<'a> Parser<'a> {
             items.push(Accent { kind: if one(&base) { "line" } else { "bar" }, base, under: false });
             return Ok(());
         }
-        if let Some(kind) = look(&ACC, v) { let base = self.arg_box()?; items.push(Accent { base, kind, under: false }); return Ok(()); }
+        if let Some(kind) = look(&ACC, v) {
+            let base = self.arg_box()?;
+            if let Some(c) = MARKED.iter().find(|m| m.1 == v && base.items() == [Space(3)]).map(|m| m.0) { items.push(ch(c)); return Ok(()); }
+            items.push(Accent { base, kind, under: false }); return Ok(()); }
         if let Some(kind) = look(&UACC, v) { let base = self.arg_box()?; items.push(Accent { base, kind, under: true }); return Ok(()); }
         match v {
             "|" => items.push(ch('‖')),
@@ -608,12 +619,14 @@ impl<'a> Parser<'a> {
         let (mut rows, mut row, mut lines): (Vec<Vec<Node>>, Vec<Node>, Vec<u8>) = (vec![], vec![], vec![0]);
         loop {
             while row.is_empty() && self.peek().0 == K::Cmd && matches!(self.peek().1, "hline" | "toprule" | "midrule" | "bottomrule" | "cline") {
-                if self.next().1 == "cline" { self.raw_arg()?; } else { *lines.last_mut().unwrap() += 1 }
+                if self.next().1 == "cline" { self.raw_arg()?; } else { let n = lines.last_mut().unwrap(); *n = n.saturating_add(1) }
             }
             row.push(Row(self.row(&ends)?));
             let tok = self.peek();
             if stop.contains(&tok) {
                 if rows.is_empty() || row.iter().any(|c| !c.is_empty()) { rows.push(row); lines.push(0) }
+                self.padding = self.padding.saturating_add(padding(&rows));
+                if self.padding > MAX_PADDING { return self.fail("err.toolarge", "the equation is too large", None); }
                 return Ok((rows, lines));
             }
             self.next();
@@ -633,7 +646,7 @@ impl<'a> Parser<'a> {
             match self.next().1 {
                 "}" => return Ok(()),
                 "" => return self.fail("err.incomplete", "missing }", None),
-                "|" => *v.last_mut().unwrap() += 1,
+                "|" => { let n = v.last_mut().unwrap(); *n = n.saturating_add(1) }
                 c @ ("l" | "c" | "r" | "p" | "m" | "b") => {
                     if "pmb".contains(c) { self.raw_arg()?; }
                     cols.push(if "pmb".contains(c) { 'l' } else { c.chars().next().unwrap() });
@@ -643,8 +656,15 @@ impl<'a> Parser<'a> {
                 "*" => {
                     let n = self.raw_arg()?.trim().parse::<usize>().unwrap_or(1).min(50);
                     let start = self.i;
-                    for _ in 0..n { self.i = start; self.columns(cols, v)? }
-                    if cols.len() > 200 { return self.fail("err.deep", "formula nested too deeply", None); }
+                    self.deeper()?;
+                    for _ in 0..n {
+                        let before = (cols.len(), v.last().copied());
+                        self.i = start;
+                        self.columns(cols, v)?;
+                        if cols.len() > 200 { return self.fail("err.deep", "formula nested too deeply", None); }
+                        if before == (cols.len(), v.last().copied()) { break; }
+                    }
+                    self.depth -= 1;
                 }
                 _ => {}
             }
@@ -746,6 +766,15 @@ pub fn restyle(n: &Node, style: &'static str) -> Node {
     }
 }
 
+/// Whether scripts can follow it without braces; behind other scripts they would be too many.
+fn carries(n: &Node) -> bool {
+    match n {
+        Script { base, pre: true, .. } => base.as_ref().is_none_or(|b| carries(b.simple())),
+        Ch('°', _) => false,            // a superscript itself
+        n => matches!(n, Ch(..) | Text { .. } | Fence { .. } | Size { .. } | Accent { .. }),
+    }
+}
+
 /// Formula without surrounding $, \[ \], [tex] [/tex] ...
 pub fn unwrap(src: &str) -> &str {
     let s = src.trim();
@@ -759,7 +788,7 @@ pub fn unwrap(src: &str) -> &str {
 /// LaTeX math -> equation tree (always a Row).
 pub fn from_latex(src: &str) -> Res<Node> {
     let src = unwrap(src);
-    let mut p = Parser { t: tokens(src), len: src.chars().count(), i: 0, depth: 0, optional: false, inner: 0 };
+    let mut p = Parser { t: tokens(src), len: src.chars().count(), i: 0, depth: 0, optional: false, inner: 0, unpaired: HashSet::new(), padding: 0 };
     let rows = p.grid(END)?;
     let align = if rows.iter().any(|r| r.len() > 1) { "" } else { "l" };
     Ok(sizes(&match lines(rows, align) { n @ Row(_) => n, n => Row(vec![n]) }, 1.0, true))
@@ -791,6 +820,7 @@ fn name(c: char) -> Option<String> {
         '|' | '[' | ']' => c.into(),
         '\u{20db}' => "\\dddot{}".into(),
         '\\' => "\\backslash".into(),
+        '^' | '~' => format!("\\{}{{\\,}}", look(&MARKED, c)?),
         '∐' | '∑' | '∏' | '⋃' | '⋂' | '⨁' | '⨂' => big_name(c)?,
         _ => match command_for(c) {
             Some(n) => format!("\\{n}"),
@@ -802,6 +832,11 @@ fn big_name(c: char) -> Option<String> {
     let c = match c { '∪' => '⋃', '∩' => '⋂', c => c };
     BIG.iter().find(|b| b.1 == c).map(|b| format!("\\{}", b.0))
 }
+/// A bracket after \left, \middle or \right; None if TeX does not take the character there.
+fn bracket(c: char) -> Option<String> {
+    if "()[]|/<>".contains(c) { return Some(c.into()); }
+    if c == '\\' || c == '‖' || OPENERS.contains(c) || CLOSERS.contains(c) || "↑↓⇑⇓↕⇕".contains(c) { name(c) } else { None }
+}
 fn ends_with_command(s: &str) -> bool {
     let word = s.trim_end_matches(|c: char| c.is_ascii_alphabetic());
     word.len() < s.len() && word.ends_with('\\')
@@ -809,7 +844,7 @@ fn ends_with_command(s: &str) -> bool {
 
 fn row(node: &Node) -> String {
     let (mut out, mut previous): (String, Option<&Node>) = (String::new(), None);
-    let (items, mut i) = (node.items(), 0);
+    let (items, mut i, mut open) = (node.items(), 0, false); // open: a letter would become part of the last command
     while i < items.len() {
         let n = &items[i];
         // Neighbours of one style share a command.
@@ -820,15 +855,24 @@ fn row(node: &Node) -> String {
         if n.as_ch().is_some_and(|c| "+−-±∓".contains(c)) && previous.is_none_or(|p| p.as_ch().is_some_and(|c|
             is_relation(c) || is_binary(c) || OPENERS.contains(c) || ",;".contains(c))) { s = s.trim().into() } // a sign, not an operation
         if !matches!(n, Space(_)) { previous = Some(n) }
-        if s.chars().next().is_some_and(is_alpha) && ends_with_command(&out) { out.push(' ') }
+        if s.is_empty() { continue; }
+        if open && s.starts_with(is_alpha) { out.push(' ') }
+        // Two superscripts in a row need something between them.
+        if matches!(n.as_ch(), Some('°' | '\'')) && (out.ends_with('}') || !s.starts_with('\'') && out.ends_with('\'')) { out.push_str("{}") }
+        open = ends_with_command(&s);
         out.push_str(&s);
     }
     out
 }
 fn opt_row(n: &Opt) -> String { n.as_ref().map_or(String::new(), |n| row(n)) }
 fn group(n: &Node) -> String { format!("{{{}}}", row(n)) }
+/// Lines of a table.  Behind \\ a bracket would be a distance and a star another command; behind \begin{aligned}, a place.
+fn lines_of(lines: impl Iterator<Item = String>, first: bool) -> String {
+    lines.enumerate().map(|(i, l)| if (i > 0 || first) && l.starts_with(['[', '*']) { format!("{{}}{l}") } else { l }).collect::<Vec<_>>().join(" \\\\ ")
+}
+fn cells(r: &[Node]) -> String { r.iter().map(|c| row(c).trim().to_string()).collect::<Vec<_>>().join(" & ") }
 fn table(rows: &[Vec<Node>], name: &str, arg: &str) -> String {
-    let body = rows.iter().map(|r| r.iter().map(|c| row(c).trim().to_string()).collect::<Vec<_>>().join(" & ")).collect::<Vec<_>>().join(" \\\\ ");
+    let body = lines_of(rows.iter().map(|r| cells(r)), matches!(name, "aligned" | "gathered"));
     format!("\\begin{{{name}}}{arg}{body}\\end{{{name}}}")
 }
 fn matrix(rows: &[Vec<Node>], align: &str, grid: &Option<Box<Grid>>, name: &str) -> String {
@@ -838,9 +882,9 @@ fn matrix(rows: &[Vec<Node>], align: &str, grid: &Option<Box<Grid>>, name: &str)
         let bars = |i: usize| "|".repeat(g.v.get(i).copied().unwrap_or(0) as usize);
         let spec: String = g.cols.iter().enumerate().map(|(i, c)| format!("{}{c}", bars(i))).collect::<String>() + &bars(g.cols.len());
         let line = |i: usize| "\\hline ".repeat(g.h.get(i).copied().unwrap_or(0) as usize);
-        let body: Vec<String> = rows.iter().enumerate().map(|(i, r)| line(i) + &r.iter().map(|c| row(c).trim().to_string()).collect::<Vec<_>>().join(" & ")).collect();
+        let body = lines_of(rows.iter().enumerate().map(|(i, r)| line(i) + &cells(r)), false);
         let last = line(rows.len());
-        return format!("\\begin{{array}}{{{spec}}}{}{}\\end{{array}}", body.join(" \\\\ "), if last.is_empty() { last } else { format!(" \\\\ {}", last.trim()) });
+        return format!("\\begin{{array}}{{{spec}}}{body}{}\\end{{array}}", if last.is_empty() { last } else { format!(" \\\\ {}", last.trim()) });
     }
     if matches!(align, "l" | "r") && name == "matrix" {
         return table(rows, "array", &format!("{{{}}}", align.repeat(rows.iter().map(Vec::len).max().unwrap_or(1))));
@@ -851,7 +895,7 @@ fn matrix(rows: &[Vec<Node>], align: &str, grid: &Option<Box<Grid>>, name: &str)
 /// Lines under an operator are set closer than others.
 fn low_group(n: &Node) -> String {
     match n.simple() {
-        Stack { rows, align: "c" } => format!("{{\\substack{{{}}}}}", rows.iter().map(|r| row(r).trim().to_string()).collect::<Vec<_>>().join(" \\\\ ")),
+        Stack { rows, align: "c" } => format!("{{\\substack{{{}}}}}", lines_of(rows.iter().map(|r| row(r).trim().to_string()), false)),
         _ => group(n),
     }
 }
@@ -901,7 +945,7 @@ fn plain(s: &str) -> String {
 fn write(n: &Node) -> String {
     match n {
         Row(_) => group(n),
-        Mid(c) => { let d = name(*c).unwrap_or(c.to_string()); format!("\\middle{d} ") }
+        Mid(c) => bracket(*c).map_or_else(|| write(&ch(*c)), |d| format!("\\middle{d} ")),
         Ch(c, style) => {
             // Signs that other programs use for ones that LaTeX has.
             let c = &match *c { '⟂' => '⊥', '▫' | '◻' | '◽' => '□', '▪' | '◼' | '◾' => '■', '⋄' => '◊', '⪯' => '≼', '⪰' => '≽', '▴' => '▲', '▾' => '▼', '▵' => '△', '▿' => '▽', '⊧' => '⊨', '♡' => '♥', '♢' => '♦', '⁎' => '∗', '⁄' => '/', c => c };
@@ -917,7 +961,8 @@ fn write(n: &Node) -> String {
             }
             s
         }
-        Text { s, kind: "num", .. } => s.replace(',', "{,}"),
+        Text { s, kind: "num", .. } if is_digits(s) => s.replace(',', "{,}"),
+        Text { s, kind: "num", .. } => row(&Row(s.chars().map(|c| if c.is_numeric() || ".,".contains(c) { text(c, "num") } else { ch(c) }).collect())),
         Text { s, kind: "func", .. } => {
             let name = match s.as_str() { "lim sup" => "limsup", "lim inf" => "liminf", s => s };
             if listed(FUNCTIONS, name) && !listed(NOT_TEX, name) { format!("\\{name}") } else { format!("\\operatorname{{{}}}", plain(s.trim()).replace(' ', "\\,")) }
@@ -927,11 +972,11 @@ fn write(n: &Node) -> String {
             for c in s.chars() {
                 // Fonts for text lack symbols and Greek letters; they are written as math between two texts.
                 if let Some(n) = command_for(c).filter(|_| !c.is_ascii() && (is_greek(c) || !c.is_alphabetic())) { t += &format!("}}\\{n}{open}"); continue; }
+                if let Some(sign) = name(c).filter(|_| "\\^".contains(c)) { t += &format!("}}{sign}{open}"); continue; }
                 t += &plain(&c.to_string());
             }
-            let mut s = format!("{open}{t}}}");
-            while let Some(i) = s.find(&format!("{open}}}")).filter(|_| s.len() > open.len() + 1) { s.replace_range(i..i + open.len() + 1, "") }
-            s
+            let s = format!("{open}{t}}}");
+            Some(s.replace(&format!("{open}}}"), "")).filter(|s| !s.is_empty()).unwrap_or(s)
         }
         Space(w) if *w < 0 => "\\!".repeat(((-*w + 1) / 3).clamp(1, 240) as usize),
         Space(w) => {
@@ -945,7 +990,7 @@ fn write(n: &Node) -> String {
             let base = base.as_ref().map_or(&none, |b| b.simple());
             let mut s = write(base);
             if *pre { return format!("{{}}{}{s}", scripts(sub, sup)); }
-            if !matches!(base, Ch(..) | Text { .. } | Fence { .. } | Size { .. } | Accent { .. } | Script { pre: true, .. }) && s != "{}" { s = format!("{{{s}}}") }
+            if !carries(base) && s != "{}" { s = format!("{{{s}}}") }
             s.trim().to_string() + &scripts(sub, sup)
         }
         Frac { num, den, kind: "slash" } => format!("{}/{}", group(num), group(den)),
@@ -969,10 +1014,16 @@ fn write(n: &Node) -> String {
                     _ => {}
                 }
             }
-            let d = |c: &Option<char>| c.map_or(".".to_string(), |c| name(c).unwrap_or(c.to_string()));
-            let r = d(right);
+            // What TeX cannot stretch stands inside the brackets as itself.
+            let d = |c: &Option<char>| c.map_or(Some(".".to_string()), bracket);
+            let loose = |c: &Option<char>| c.filter(|c| bracket(*c).is_none()).map(ch);
+            if loose(left).or(loose(right)).is_some() {
+                let items = loose(left).into_iter().chain(body.items().iter().cloned()).chain(loose(right)).collect();
+                return write(&Fence { left: left.filter(|c| bracket(*c).is_some()), right: right.filter(|c| bracket(*c).is_some()), body: bx(Row(items)) });
+            }
+            let (l, r) = (d(left).unwrap(), d(right).unwrap());
             let tail = if r.ends_with(|c: char| c.is_ascii_alphabetic()) { " " } else { "" };
-            format!("\\left{} {}\\right{r}{tail}", d(left), row(body))
+            format!("\\left{l} {}\\right{r}{tail}", row(body))
         }
         BigOp { op, sub, sup, body, limits } => {
             let mut s = big_name(*op).unwrap_or_else(|| format!("\\mathop{{{}}}", name(*op).unwrap_or(op.to_string())));

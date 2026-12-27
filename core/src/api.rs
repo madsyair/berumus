@@ -45,13 +45,13 @@ fn run(j: &J) -> Res<J> {
     let num = |k: &str| j.get(k).and_then(J::as_f64).unwrap_or(0.0);
     let flag = |k: &str| j.get(k).is_some_and(J::truthy);
     let tree = || match (j.get("tree"), j.get("latex").and_then(J::as_str)) {
-        (Some(t), _) => from_json(t),
-        (_, Some(l)) => latex::from_latex(l),
+        (Some(t), _) => from_json(t).and_then(complete),
+        (_, Some(l)) => latex::from_latex(l).and_then(complete),
         _ => err("err.damaged", "the request has no equation"),
     };
     let data = || unbase64(st("data")).map_or_else(|| err("err.damaged", "the equation data is damaged"), Ok);
     let style = |k: &str| word(st(k)).map_or_else(|| err("err.damaged", "unknown style"), Ok);
-    let answer = |t: Node| Ok(to_json(&t));
+    let answer = |t: Node| complete(t).map(|t| to_json(&t));
     let bytes = |b: Vec<u8>| Ok(J::Str(base64(&b)));
     let texts = |v: Vec<&'static str>| J::Arr(v.into_iter().map(J::s).collect());
     let looks = || omml::Look { size: num("size"), colour: st("colour").into(), font: st("font").into() };

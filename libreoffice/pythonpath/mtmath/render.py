@@ -4,7 +4,7 @@ with the measurements of an OpenType math font.  -> SVG or WMF pictures.
 import math
 import re
 import struct
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape as _escape
 
 from .ast import (Accent, BigOp, Box, Brace, Ch, Color, Fence, Frac, LongDiv, Matrix, Mid,
                   Root, Row, Script, Space, Stack, Strike, Text, UnderOver, as_row, simplify)
@@ -12,6 +12,12 @@ from .chars import BINARY, CLOSERS, GREEK_LC, GREEK_UC, LETTERS, OPENERS, RELATI
 from .fontdata import load
 from .latex import to_latex
 from .starmath import split_relation
+
+
+def escape(s):
+    """Text for XML, without the characters it does not allow."""
+    return _escape(re.sub("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", "", s))
+
 
 DISPLAY, TEXT, SCRIPT, SCRIPT2 = range(4)
 ORD, OP, BIN, REL, OPEN, CLOSE, PUNCT, INNER = range(8)
@@ -747,12 +753,12 @@ class Typesetter:
             rows = n.rows
         cells = []
         for r in rows:
-            line = [boxed(self.row(x, inner)) for x in r]
+            line = [boxed(self.row(x, inner)) for x in (r[:1] if aligned else r)]
             if aligned:             # {} in front of the relation, as in TeX's aligned
-                line[1] = boxed(self.join([(ORD, HBox())] + self.atoms(as_row(r[1]).items, inner),
-                                          inner))
+                line.append(boxed(self.join(
+                    [(ORD, HBox())] + self.atoms(as_row(r[1]).items, inner), inner)))
             cells.append(line)
-        columns = max(len(r) for r in cells)
+        columns = max(map(len, cells), default=0)
         widths = [max([r[i].w for r in cells if i < len(r)] or [0]) for i in range(columns)]
         gap = 0.0 if aligned else em if cases else 1.0 * em
         stretch = 1.2 if cases else 1.0
@@ -832,6 +838,8 @@ class Picture:
     def __init__(self, tree, font="latinmodern", size=12.0, display=True, colour=None,
                  half_point=False):
         self.tree = tree
+        if not re.fullmatch("[0-9A-Fa-f]{6}", colour or ""):
+            colour = None
         self.setter = Typesetter(font, size)
         box = self.setter.row(tree, Style(DISPLAY if display else TEXT))
         self.box = box.coloured(colour) if colour else box

@@ -4,17 +4,20 @@ The caller has replaced every equation by a marker text; here each marker
 becomes a Word OLE object that MathType can open, or a Word equation.
 """
 import re
+import secrets
 import zipfile
 from xml.sax.saxutils import escape
 
 from .i18n import tr
 
 # Plain ASCII: LibreOffice splits a run where the script type changes.
-MARK = "MTMATHxq%06dqxMTMATH"
-_MARK = re.compile(r"MTMATHxq(\d{6})qxMTMATH")
+# Another one in every session, so that no text in a document looks like it.
+_WORD = "MTMATHxq%sq" % secrets.token_hex(6)
+MARK = _WORD + "%06dqxMTMATH"
+_MARK = re.compile(_WORD + r"(\d{6})qxMTMATH")
 _REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 _OMML = "http://schemas.openxmlformats.org/officeDocument/2006/math"
-_RUN = re.compile(r"<w:r(?: [^>]*)?>(?:(?!</w:r>|<w:r[ >]).)*?MTMATHxq.*?</w:r>", re.S)
+_RUN = re.compile(r"<w:r(?: [^>]*)?>(?:(?!</w:r>|<w:r[ >]).)*?" + _WORD + ".*?</w:r>", re.S)
 
 _OBJECT = (
     '<w:object xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
@@ -107,6 +110,8 @@ def _replace_run(run, objects):
     out, pos = [], 0
     for m in _MARK.finditer(run):
         n = int(m.group(1))
+        if n not in objects:
+            continue
         out.append(run[pos:m.start()] + "</w:t></w:r>")
         markup, lower = objects[n]
         out.append(markup if lower is None else
@@ -149,7 +154,7 @@ def insert_equations(source, target, equations):
         xml = _restarts(_chapter_numbers(xml))
         parts[name] = xml.encode("utf-8")
         # A text box is written twice (DrawingML and VML), so a number can repeat.
-        numbers = sorted({int(n) for n in _MARK.findall(xml)})
+        numbers = sorted({int(n) for n in _MARK.findall(xml)} & set(equations))
         if not numbers:
             continue
         rels_name = "word/_rels/%s.rels" % name[5:]

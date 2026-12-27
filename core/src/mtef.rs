@@ -486,8 +486,12 @@ fn push_char(items: &mut Vec<Node>, pre: &mut Option<(Opt, Opt)>, r: Raw) {
     }
 }
 
+/// Bytes of one equation; the largest that MAX_SIGNS allows has far fewer.
+const MAX_BYTES: usize = 2 << 20;
+
 /// MTEF bytes -> equation tree.
 pub fn parse_mtef(d: &[u8]) -> Res<Node> {
+    if d.len() > MAX_BYTES { return err("err.toolarge", "the equation is too large"); }
     let version = d.first().copied().unwrap_or(0);
     let reader = |loose| Reader { d, p: 5, styles: vec![], colours: vec![], points: vec![], now: 0.0, version, loose };
     if version == 5 {
@@ -690,7 +694,8 @@ fn preamble(inline: bool, size: f64) -> Vec<u8> {
 /// A slot that still has to be filled in: MathType shows its own box there.
 fn open(n: &Node) -> Node { if n.items() == [ch('□')] { empty() } else { n.clone() } }
 
-struct Writer { points: f64, out: Vec<u8>, level: u8, bold_italic: bool, colours: Vec<String>, colour: String }
+/// operands: how many operators we are in
+struct Writer { points: f64, out: Vec<u8>, level: u8, bold_italic: bool, colours: Vec<String>, colour: String, operands: usize }
 
 fn left_code(c: char) -> u16 { match c { '|' => 0xEC07, '‖' => 0xEC09, '⌊' => 0xF8F0, '⌈' => 0xF8EE, '⟨' => 0x2329, '⟦' => 0x301A, c => c as u16 } }
 fn right_code(c: char) -> u16 { match c { '|' => 0xEC08, '‖' => 0xEC0A, '⌋' => 0xF8FB, '⌉' => 0xF8F9, '⟩' => 0x232A, '⟧' => 0x301B, c => c as u16 } }
@@ -769,7 +774,10 @@ impl Writer {
             if let BigOp { op, sub, sup, body: None, limits } = n {
                 // MathType keeps the summand inside the operator template.
                 let len = items[i..].iter().position(|x| x.as_ch().is_some_and(|c| is_relation(c) || ",;)]}".contains(c))).unwrap_or(items.len() - i);
+                let len = if self.operands < MAX_OPERANDS { len } else { 0 };
+                self.operands += 1;
                 self.bigop(*op, sub, sup, &Row(items[i..i + len].to_vec()), *limits)?;
+                self.operands -= 1;
                 i += len;
             } else { self.node(n)? }
         }
@@ -1054,7 +1062,7 @@ fn embellishments(mut n: &Node) -> Option<(char, &'static str, Vec<u8>)> {
 pub fn write_mtef(tree: &Node, inline: bool, size: f64) -> Res<Vec<u8>> {
     let tree = &lower(tree);
     let size = if size > 0.0 { size.min(999.0) } else { 12.0 };
-    let mut w = Writer { points: size, out: vec![10], level: 0, bold_italic: false, colours: vec![], colour: "000000".into() };
+    let mut w = Writer { points: size, out: vec![10], level: 0, bold_italic: false, colours: vec![], colour: "000000".into(), operands: 0 };
     if let Stack { rows, align } = tree.simple() { w.stack(rows, align)? } else { w.line(Some(tree))? }
     w.put(&[0]);
     let mut o = preamble(inline, size);

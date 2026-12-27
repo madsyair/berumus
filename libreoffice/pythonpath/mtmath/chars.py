@@ -84,3 +84,19 @@ ACCENTS = {"dot": (2, 25), "ddot": (3, 26), "dddot": (4, 27), "ddddot": (24, 28)
            "arc": (19, 31), "smile": (20, 32), "dbar": (None, None),
            "check": (None, None), "breve": (None, None), "acute": (None, None),
            "grave": (None, None), "ring": (None, None), "joint": (None, None)}
+
+
+def is_digits(s):
+    """Whether a number is one in every format; other signs in it need the form that text has there."""
+    return all(c.isnumeric() or c in ".," for c in s)
+
+
+def padding(rows):
+    """Cells that short rows of a table lack."""
+    longest = max(map(len, rows), default=0)
+    return sum(longest - len(r) for r in rows)
+
+
+MAX_SIGNS = 30000       # characters and other single signs of one equation
+MAX_PADDING = 20000     # limit on the cells that writers add to short rows of tables
+MAX_OPERANDS = 40       # how many operators in a row may each hold the next one as their operand

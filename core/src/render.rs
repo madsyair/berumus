@@ -666,20 +666,13 @@ impl<'a> Setter<'a> {
         let inner = St { level: if display { DISPLAY } else if small { st.small() } else { st.level.max(TEXT) }, cramped: false, ..st };
         let mut cells: Vec<Vec<Bx>> = vec![];
         for r in &rows {
-            let mut line: Vec<Bx> = r.iter().map(|x| self.row(x, inner).boxed()).collect();
-            if aligned { // {} in front of the relation, as in TeX's aligned
+            cells.push(r.iter().enumerate().map(|(i, x)| {
+                if !(aligned && i == 1 || pairs && i % 2 == 1) { return self.row(x, inner).boxed(); }
+                // {} in front of the relation, as in TeX's aligned
                 let mut atoms = vec![(Some(Ord), Bx::default())];
-                atoms.extend(self.atoms(r[1].items(), inner));
-                line[1] = self.join(atoms, inner).boxed();
-            }
-            if pairs {
-                for i in (1..r.len()).step_by(2) {
-                    let mut atoms = vec![(Some(Ord), Bx::default())];
-                    atoms.extend(self.atoms(r[i].items(), inner));
-                    line[i] = self.join(atoms, inner).boxed();
-                }
-            }
-            cells.push(line);
+                atoms.extend(self.atoms(x.items(), inner));
+                self.join(atoms, inner).boxed()
+            }).collect());
         }
         let columns = cells.iter().map(Vec::len).max().unwrap_or(0);
         let widths: Vec<f64> = (0..columns).map(|i| cells.iter().filter_map(|r| r.get(i)).map(|b| b.w).fold(0.0, f64::max)).collect();

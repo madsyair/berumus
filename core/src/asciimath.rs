@@ -9,6 +9,8 @@ const NAMES: &str = "α alpha β beta γ gamma Γ Gamma δ delta Δ Delta ε eps
 → -> ⟶ -> ← larr ↔ harr ↑ uarr ↓ darr ↦ |-> ⇐ lArr ∂ del ∇ grad ∅ O/ ∞ oo ℵ aleph … ... ⋯ cdots ⋮ vdots ⋱ ddots ∴ :. ∵ :' \
 ∠ /_ △ /_\\ ◊ diamond □ square ⋆ *** ∑ sum ∏ prod ∫ int ∮ oint ⋀ ^^^ ⋁ vvv ⋂ nnn ⋃ uuu ⟨ (: ⟩ :) ⌊ |__ ⌋ __| ⌈ |~ ⌉ ~| ‖ || ′ '";
 fn name(c: char) -> String {
+    if c == '"' { return "\"''\"".into(); } // alone it would begin a text
+    if "^_\\`".contains(c) { return quoted(&c.to_string()); }
     let mut w = NAMES.split_ascii_whitespace();
     while let (Some(k), Some(v)) = (w.next(), w.next()) { if k.chars().next() == Some(c) { return v.into(); } }
     c.into()
@@ -21,7 +23,7 @@ fn is_number(s: &str) -> bool { s.starts_with(|c: char| c.is_ascii_digit()) && s
 /// An argument: single letters and numbers need no brackets.
 fn arg(n: &Node) -> String {
     let s = write(n);
-    if is_number(&s) || s.len() == 1 && s.as_bytes()[0].is_ascii_alphabetic() { s } else { group(n) }
+    if is_number(&s) || s.len() == 1 && s.as_bytes()[0].is_ascii_alphabetic() { s } else { format!("({})", filled(s)) }
 }
 fn scripts(sub: &Opt, sup: &Opt) -> String {
     let primes = sup.as_ref().filter(|n| !n.is_empty() && n.items().iter().all(|k| k.as_ch() == Some('′'))).map_or(0, |n| n.items().len());
@@ -44,7 +46,7 @@ fn one(n: &Node) -> String {
             if let Some((a, l)) = alpha_of(*c) { return format!("{}({l})", match a { "bb" => "bbb", "cal" => "cc", _ => "fr" }); }
             if style.starts_with('b') { format!("bb({})", name(*c)) } else if *style == "up" && is_alpha(*c) { quoted(&c.to_string()) } else { name(*c) }
         }
-        Text { s, kind: "num", .. } => s.clone(),
+        Text { s, kind: "num", .. } if is_digits(s) => s.clone(),
         Text { s, kind: "func", .. } if listed(FUNCTIONS, s) => s.clone(),
         Text { s, .. } => quoted(s),
         Space(w) => if *w >= 36 { "qquad" } else if *w >= 18 { "quad" } else { "" }.into(),
@@ -95,8 +97,9 @@ fn write(n: &Node) -> String {
         let s = one(k);
         if s.is_empty() { continue; }
         let digit = |c: char| c.is_ascii_digit();
+        let joined = out.ends_with(':') && s.starts_with([')', '}']) || out.ends_with(['(', '{']) && s.starts_with(':'); // (: and :) are other brackets
         let tight = out.is_empty() || out.ends_with(['(', '[', '{', ',']) || s.starts_with([')', ']', '}', ',', '\'']) || out.ends_with(digit) && s.starts_with(|c| digit(c) || c == '.');
-        if !tight { out.push(' ') }
+        if !tight || joined { out.push(' ') }
         out += &s;
     }
     out

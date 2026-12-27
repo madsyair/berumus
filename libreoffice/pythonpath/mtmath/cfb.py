@@ -34,9 +34,9 @@ class CompoundFile:
             fat_sectors += entries[:-1]
             difat = entries[-1]
         self._fat = []
-        for s in fat_sectors[:]:
-            if s < _MAXREG:
-                self._fat += struct.unpack("<%dI" % per, self._sector(s))
+        # No more of these than the file has sectors.
+        for s in [s for s in fat_sectors if s < _MAXREG][:len(data) // self._ss]:
+            self._fat += struct.unpack("<%dI" % per, self._sector(s))
         raw = self._chain(minifat) if nmini else b""
         self._minifat = struct.unpack("<%dI" % (len(raw) // 4), raw)
         self._entries = self._read_directory(self._chain(dirstart))

@@ -24,6 +24,21 @@ class Node:
             repr(getattr(self, f)) for f in self._fields))
 
 
+def signs(tree):
+    """How many characters and other single signs an equation has."""
+    count, todo = 0, [tree]
+    while todo:
+        n = todo.pop()
+        if isinstance(n, (list, tuple)):
+            todo += n
+        elif isinstance(n, Text):
+            count += len(n.s)
+        elif isinstance(n, Node):
+            count += not isinstance(n, (Row, Matrix))
+            todo += [getattr(n, f) for f in n._fields]
+    return count
+
+
 class Row(Node):
     """Horizontal sequence."""
     _fields = ("items",)

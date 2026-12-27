@@ -4,7 +4,8 @@ import zlib
 from .i18n import tr
 from .ast import *  # noqa: F401,F403
 from .ast import as_row, simplify
-from .chars import ALPHA_OF, CLOSERS, GREEK_LC, GREEK_UC, OPENERS, RELATIONS
+from .chars import ALPHA_OF, CLOSERS, GREEK_LC, GREEK_UC, OPENERS, RELATIONS, MAX_PADDING, is_digits, padding
+from .errors import MtefError
 
 _REL = {"=": "=", "<": "<", ">": ">", "≤": "<=", "≥": ">=", "≠": "<>", "≈": "approx",
         "≡": "equiv", "∼": "sim", "≃": "simeq", "∈": "in", "∉": "notin", "∋": "owns",
@@ -16,7 +17,7 @@ _REL = {"=": "=", "<": "<", ">": ">", "≤": "<=", "≥": ">=", "≠": "<>", "�
         "⇒": "drarrow", "⇐": "dlarrow", "⇔": "dlrarrow", "≝": "def"}
 _BIN = {"×": "times", "⋅": "cdot", "·": "cdot", "÷": "div", "∗": "*", "*": "*", "∩": "intersection",
         "∪": "union", "∧": "and", "∨": "or", "⊕": "oplus", "⊖": "ominus", "⊗": "otimes",
-        "⊙": "odot", "⊘": "odivide", "∖": "setminus", "/": "slash", "∘": "circ"}
+        "⊙": "odot", "⊘": "odivide", "∖": "setminus", "\\": "setminus", "/": "slash", "∘": "circ"}
 _SUM = {"+": "+", "−": "-", "-": "-", "±": "+-", "∓": "-+"}
 _ATOM = {"∞": "infinity", "∂": "partial", "∇": "nabla", "∀": "forall", "∃": "exists",
          "∄": "notexists", "∅": "emptyset", "ℵ": "aleph", "ℏ": "hbar", "ℑ": "Im", "ℜ": "Re",
@@ -50,12 +51,13 @@ _A, _R, _B, _S, _G = "atom", "relation", "binary", "sign", "gap"
 
 
 def _quote(s):
-    return '"%s"' % s.replace('"', "”")
+    """A backslash right before the closing quote would make it part of the text."""
+    return '"%s%s"' % (s.replace('"', "”"), " " if s.endswith("\\") else "")
 
 
 class StarMathWriter:
     def __init__(self):
-        self.warnings = set()
+        self.warnings, self.padding = set(), 0
 
     # -- rows
     def row(self, node):
@@ -152,7 +154,7 @@ class StarMathWriter:
         return self.group(n)
 
     def p_text(self, n):
-        if n.kind == "num":
+        if n.kind == "num" and is_digits(n.s):
             return n.s
         if n.kind == "func":
             if n.s in _KNOWN:
@@ -270,7 +272,10 @@ class StarMathWriter:
 
     def p_matrix(self, n):
         word = {"l": "alignl ", "r": "alignr "}.get(n.align, "")
-        cols = max(len(r) for r in n.rows)
+        cols = max(map(len, n.rows), default=0)
+        self.padding += padding(n.rows)
+        if self.padding > MAX_PADDING:
+            raise MtefError(tr("the equation is too large"))
         return "matrix{%s}" % " ## ".join(
             " # ".join(word + ((self.row(r[i]) if i < len(r) else "") or "{}")
                        for i in range(cols)) for r in n.rows)

@@ -11,7 +11,7 @@ from .ast import *  # noqa: F401,F403
 from .ast import as_row, simplify
 from .cfb import CfbError, CompoundFile, build_compound
 from .chars import (ACCENTS, ALPHA_PUA, FUNCTIONS, GREEK_LC, GREEK_UC, MTEXTRA, PRIVATE,
-                    RELATIONS, SPACES, SYMBOL, SYMBOL_DECODE)
+                    RELATIONS, SPACES, SYMBOL, SYMBOL_DECODE, MAX_OPERANDS)
 from .errors import MtefError, UnsupportedVersion
 
 STREAM = "Equation Native"
@@ -92,7 +92,7 @@ class _Reader:
         self.p += 4
         self.cstr()
         self.u8()
-        items = [o for t, o in self.objects(0) if t != 15]
+        items = [self.assemble([(t, o)]) for t, o in self.objects(0) if t < 6]
         return simplify(Row(items)) if len(items) == 1 else Row(items)
 
     def objects(self, depth):
@@ -236,6 +236,8 @@ class _Reader:
                 colour, start = None if n == "000000" else n, len(items)
             elif t == 2:
                 self.push_char(items, push, n)
+            elif t == 6:
+                continue        # belongs to a character
             elif isinstance(n, Script) and n.base is None:
                 if n.pre:
                     pre = n
@@ -435,8 +437,13 @@ def is_primes(row):
     return bool(row.items) and all(isinstance(i, Ch) and i.c in "′″‴" for i in row.items)
 
 
+MAX_BYTES = 2 << 20         # of one equation; the largest that MAX_SIGNS allows has far fewer
+
+
 def parse_mtef(data):
     """MTEF bytes -> equation tree."""
+    if len(data) > MAX_BYTES:
+        raise MtefError("the equation is too large")
     return _Reader(bytes(data)).equation()
 
 
@@ -502,6 +509,7 @@ class _Writer:
     def __init__(self):
         self.out = bytearray()
         self.colours, self.colour = [], "000000"
+        self.operands = 0
         self.level = 0          # 0 full, 1 subscript, 2 sub-subscript
 
     # -- characters
@@ -612,8 +620,13 @@ class _Writer:
                 while j < len(items) and not (isinstance(items[j], Ch)
                                               and items[j].c in RELATIONS | set(",;)]}")):
                     j += 1
-                n = BigOp(n.op, n.sub, n.sup, Row(items[i:j]), n.limits)
+                if self.operands >= MAX_OPERANDS:
+                    j = i
+                self.operands += 1
+                self.node(BigOp(n.op, n.sub, n.sup, Row(items[i:j]), n.limits))
+                self.operands -= 1
                 i = j
+                continue
             self.node(n)
 
     def node(self, n):

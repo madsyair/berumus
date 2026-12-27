@@ -17,7 +17,8 @@ const GROUP: [(&str, &str); 7] = [("vec", "→"), ("lvec", "←"), ("lrvec", "�
 #[derive(Default, Clone)]
 pub struct Look { pub size: f64, pub colour: String, pub font: String }
 
-struct Writer { font: String, colour: String, half: f64, scale: f64 }
+/// operands: how many operators we are in
+struct Writer { font: String, colour: String, half: f64, scale: f64, operands: usize }
 
 fn val(name: &str, v: &str) -> String { format!("<m:{name} m:val=\"{}\"/>", encode(v)) }
 fn el(name: &str, body: &str) -> String { format!("<m:{name}>{body}</m:{name}>") }
@@ -79,9 +80,11 @@ impl Writer {
                 out += &el("func", &(self.pr("func", "") + &name + &self.arg("e", Some(&Row(items[i..end].to_vec())))));
                 i = end;
             } else if let BigOp { op, sub, sup, body: None, limits } = n {
-                let end = operand(items, i, false);
+                let end = if self.operands < MAX_OPERANDS { operand(items, i, false) } else { i };
+                self.operands += 1;
                 let whole = BigOp { op: *op, sub: sub.clone(), sup: sup.clone(), body: some(Row(items[i..end].to_vec())), limits: *limits };
                 out += &self.node(&whole);
+                self.operands -= 1;
                 i = end;
             } else { out += &self.node(n) }
         }
@@ -264,7 +267,7 @@ fn lower_for_word(n: &Node) -> Node {
 pub fn to_omml(tree: &Node, look: &Look) -> String {
     let tree = &lower_for_word(tree);
     let face = encode(if look.font.is_empty() { "Cambria Math" } else { &look.font });
-    let mut w = Writer { font: format!("<w:rFonts w:ascii=\"{face}\" w:hAnsi=\"{face}\"/>"), colour: look.colour.clone(), half: js_round(look.size * 2.0), scale: 1.0 };
+    let mut w = Writer { font: format!("<w:rFonts w:ascii=\"{face}\" w:hAnsi=\"{face}\"/>"), colour: look.colour.clone(), half: js_round(look.size * 2.0), scale: 1.0, operands: 0 };
     el("oMath", &w.items(tree.simple().items()))
 }
 

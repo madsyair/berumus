@@ -4,7 +4,8 @@ import re
 from .i18n import tr
 from .ast import *  # noqa: F401,F403
 from .ast import as_row, simplify
-from .chars import (ALPHA_OF, BINARY, CLOSERS, COLOURS, FUNCTIONS, OPENERS, RELATIONS, alphabet)
+from .chars import (ALPHA_OF, BINARY, CLOSERS, COLOURS, FUNCTIONS, OPENERS, RELATIONS, alphabet,
+                    is_digits)
 from .errors import LatexError
 from .mtef import attach, is_primes, push_digit
 from .starmath import split_relation
@@ -50,6 +51,9 @@ for _c in "∐∑∏⋃⋂⨁⨂":
 _NAME.update({"%": "\\%", "&": "\\&", "#": "\\#", "$": "\\$", "_": "\\_", "{": "\\{",
               "}": "\\}", "‖": "\\|", "−": "-", "·": "\\cdot", "°": "^{\\circ}",
               "|": "|", "[": "[", "]": "]", "⃛": "\\dddot{}", "\\": "\\backslash"})
+# Characters with a meaning of their own in TeX and no command: written as the accent over a thin space.
+_MARKED = {"hat": "^", "tilde": "~"}
+_NAME.update({c: "\\%s{\\,}" % a for a, c in _MARKED.items()})
 _BIG_NAME = {v: "\\" + k for k, v in _BIG.items()}
 _BIG_NAME.update({"∪": "\\bigcup", "∩": "\\bigcap"})
 _ACC = {"dot": "dot", "ddot": "ddot", "dddot": "dddot", "ddddot": "ddddot", "tilde": "tilde",
@@ -123,7 +127,7 @@ class _Parser:
     def row(self, stop):
         """Items until a stop token (left unread)."""
         self.depth += 1
-        if self.depth > 80:
+        if self.depth > 160:
             self.fail(tr("formula nested too deeply"))
         items = []
         while True:
@@ -149,6 +153,13 @@ class _Parser:
         return Row(join_prescripts(items))
 
     def item(self, items):
+        self.depth += 1
+        if self.depth > 160:
+            self.fail(tr("formula nested too deeply"))
+        self._item(items)
+        self.depth -= 1
+
+    def _item(self, items):
         kind, v = self.next()
 
         def push(n):
@@ -260,7 +271,7 @@ class _Parser:
                 return v
             if v == "|":
                 return "‖"
-            if v in _CMD and _CMD[v] in OPENERS + CLOSERS + "|‖↑↓":
+            if v in _CMD and _CMD[v] in OPENERS + CLOSERS + "\\|‖↑↓⇑⇓↕⇕":
                 return _CMD[v]
         self.i -= 1
         self.fail(tr("unknown bracket: %s", v))
@@ -291,7 +302,9 @@ class _Parser:
             index = self.option()
             push(Root(self.arg(), index))
         elif v in _ACC:
-            push(Accent(self.arg(), _ACC[v]))
+            base = self.arg()
+            marked = v in _MARKED and base == Row([Space(3)])
+            push(Ch(_MARKED[v]) if marked else Accent(base, _ACC[v]))
         elif v in _UACC:
             push(Accent(self.arg(), _UACC[v], True))
         elif v in ("overbrace", "underbrace", "overbracket", "underbracket"):
@@ -382,8 +395,7 @@ class _Parser:
         try:
             if model == "HTML" or value[:1] == "#":
                 value = value.lstrip("#").upper()
-                int(value, 16)
-                if len(value) == 6:
+                if re.fullmatch("[0-9A-F]{6}", value):
                     return value
             elif model in ("rgb", "RGB"):
                 scale = 255 if model == "rgb" else 1
@@ -536,6 +548,27 @@ def from_latex(src):
 
 # --------------------------------------------------------------- writer
 
+def _plain(s):
+    """Words of an equation as LaTeX text: whatever a document has there, it is never read as commands."""
+    return "".join({"\\": "", "^": "", "~": " "}.get(c, "\\" + c if c in "%&#$_{}" else c) for c in s)
+
+
+def _lines(lines, first=False):
+    """Lines of a table.  Behind \\\\ a bracket would be a distance and a star another command;
+    behind \\begin{aligned}, a place."""
+    return " \\\\ ".join("{}" + s if (i or first) and s.startswith(("[", "*")) else s
+                        for i, s in enumerate(lines))
+
+
+def _bracket(c):
+    """A bracket after \\left or \\right; None if TeX does not take the character there."""
+    if c == "":
+        return "."
+    if c in "()[]|/<>":
+        return c
+    return _NAME.get(c) if c in "\\‖↑↓⇑⇓↕⇕" + OPENERS + CLOSERS else None
+
+
 class _LatexWriter:
     def row(self, node):
         out = ""
@@ -549,6 +582,8 @@ class _LatexWriter:
                 previous = n
             if out and s[:1].isalpha() and re.search(r"\\[A-Za-z]+$", out):
                 out += " "
+            if isinstance(n, Ch) and n.c in "°'" and (out[-1:] == "}" or n.c == "°" and out[-1:] == "'"):
+                out += "{}"         # two superscripts in a row need something between them
             out += s
         return out
 
@@ -579,15 +614,17 @@ class _LatexWriter:
 
     def w_text(self, n):
         if n.kind == "num":
-            return n.s
+            if is_digits(n.s):
+                return n.s
+            return self.row(Row([Text(c, "num") if is_digits(c) else Ch(c) for c in n.s]))
         if n.kind == "func":
             name = {"lim sup": "limsup", "lim inf": "liminf"}.get(n.s, n.s)
             if name in _TEX_FUNCTIONS:
                 return "\\" + name
-            return "\\operatorname{%s}" % n.s
-        s = "".join({"\\": "", "^": "", "~": " "}.get(c, "\\" + c if c in "%&#$_{}" else c)
-                    for c in n.s)
-        return "\\%s{%s}" % ("textbf" if n.bold else "text", s)
+            return "\\operatorname{%s}" % _plain(n.s)
+        word = "\\textbf{" if n.bold else "\\text{"
+        s = word + "".join("}%s%s" % (_NAME[c], word) if c in "\\^" else _plain(c) for c in n.s) + "}"
+        return s.replace(word + "}", "") or s
 
     def w_space(self, n):
         w = n.width or 0
@@ -614,7 +651,7 @@ class _LatexWriter:
         s = self.node(base)
         if n.pre:
             return "{}" + self.scripts(n) + s
-        if not isinstance(base, (Ch, Text, Fence)) or isinstance(base, Row):
+        if not isinstance(base, (Ch, Text, Fence)) or base == Ch("°"):
             s = "{%s}" % s.strip("{}") if s == "{}" else "{%s}" % s
         return s.strip() + self.scripts(n)
 
@@ -640,9 +677,11 @@ class _LatexWriter:
             rows = body.rows if isinstance(body, Matrix) else [[r] for r in body.rows]
             return self.table(rows, "cases")
 
-        def d(c):
-            return {"": ".", "|": "|"}.get(c) or _NAME.get(c, c)
-        left, right = d(n.left), d(n.right)
+        left, right = _bracket(n.left), _bracket(n.right)
+        if left is None or right is None:   # what TeX cannot stretch stands inside as itself
+            return self.w_fence(Fence(
+                "" if left is None else n.left, "" if right is None else n.right,
+                Row([Ch(n.left)] * (left is None) + as_row(n.body).items + [Ch(n.right)] * (right is None))))
         return "\\left%s %s\\right%s" % (left, self.row(n.body), right) + \
             (" " if right[-1:].isalpha() else "")
 
@@ -703,8 +742,8 @@ class _LatexWriter:
         return "\\begin{%s}%s%s\\end{%s}" % (name, arg, body, name)
 
     def table(self, rows, name, arg=""):
-        return self.env(name, " \\\\ ".join(
-            " & ".join(self.row(c).strip() for c in r) for r in rows), arg)
+        return self.env(name, _lines((" & ".join(self.row(c).strip() for c in r) for r in rows),
+                                     name in ("aligned", "gathered")), arg)
 
     def w_matrix(self, n, name="matrix"):
         if n.align in ("l", "r") and name == "matrix":

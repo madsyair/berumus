@@ -35,8 +35,9 @@ def _text(e):
 def _row(elements):
     items = []
     elements = list(elements)
-    for i, e in enumerate(elements):
-        for n in _node(e):
+    nodes = [_node(e) for e in elements]
+    for found in nodes:
+        for n in found:
             if isinstance(n, Text) and n.kind == "num":
                 for c in n.s:
                     if c.isdigit():
@@ -47,10 +48,10 @@ def _row(elements):
                 items.append(n)
     # LibreOffice writes "operator, operand" as one two-element mrow.
     if len(elements) == 2:
-        first = _node(elements[0])
+        first = nodes[0]
         if len(first) == 1 and isinstance(first[0], BigOp) and first[0].body is None:
             op = first[0]
-            return [BigOp(op.op, op.sub, op.sup, Row(_node(elements[1])), op.limits)]
+            return [BigOp(op.op, op.sub, op.sup, Row(nodes[1]), op.limits)]
     return items
 
 
@@ -157,7 +158,7 @@ def _e_mspace(e):
         return [Space(3)]
     unit = {"em": 18, "ex": 8, "px": 1.125, "pt": 1.5}.get(m.group(2), 18)
     width = round(float(m.group(1)) * unit)
-    return [Space(width)] if width > 0 else []
+    return [Space(min(width, 720))] if width > 0 else []
 
 
 def _e_mstyle(e):
@@ -317,6 +318,8 @@ def _e_annotation(e):
 
 def from_mathml(source):
     """MathML text -> equation tree."""
+    if "<!ENTITY" in source:
+        raise ValueError
     source = re.sub(r"<\?xml[^>]*\?>|<!DOCTYPE[^>]*>", "", source)
     source = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#)(\w+;)",
                     lambda m: html.unescape(m.group(0)), source)

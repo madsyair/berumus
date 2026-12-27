@@ -15,7 +15,8 @@ pub fn encode(s: &str) -> String {
             '<' => o.push_str("&lt;"),
             '>' => o.push_str("&gt;"),
             '"' => o.push_str("&quot;"),
-            c if (c as u32) < 32 && !matches!(c, '\t' | '\n' | '\r') => {}
+            // What XML does not allow at all.
+            c if (c as u32) < 32 && !matches!(c, '\t' | '\n' | '\r') || matches!(c, '\u{fffe}' | '\u{ffff}') => {}
             c => o.push(c),
         }
     }

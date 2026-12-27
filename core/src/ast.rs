@@ -127,6 +127,33 @@ impl Node {
     }
 }
 
+/// How many operators in a row may each hold the next one as their operand.
+pub const MAX_OPERANDS: usize = 40;
+/// Characters and other single signs of one equation; a page of formulas has a few thousand.
+pub const MAX_SIGNS: usize = 30_000;
+/// Limit on the cells that writers add to short rows of tables.
+pub const MAX_PADDING: usize = 20_000;
+pub fn padding<T>(rows: &[Vec<T>]) -> usize {
+    let n = rows.iter().map(Vec::len).max().unwrap_or(0);
+    rows.iter().fold(0, |sum: usize, r| sum.saturating_add(n - r.len()))
+}
+/// The tree itself, unless it is too large, also with the cells that its tables lack.
+pub fn complete(tree: Node) -> Res<Node> {
+    fn count(n: &Node, signs: &mut usize, cells: &mut usize) {
+        match n {
+            Row(i) => return i.iter().for_each(|k| count(k, signs, cells)),
+            Text { s, .. } => *signs += s.chars().count(),
+            Matrix { rows, .. } => *cells = cells.saturating_add(padding(rows)),
+            _ => *signs += 1,
+        }
+        n.map(&mut |k| { count(k, signs, cells); empty() });
+    }
+    let (mut signs, mut cells) = (0, 0);
+    count(&tree, &mut signs, &mut cells);
+    if signs > MAX_SIGNS || cells > MAX_PADDING { return err("err.toolarge", "the equation is too large"); }
+    Ok(tree)
+}
+
 /// The same equation for formats without some of LaTeX's distinctions: a bar is a bar, no negative spaces, and
 /// aligned columns stand in pairs.
 pub fn lower(n: &Node) -> Node {

@@ -106,6 +106,8 @@ pub fn colour_name(hex: &str) -> Option<&'static str> { COLOURS.iter().find(|(_,
 
 pub const FUNCTIONS: &str = " sin cos tan cot sec csc arcsin arccos arctan arccot sinh cosh tanh coth sech csch exp ln log lg lim \
 max min sup inf det dim ker deg gcd lcm arg hom mod Pr tg ctg sgn limsup liminf arsinh arcosh artanh ";
+/// Whether a number is one in every format; other signs in it need the form that text has there.
+pub fn is_digits(s: &str) -> bool { s.chars().all(|c| c.is_numeric() || c == '.' || c == ',') }
 /// Whether a word stands in a list like FUNCTIONS.
 pub fn listed(list: &str, word: &str) -> bool { !word.is_empty() && list.split_ascii_whitespace().any(|w| w == word) }
 

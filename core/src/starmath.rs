@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 const REL: &str = "= = < < > > ≤ <= ≥ >= ≠ <> ≈ approx ≡ equiv ∼ sim ≃ simeq ∈ in ∉ notin ∋ owns ⊂ subset ⊃ supset ⊆ subseteq ⊇ supseteq ⊄ nsubset \
 ⊅ nsupset ⊈ nsubseteq ⊉ nsupseteq ∝ prop ⊥ ortho ∥ parallel ∣ divides ∤ ndivides ≪ << ≫ >> → toward ≺ prec ≻ succ ≼ preccurlyeq ≽ succcurlyeq \
 ≾ precsim ≿ succsim ⊀ nprec ⊁ nsucc ⩽ leslant ⩾ geslant ⇒ drarrow ⇐ dlarrow ⇔ dlrarrow ≝ def";
-const BIN: &str = "× times ⋅ cdot · cdot ÷ div ∗ * * * ∩ intersection ∪ union ∧ and ∨ or ⊕ oplus ⊖ ominus ⊗ otimes ⊙ odot ⊘ odivide ∖ setminus / slash ∘ circ";
+const BIN: &str = "× times ⋅ cdot · cdot ÷ div ∗ * * * ∩ intersection ∪ union ∧ and ∨ or ⊕ oplus ⊖ ominus ⊗ otimes ⊙ odot ⊘ odivide ∖ setminus \\ setminus / slash ∘ circ";
 const SUM: &str = "+ + − - - - ± +- ∓ -+";
 const ATOM: &str = "∞ infinity ∂ partial ∇ nabla ∀ forall ∃ exists ∄ notexists ∅ emptyset ℵ aleph ℏ hbar ℑ Im ℜ Re ℘ wp ℝ setR ℕ setN ℤ setZ ℚ setQ \
 ℂ setC … dotslow ⋯ dotsaxis ⋮ dotsvert ⋱ dotsdown ⋰ dotsup ← leftarrow ↑ uparrow ↓ downarrow , , : : ; ; ! ! . . ? ? ƛ lambdabar ( \\( ) \\) [ \\[ ] \\] \
@@ -34,7 +34,8 @@ enum Kind { Atom, Relation, Binary, Sign, Gap }
 use Kind::*;
 type Piece = (String, Kind);
 
-fn quote(s: &str) -> String { format!("\"{}\"", s.replace('"', "”")) }
+/// A backslash right before the closing quote would make it part of the text.
+fn quote(s: &str) -> String { format!("\"{}{}\"", s.replace('"', "”"), if s.ends_with('\\') { " " } else { "" }) }
 fn or_braces(s: String) -> String { if s.is_empty() { "{}".into() } else { s } }
 
 /// Put pieces together, adding {} where an operator lacks an operand.
@@ -124,7 +125,7 @@ impl Writer {
             Ch(c, style) => return self.char(*c, style),
             Space(w) => return (if *w >= 18 { vec!["~"; (*w / 18).min(100) as usize].join(" ") } else { "`".into() }, Gap),
             Row(_) => self.group(n),
-            Text { s, kind: "num", .. } => s.clone(),
+            Text { s, kind: "num", .. } if is_digits(s) => s.clone(),
             Text { s, kind: "func", .. } if listed(KNOWN, s) => s.clone(),
             Text { s, kind: "func", .. } if !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphabetic()) => format!("func {s}"),
             Text { s, bold, .. } => if *bold { "bold " } else { "" }.to_string() + &quote(s),
