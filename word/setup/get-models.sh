@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetch the picture reader's models from RapidLaTeXOCR and make them smaller: get-models.sh   (into models/; needs Python with onnx)
+# Fetch the picture reader's models from RapidLaTeXOCR and make them smaller: get-models.sh   (into models/; needs Python with onnx; PYTHON names another one)
 set -e
 cd "$(dirname "$0")/.."
 from=https://github.com/RapidAI/RapidLaTeXOCR/releases/download/v0.0.0
@@ -13,5 +13,5 @@ script=$PWD/setup/shrink-models.py models=$PWD/models
 cd "$work"
 echo "$sums" | while read -r sum file; do curl -sSfL --retry 3 -o "$file" "$from/$file"; done
 echo "$sums" | sha256sum -c -
-python3 "$script"
+"${PYTHON:-python3}" "$script"
 cp tokenizer.json half/*.onnx "$models"

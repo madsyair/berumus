@@ -127,6 +127,8 @@ Berumus is an independent project, not made or endorsed by the owners of MathTyp
 
 ## Build
 
+Step by step, with the Rust library: [BUILDING.md](../BUILDING.md).
+
     ./build.sh berumus-libreoffice.oxt
     ./build_deb.sh
     ./build_windows.sh      # needs NSIS

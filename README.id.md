@@ -88,6 +88,8 @@ Versi lama tetap tersimpan di [halaman rilis](https://github.com/madsyair/berumu
 
 ## Kode sumber
 
+Untuk mengompilasi dan memasang Berumus sendiri, termasuk inti Rust, ikuti [BUILDING.id.md](BUILDING.id.md).
+
 | Folder | Isi |
 |---|---|
 | [`core`](core/README.id.md) | Pustaka Rust yang dipakai bersama: konversi dan penggambaran rumus. Hasil bangunnya ada di `core/dist` |

@@ -125,6 +125,8 @@ Berumus adalah proyek mandiri, tidak dibuat atau didukung oleh pemilik MathType,
 
 ## Membangun ulang
 
+Langkah lengkapnya, termasuk inti Rust: [BUILDING.id.md](../BUILDING.id.md).
+
     ./build.sh berumus-libreoffice.oxt
     ./build_deb.sh
     ./build_windows.sh      # perlu NSIS

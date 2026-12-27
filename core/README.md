@@ -62,6 +62,8 @@ No output has been opened in real Word or MathType. The fallback was run with th
 
 ## Build and test
 
+Step by step, also for one system only: [BUILDING.md](../BUILDING.md).
+
 `NODE_MODULES=/path/node_modules ./build.sh`, then, with the sources of the two add-ins:
 
     python3 tests/compare_reference.py dist/libberumus-x86_64.so WORD/test/ref.json

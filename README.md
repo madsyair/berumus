@@ -88,6 +88,8 @@ Older versions are kept on the [releases page](https://github.com/madsyair/berum
 
 ## Source code
 
+To build and install Berumus yourself, including the Rust core, follow [BUILDING.md](BUILDING.md).
+
 | Folder | Contents |
 |---|---|
 | [`core`](core/README.md) | The Rust library both add-ins share: conversion and typesetting. Ready builds are in `core/dist` |
