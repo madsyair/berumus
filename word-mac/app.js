@@ -1940,8 +1940,8 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         return attr(l, "w:ilvl") === "" + (level - 1);
       })[0],
       kind = lvl && child(lvl, "w:numFmt");
-    var shown = lvl && child(lvl, "w:lvlText");
-    return !kind || shown && !/%/.test(attr(shown, "w:val") || "") ? "none" : attr(kind, "w:val");
+    var shown2 = lvl && child(lvl, "w:lvlText");
+    return !kind || shown2 && !/%/.test(attr(shown2, "w:val") || "") ? "none" : attr(kind, "w:val");
   }
   var isNumber = function isNumber(f) {
     return new RegExp('^\\s*SEQ\\s+"?' + SEQUENCE + '"?(\\s|$)', "i").test(f.code) && !/\\c\b/i.test(f.code);
@@ -2326,10 +2326,10 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           var display = alone && OWN_LINE.test(latex);
           if (picture2) {
             var size = style.size || sizeOf(rpr, p),
-              shown = coloured(tree, style),
-              pic = picture2(shown, size, !display, look2 || {});
+              shown2 = coloured(tree, style),
+              pic = picture2(shown2, size, !display, look2 || {});
             if (display) setJustify(p, "center");
-            return fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", writeOle(shown, !display, size), "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), newId()));
+            return fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", writeOle(shown2, !display, size), "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), newId()));
           }
           var markup = toOmml(tree, style);
           return fragment(display ? "<m:oMathPara>" + markup + "</m:oMathPara>" : markup);
@@ -2897,6 +2897,20 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "c.formatHint": ["Uses the font, size, colour and letter settings.", "Memakai pilihan huruf, ukuran, warna, dan gaya di Setelan."],
     "c.export": ["Export equations as pictures", "Ekspor persamaan sebagai gambar"],
     "c.exportHint": ["A zip file with SVG, PNG and MathType WMF.", "Berkas zip berisi SVG, PNG, dan WMF MathType."],
+    shortcuts: ["Keyboard shortcuts", "Pintasan keyboard"],
+    shortcutsHint: ["They work in the text and in this pane. In the editor, Ctrl+Enter inserts the equation.", "Berlaku di teks dan di panel ini. Di editor, Ctrl+Enter menyisipkan persamaan."],
+    "key.new": ["New equation", "Persamaan baru"],
+    "key.load": ["Edit equation", "Ubah persamaan"],
+    "key.toggle": ["LaTeX / equation", "LaTeX / persamaan"],
+    "key.fromlatex": ["All LaTeX to equations", "Semua LaTeX ke persamaan"],
+    "key.number": ["Refer to equation", "Rujuk persamaan"],
+    "key.numbering": ["Number format", "Atur penomoran"],
+    "key.renew": ["Update numbers", "Perbarui nomor"],
+    "key.previous": ["Previous equation", "Persamaan sebelumnya"],
+    "key.following": ["Next equation", "Persamaan berikutnya"],
+    "key.convert": ["Convert document", "Konversi dokumen"],
+    "key.settings": ["Settings", "Setelan"],
+    "key.about": ["About Berumus", "Tentang Berumus"],
     look: ["Look of new equations", "Tampilan persamaan baru"],
     font: ["Font", "Huruf"],
     "font.word": ["Word (Cambria Math)", "Word (Cambria Math)"],
@@ -3923,6 +3937,34 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       data: toBase64(bytes)
     });
   };
+  var LETTERS = {
+    new: "N",
+    load: "E",
+    toggle: "T",
+    fromlatex: "L",
+    number: "F",
+    numbering: "M",
+    renew: "U",
+    previous: "B",
+    following: "J",
+    convert: "C",
+    settings: "O",
+    about: "H"
+  };
+  var onMac = function onMac() {
+    return /Mac/.test(navigator.platform);
+  };
+  var shown = function shown(command) {
+    return (onMac() ? "⌥⇧⌘" : "Ctrl+Alt+Shift+") + LETTERS[command];
+  };
+  function pressed(e) {
+    if (!e.altKey || !e.shiftKey || (onMac() ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey)) return null;
+    if (e.getModifierState && e.getModifierState("AltGraph")) return null;
+    var letter2 = String.fromCharCode(e.keyCode);
+    return Object.keys(LETTERS).filter(function (c) {
+      return LETTERS[c] === letter2;
+    })[0] || null;
+  }
   var $ = function $(id) {
     return document.getElementById(id);
   };
@@ -4028,7 +4070,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       e.setAttribute("aria-label", e.placeholder);
     });
     document.title = tr("title");
-    $("version").textContent = tr("about.version", "1.9.0");
+    $("version").textContent = tr("about.version", "1.10.0");
     Array.prototype.forEach.call($("groups").children, function (b) {
       b.title = tr("p." + b.value);
       b.setAttribute("aria-label", b.title);
@@ -4036,6 +4078,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     $("insert").firstChild.data = tr(state.editing === null ? "insert" : "update");
     $("latex").setAttribute("aria-label", tr("latex"));
     showChoices();
+    showKeys();
     if (state.numbers) showNumbers();
     setLabel(tr("field"));
     if (window.MathJax.tex2svg) showPalette();
@@ -4537,20 +4580,20 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     var list = $("numbers"),
       wanted = $("which").value.replace(/[\s()[\]]/g, "").toLowerCase();
     clear(list);
-    var shown = state.numbers.filter(function (n) {
+    var shown2 = state.numbers.filter(function (n) {
       return !wanted || n.number.toLowerCase().indexOf(wanted) === 0 || n.latex.replace(/\s/g, "").toLowerCase().indexOf(wanted) >= 0;
     });
-    if (!shown.length) {
+    if (!shown2.length) {
       list.appendChild(make("p", "hint", tr(state.numbers.length ? "noEquation" : "noNumbers")));
       return;
     }
-    shown.forEach(function (n) {
+    shown2.forEach(function (n) {
       var b = make("button", "number");
       b.type = "button";
       b.appendChild(make("span", "n", n.number ? "(" + n.number + ")" : ""));
       var m = make("span", "m");
       try {
-        m.appendChild(n.latex ? draw(n.latex, false) : document.createTextNode("…"));
+        m.appendChild(n.latex ? draw(toLatex(fromLatex(n.latex)), false) : document.createTextNode("…"));
       } catch (e) {
         m.appendChild(document.createTextNode(n.latex));
       }
@@ -4759,11 +4802,21 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     box.appendChild(ul);
   }
   function showChoices() {
-    var shown = function shown(n) {
+    var shown2 = function shown2(n) {
       return $("s-" + n).options[$("s-" + n).selectedIndex].text;
     };
-    $("made").textContent = tr("made", shown("make"));
-    $("taken").textContent = tr("taken", shown("from"), shown("marks"));
+    $("made").textContent = tr("made", shown2("make"));
+    $("taken").textContent = tr("taken", shown2("from"), shown2("marks"));
+  }
+  function showKeys() {
+    var list = $("keys");
+    clear(list);
+    Object.keys(LETTERS).forEach(function (c) {
+      var row = make("div", "key");
+      row.appendChild(make("span", "", tr("key." + c)));
+      row.appendChild(make("kbd", "", shown(c)));
+      list.appendChild(row);
+    });
   }
   function showLook() {
     var colour = setting("colour") ? "#" + setting("colour") : "";
@@ -5081,7 +5134,20 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     window.MathJax.startup.promise.then(function () {
       showGroups();
       refresh2();
-      listen(fromRibbon);
+      listen(function (command) {
+        if (command === state.key && Date.now() - state.keyTime < 500) return;
+        fromRibbon(command);
+      });
+      document.addEventListener("keydown", function (e) {
+        var command = pressed(e);
+        if (!command) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        state.key = command;
+        state.keyTime = Date.now();
+        fromRibbon(command);
+      }, true);
       tellLanguage();
     });
   }

@@ -901,7 +901,7 @@
       if (Office.actions) {
         COMMANDS.forEach((c) => Office.actions.associate(c, (event) => {
           waiting.push(c);
-          Promise.resolve(Office.addin && Office.addin.showAsTaskpane()).then(pass, pass).then(() => event.completed());
+          Promise.resolve(Office.addin && Office.addin.showAsTaskpane()).then(pass, pass).then(() => event && event.completed());
         }));
       }
       return true;

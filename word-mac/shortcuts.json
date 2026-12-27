@@ -1,0 +1,150 @@
+{
+ "actions": [
+  {
+   "id": "new",
+   "type": "ExecuteFunction",
+   "name": "New equation"
+  },
+  {
+   "id": "load",
+   "type": "ExecuteFunction",
+   "name": "Edit equation"
+  },
+  {
+   "id": "toggle",
+   "type": "ExecuteFunction",
+   "name": "LaTeX / equation"
+  },
+  {
+   "id": "fromlatex",
+   "type": "ExecuteFunction",
+   "name": "All LaTeX to equations"
+  },
+  {
+   "id": "number",
+   "type": "ExecuteFunction",
+   "name": "Refer to equation"
+  },
+  {
+   "id": "numbering",
+   "type": "ExecuteFunction",
+   "name": "Number format"
+  },
+  {
+   "id": "renew",
+   "type": "ExecuteFunction",
+   "name": "Update numbers"
+  },
+  {
+   "id": "previous",
+   "type": "ExecuteFunction",
+   "name": "Previous equation"
+  },
+  {
+   "id": "following",
+   "type": "ExecuteFunction",
+   "name": "Next equation"
+  },
+  {
+   "id": "convert",
+   "type": "ExecuteFunction",
+   "name": "Convert document"
+  },
+  {
+   "id": "settings",
+   "type": "ExecuteFunction",
+   "name": "Settings"
+  },
+  {
+   "id": "about",
+   "type": "ExecuteFunction",
+   "name": "About Berumus"
+  }
+ ],
+ "shortcuts": [
+  {
+   "action": "new",
+   "key": {
+    "default": "Ctrl+Alt+Shift+N",
+    "mac": "Command+Alt+Shift+N"
+   }
+  },
+  {
+   "action": "load",
+   "key": {
+    "default": "Ctrl+Alt+Shift+E",
+    "mac": "Command+Alt+Shift+E"
+   }
+  },
+  {
+   "action": "toggle",
+   "key": {
+    "default": "Ctrl+Alt+Shift+T",
+    "mac": "Command+Alt+Shift+T"
+   }
+  },
+  {
+   "action": "fromlatex",
+   "key": {
+    "default": "Ctrl+Alt+Shift+L",
+    "mac": "Command+Alt+Shift+L"
+   }
+  },
+  {
+   "action": "number",
+   "key": {
+    "default": "Ctrl+Alt+Shift+F",
+    "mac": "Command+Alt+Shift+F"
+   }
+  },
+  {
+   "action": "numbering",
+   "key": {
+    "default": "Ctrl+Alt+Shift+M",
+    "mac": "Command+Alt+Shift+M"
+   }
+  },
+  {
+   "action": "renew",
+   "key": {
+    "default": "Ctrl+Alt+Shift+U",
+    "mac": "Command+Alt+Shift+U"
+   }
+  },
+  {
+   "action": "previous",
+   "key": {
+    "default": "Ctrl+Alt+Shift+B",
+    "mac": "Command+Alt+Shift+B"
+   }
+  },
+  {
+   "action": "following",
+   "key": {
+    "default": "Ctrl+Alt+Shift+J",
+    "mac": "Command+Alt+Shift+J"
+   }
+  },
+  {
+   "action": "convert",
+   "key": {
+    "default": "Ctrl+Alt+Shift+C",
+    "mac": "Command+Alt+Shift+C"
+   }
+  },
+  {
+   "action": "settings",
+   "key": {
+    "default": "Ctrl+Alt+Shift+O",
+    "mac": "Command+Alt+Shift+O"
+   }
+  },
+  {
+   "action": "about",
+   "key": {
+    "default": "Ctrl+Alt+Shift+H",
+    "mac": "Command+Alt+Shift+H"
+   }
+  }
+ ]
+}

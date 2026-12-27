@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only the program's own files; no scripts out of a document, and nothing sent anywhere.  build.mjs adds Office.js for the Mac. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://appsforoffice.microsoft.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta http-equiv="X-UA-Compatible" content="IE=Edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Berumus</title>
@@ -179,6 +181,11 @@
   <div class="row"><label for="s-sub" data-t="subSize"></label>
     <select id="s-sub"><option value="" data-t="standard"></option><option value="0.85" data-t="k.small"></option><option value="1.2" data-t="k.large"></option><option value="1.44" data-t="k.Large"></option></select></div>
   <p class="hint" data-t="scriptsHint"></p>
+  <div id="shortcuts">
+    <h2 data-t="shortcuts"></h2>
+    <p class="hint" data-t="shortcutsHint"></p>
+    <div id="keys"></div>
+  </div>
   <div id="about">
     <h2 data-t="about"></h2>
     <p><b>Berumus</b> <span id="version"></span><br><span data-t="about.what"></span></p>
@@ -195,25 +202,6 @@
 
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <script src="office.js"></script>
-<script>
-(async function () {
-  // Outside Word, or without the internet, the pane still converts files.
-  if (window.Office && window.BerumusOffice) await Promise.race([window.BerumusOffice.start(), new Promise((done) => setTimeout(done, 15000))]);
-  // Links go to the browser, not into the pane.
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[target=_blank]'), word = window.BerumusPort && window.Office.context;
-    if (!a || !word || !word.requirements.isSetSupported('OpenBrowserWindowApi', '1.1')) return;
-    e.preventDefault();
-    word.ui.openBrowserWindow(a.href);
-  });
-  for (const { src, code } of [{"src":"lib/core/berumus.js"},{"src":"app.js"},{"code":"\nwindow.MathJax = {\n  startup: { typeset: false },\n  loader: { load: ['core', 'input/tex-full', 'output/svg'] },\n  tex: { packages: { '[+]': ['ams', 'boldsymbol', 'enclose', 'cancel', 'mathtools', 'unicode'] }, macros: window.Equations.MACROS },\n  svg: { fontCache: 'none' },\n  options: { enableAssistiveMml: false }\n};\n"},{"src":"lib/mathjax/startup.js"},{"code":"window.Equations.begin();"}]) {
-    const s = document.createElement('script');
-    if (src) s.src = src; else s.textContent = code;
-    const loaded = src && new Promise((done, failed) => { s.onload = done; s.onerror = () => failed(new Error(src)); });
-    document.body.appendChild(s);
-    await loaded;
-  }
-}());
-</script>
+<script src="start.js"></script>
 </body>
 </html>
