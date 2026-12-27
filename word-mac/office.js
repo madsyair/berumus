@@ -1,5 +1,12 @@
 (() => {
   // src/ast.js
+  var Row = (items) => ({ t: "Row", items: items || [] });
+  var is = (n, ...types) => !!n && types.indexOf(n.t) >= 0;
+  function simplify(n) {
+    while (is(n, "Row") && n.items.length === 1) n = n.items[0];
+    return n;
+  }
+  var asRow = (n) => !n ? Row() : is(n, "Row") ? n : Row([n]);
   var EqError = class extends Error {
     constructor(key, ...args) {
       super(key + (args.length ? ": " + args.join(", ") : ""));
@@ -64,6 +71,7 @@
     return e.kids.length ? s + ">" + e.kids.map(serialize).join("") + "</" + e.name + ">" : s + "/>";
   }
   var fragment = (s) => parse(s).root;
+  var fragments = (s) => parse("<x>" + s + "</x>").root.kids;
   var attr = (e, name) => {
     const a = e.attrs.filter((x) => x[0] === name)[0];
     return a ? decode(a[1]) : null;
@@ -122,10 +130,16 @@
       throw own;
     }
   }
+  var fromLatex = (latex) => call("fromLatex", { latex });
   var toLatex = (tree) => call("toLatex", { tree });
   var readEquationFile = (data) => call("readFile", { data: toBase64(data) });
   var parseOle = readEquationFile;
   var fromOmml = (math, text2) => call("fromOmml", { xml: serialize(math), around: text2 || void 0 });
+  function coloured(tree, look, over) {
+    const colour = look && look.color, n = simplify(tree);
+    if (!colour || is(n, "Color") && !over) return tree;
+    return Row([{ t: "Color", body: is(n, "Color") ? n.body : asRow(tree), colour }]);
+  }
 
   // src/numbering.js
   var roman = (s) => {
@@ -192,7 +206,7 @@
     };
   }
   function readPoint(name) {
-    const m = /^EqSet_(\w+?)_(\w+?)_/.exec(name || ""), value = (s) => s === "x" ? null : /^\d+$/.test(s) ? +s : s;
+    const m = /^EqSet_(x|\d{1,6}|[A-Za-z])_(x|\d{1,6}|[A-Za-z])_/.exec(name || ""), value = (s) => s === "x" ? null : /^\d+$/.test(s) ? +s : s;
     return m && { set: true, chapter: value(m[1]), section: value(m[2]) };
   }
 
@@ -237,6 +251,7 @@
       return this.names().filter((n) => /^word\/(document\d*|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(n));
     }
   };
+  var LARGEST = 256 << 20;
   var FlatPackage = class extends Package {
     constructor(source) {
       super();
@@ -260,20 +275,61 @@
       return data ? fromBase64(textOf(data)) : null;
     }
   };
-  function walk(e, visit, above2) {
+  function walk(e, visit, above2, skip) {
     const chain = (above2 || []).concat([e]);
     elems(e).forEach((k) => {
+      if (k.name === skip) return;
       visit(k, e, chain);
-      walk(k, visit, chain);
+      walk(k, visit, chain, skip);
     });
   }
-  function oleOf(pkg, part, object) {
+  var COPY = "mc:Fallback";
+  function objectBytes(pkg, part, object) {
     const ole = find(object, "o:OLEObject")[0];
     if (!ole || !/^(Equation|MathType)/i.test(attr(ole, "ProgID") || "")) return null;
     const file2 = pkg.target(part, attr(ole, "r:id"));
     return file2 && pkg.bytes(file2) || null;
   }
-  var isObject = (e) => e.name === "w:object" || e.name === "w:pict";
+  var MADE_BY_LIBREOFFICE = /^mtmath:(?:\S* \S* ([0-9A-F]{6}))?[^\n]*\n([^]+)$/i;
+  var LARGEST_PICTURE = 8 << 20;
+  var PICTURES = ["v:imagedata", "a:blip", "asvg:svgBlip"];
+  var pictureId = (e) => attr(e, "r:id") || attr(e, "r:embed");
+  function keptInPicture(pkg, part, e) {
+    for (const image of find(e, PICTURES)) {
+      const file2 = pkg.target(part, pictureId(image));
+      if (!file2 || !/\.(wmf|emf)$/i.test(file2)) continue;
+      const seen = pkg.equationPictures = pkg.equationPictures || /* @__PURE__ */ new Map();
+      if (!seen.has(file2)) {
+        const bytes = pkg.bytes(file2);
+        seen.set(file2, bytes && bytes.length <= LARGEST_PICTURE && holds(bytes, "AppsMFCC") ? bytes : null);
+      }
+      if (seen.get(file2)) return seen.get(file2);
+    }
+    return null;
+  }
+  function holds(bytes, word2) {
+    const codes = Array.from(word2, (c) => c.charCodeAt(0));
+    for (let i = bytes.indexOf(codes[0]); i >= 0; i = bytes.indexOf(codes[0], i + 1)) {
+      if (codes.every((c, k) => bytes[i + k] === c)) return true;
+    }
+    return false;
+  }
+  function keptInWords(e) {
+    if (e.name !== "w:drawing") return null;
+    for (const x of find(e, ["wp:docPr", "pic:cNvPr"])) {
+      const m = MADE_BY_LIBREOFFICE.exec(attr(x, "descr") || "");
+      if (m) return { latex: m[2], color: m[1] };
+    }
+    return null;
+  }
+  function equationIn(pkg, part, e) {
+    const bytes = objectBytes(pkg, part, e) || keptInPicture(pkg, part, e);
+    if (bytes) return () => parseOle(bytes);
+    const kept = keptInWords(e);
+    return kept && (() => coloured(fromLatex(kept.latex), { color: kept.color === "000000" ? null : kept.color }));
+  }
+  var FRAMES = ["w:txbxContent", "v:group", "wpg:wgp", "wpc:wpc"];
+  var isObject = (e) => e.name === "w:object" || (e.name === "w:pict" || e.name === "w:drawing") && !find(e, FRAMES).length && find(e, ["v:imagedata", "a:blip"]).length < 2;
   var isEquationObject = (e) => isObject(e) && find(e, "o:OLEObject").some((o) => /^(Equation|MathType)/i.test(attr(o, "ProgID") || ""));
   var LAYOUT = [
     "w:pPr",
@@ -322,7 +378,7 @@
         });
         Object.keys(marks).forEach((k) => marks[k].texts.push(e));
       }
-    });
+    }, null, COPY);
     return out.filter((f) => f.done);
   }
   function numberEvents(pkg, root) {
@@ -355,7 +411,7 @@
       } else if (e.name === "w:r" || e.name === "w:fldSimple") {
         firsts.filter((f) => f.first === e).forEach((f) => out.push({ number: true, field: f, start: +(/\\r\s*(\d+)/i.exec(f.code) || [0, 0])[1] }));
       }
-    });
+    }, null, COPY);
     return out;
   }
   function listKind(pkg, id, level) {
@@ -386,13 +442,14 @@
   var run = (body) => "<w:r>" + body + "</w:r>";
   var text = (s) => s ? run('<w:t xml:space="preserve">' + encode(s) + "</w:t>") : "";
   var numberCode = (at) => "SEQ " + SEQUENCE + " \\* ARABIC" + (at.start || at.restart ? " \\r " + (at.start || 1) : "");
+  var isName = (s) => /^[^\s\x00-\x1f!-\/:-@[-^`{-~]+$/.test(s);
   var newBookmark = () => "Eq_" + Math.floor(Math.random() * 2147483647).toString(36);
   var newId = () => 1e5 + Math.floor(Math.random() * 1e9);
   var latexIn = (pkg, part, box) => {
-    const math = find(box, "m:oMath")[0], obj = math ? null : find(box, ["w:object", "w:pict"])[0];
+    const math = find(box, "m:oMath")[0], obj = math ? null : find(box, ["w:object", "w:pict", "w:drawing"])[0];
     try {
-      const ole = obj && oleOf(pkg, part, obj);
-      return math ? toLatex(fromOmml(math)) : ole ? toLatex(parseOle(ole)) : "";
+      const read = obj && equationIn(pkg, part, obj);
+      return math ? toLatex(fromOmml(math)) : read ? toLatex(read()) : "";
     } catch (e) {
       return "";
     }
@@ -409,18 +466,19 @@
       const kind = e.name === "m:oMath" ? "word" : isEquationObject(e) ? "mathtype" : null;
       if (!kind) return;
       const nth = count2[kind]++;
-      if (kind === "mathtype" && !oleOf(pkg, part, e)) return;
+      if (kind === "mathtype" && !equationIn(pkg, part, e)) return;
       const box = chain.filter((c) => c.name === "w:tr").pop();
       const p = chain.filter((c) => c.name === "w:p").pop();
       const f = [p, box].map((b) => b && list.filter((x) => find(b, ["w:r", "w:fldSimple"]).indexOf(x.first) >= 0)[0]).filter(Boolean)[0];
-      const mark = f && f.bookmarks.filter((b) => b.name !== "_GoBack").pop();
+      const marks = f ? f.bookmarks.filter((b) => b.name !== "_GoBack") : [];
+      const mark = marks.filter((b) => /^((\d+|[A-Z])[.-]){0,2}\d+$/.test(joinText(b.texts))).pop() || marks.pop();
       out.push({
         latex: latexIn(pkg, part, { name: "", attrs: [], kids: [e] }),
         kind,
         nth,
         paragraph,
         number: f ? mark && joinText(mark.texts) || joinText(f.texts) : "",
-        bookmark: mark ? mark.name : null
+        bookmark: mark && isName(mark.name) ? mark.name : null
       });
     });
     return out;
@@ -432,6 +490,26 @@
     t.kids = [encode(textOf(t).slice(0, -m[2].length))];
     return m[2];
   }
+  function chapterStart(parent, f) {
+    const { kids } = parent, all = /\\s\b/i.test(f.code) ? fields(parent).filter((x) => /^\s*STYLEREF\s/i.test(x.code)) : [];
+    let start2 = f.first;
+    for (; ; ) {
+      const before = kids.slice(0, kids.indexOf(start2)).filter((k) => typeof k !== "string" && LAYOUT.indexOf(k.name) < 0), sign = before.pop(), last = before.pop();
+      const chapter = sign && last && sign.name === "w:r" && /^\s*[.:\u2013\u2014-]\s*$/.test(find(sign, "w:t").map(textOf).join("")) && elems(sign).every((x) => x.name === "w:rPr" || x.name === "w:t") && all.filter((x) => x.last === last && kids.indexOf(x.first) >= 0)[0];
+      if (!chapter) return start2;
+      start2 = chapter.first;
+    }
+  }
+  function ownMark(parent, f) {
+    return f.bookmarks.filter((b) => {
+      const from = parent.kids.indexOf(b.start);
+      if (from < 0 || !/^Eq_/.test(b.name)) return false;
+      const between = parent.kids.slice(from + 1, parent.kids.indexOf(chapterStart(parent, f))).filter((k) => typeof k !== "string" && LAYOUT.indexOf(k.name) < 0);
+      const inside = { name: "", attrs: [], kids: between };
+      return /^\s*((\d{1,6}|[A-Z])[.-]){0,2}\s*$/.test(find(inside, "w:t").map(textOf).join("")) && between.every((k) => k.name === "w:r" && elems(k).every((x) => x.name === "w:rPr" || x.name === "w:t"));
+    })[0];
+  }
+  var ELSEWHERE = /\\[pnrw]\b/i;
   function refresh(pkg, root, format, wanted) {
     const set = (f, v) => f.texts.forEach((t, i) => {
       t.kids = i ? [] : [encode("" + v)];
@@ -442,9 +520,14 @@
     });
     const parentOf = (e) => parents.filter((x) => x[0] === e)[0][1];
     const events = numberEvents(pkg, root), numbers2 = wanted || countNumbers(events, format.by, format.separator).numbers, label = {}, old = {};
+    const copied = [];
+    walk(root, (e) => {
+      const boxes = e.name === "mc:AlternateContent" ? elems(e).map((k) => find(k, "w:txbxContent")[0]).filter(Boolean) : [];
+      if (boxes.length === 2 && serialize(boxes[0]) === serialize(boxes[1])) copied.push(boxes);
+    });
     let id = newId();
     events.filter((e) => e.number).forEach(({ field: f }, i) => {
-      const at = numbers2[i], a = parentOf(f.first), own = f.bookmarks.filter((b) => a.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
+      const at = numbers2[i], a = parentOf(f.first), own = ownMark(a, f);
       set(f, at.n);
       if (f.codes) f.codes.forEach((c, k) => {
         c.kids = k ? [] : [encode(" " + numberCode(at) + " ")];
@@ -454,10 +537,13 @@
       });
       let from = a.kids.indexOf(f.first);
       if (own) {
-        const start2 = a.kids.indexOf(own.start) + 1;
-        a.kids.splice(start2, from - start2);
-        from = start2;
+        const start2 = a.kids.indexOf(own.start) + 1, there = a.kids.slice(start2, from), stay = (k) => LAYOUT.indexOf(k.name) >= 0;
+        const first = there.findIndex((k) => typeof k !== "string" && !stay(k));
+        a.kids.splice(start2, there.length, ...there.filter(stay));
+        from = start2 + (first < 0 ? there : there.slice(0, first)).filter(stay).length;
       } else if (a === parentOf(f.last)) {
+        const start2 = a.kids.indexOf(chapterStart(a, f));
+        a.kids.splice(start2, from - start2, ...a.kids.slice(start2, from).filter((k) => LAYOUT.indexOf(k.name) >= 0));
         const typed = cutPrefix(a, f.first);
         if (typed) f.bookmarks.forEach((b) => {
           old[b.name] = typed;
@@ -476,9 +562,12 @@
     }));
     all.forEach((f) => {
       const m = /^\s*REF\s+"?([^\s"]+)/i.exec(f.code);
-      if (!m || !label[m[1]]) return;
+      if (!m || !label[m[1]] || ELSEWHERE.test(f.code)) return;
       set(f, label[m[1]]);
       if (old[m[1]]) cutPrefix(parentOf(f.first), f.first, old[m[1]]);
+    });
+    return () => copied.forEach(([from, to]) => {
+      to.kids = fragments(from.kids.map(serialize).join(""));
     });
   }
   var OPENERS = "([{<";
@@ -516,9 +605,9 @@
     walk(root, (e, p) => {
       if (e === f.first) parent = p;
     });
-    const own = f.bookmarks.filter((b) => parent.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name)).pop();
+    const own = ownMark(parent, f);
     const end = own && parent.kids.filter((k) => k.name === "w:bookmarkEnd" && attr(k, "w:id") === attr(own.start, "w:id"))[0];
-    return end ? { parent, first: own.start, last: end } : { parent, first: f.first, last: f.last };
+    return end ? { parent, first: own.start, last: end } : { parent, first: chapterStart(parent, f), last: f.last };
   }
   function textEvents(pkg) {
     const root = pkg.root("word/document.xml");
@@ -557,7 +646,7 @@
       if (e.name === "w:p" && !chain.some((c) => c.name === "w:txbxContent")) before.push({ e, xml: serialize(e), text: find(e, "w:t").map(textOf).join("") });
     });
     let n = 0;
-    refresh(pkg, root, null, wanted.map(({ prefix, code }) => {
+    const finish = refresh(pkg, root, null, wanted.map(({ prefix, code }) => {
       const start2 = +(/\\r\s*(\d+)/.exec(code) || [0, 0])[1];
       n = start2 || n + 1;
       return { prefix, start: start2, n };
@@ -568,21 +657,33 @@
       bracket(s.parent, s.first, s.last, brackets);
     });
     if (old !== brackets) {
-      all.filter((f) => /^\s*REF\s+"?Eq_/i.test(f.code)).forEach((f) => {
+      all.filter((f) => /^\s*REF\s+"?Eq_/i.test(f.code) && !ELSEWHERE.test(f.code)).forEach((f) => {
         const s = stretch(root, { first: f.first, last: f.last, bookmarks: [] });
         if (around(s.parent, s.first, s.last) === old) bracket(s.parent, s.first, s.last, brackets);
       });
     }
+    finish();
     return before.map(({ e, xml, text: words }, nth) => ({ nth, text: words, xml: serialize(e), same: serialize(e) === xml })).filter((p) => !p.same);
   }
+  function references(p) {
+    const found = {};
+    walk(p, (e) => e.attrs.forEach((a) => {
+      if (/^r:/.test(a[0]) || a[0] === "w:id" && /^w:(footnoteReference|endnoteReference|comment)/.test(e.name)) (found[e.name] = found[e.name] || []).push(a);
+    }));
+    return found;
+  }
+  var wordsOf = (source) => find(find(new FlatPackage(source).root("word/document.xml"), "w:p")[0], "w:t").map(textOf).join("");
   function swapParagraph(source, paragraph) {
     const { root } = parse(source.replace(/^\ufeff/, ""));
     const part = elems(root).filter((p) => attr(p, "pkg:name") === "/word/document.xml")[0];
     const body = child(elems(child(part, "pkg:xmlData"))[0], "w:body"), old = find(body, "w:p")[0], news = fragment(paragraph);
-    const ids = (p) => find(p, ["a:blip", "v:imagedata", "o:OLEObject", "w:hyperlink"]);
-    const from = ids(old);
-    ids(news).forEach((e, i) => {
-      if (from[i]) e.attrs = from[i].attrs;
+    const from = references(old), to = references(news);
+    Object.keys(to).concat(Object.keys(from)).forEach((name) => {
+      const there = from[name] || [], here = to[name] || [];
+      if (there.length === here.length) here.forEach((a, i) => {
+        a[1] = there[i][1];
+      });
+      else if (!/^w:commentRange/.test(name)) throw new EqError("err.changed");
     });
     const layout = child(old, "w:pPr");
     news.kids = (layout ? [layout] : []).concat(news.kids.filter((k) => k.name !== "w:pPr"));
@@ -799,10 +900,14 @@
     const jobs = changed.map((c) => {
       const p = paragraphs.items[c.nth];
       if (!p) throw new Refused("err.changed");
-      return { p, xml: c.xml, old: p.getOoxml() };
+      return { p, xml: c.xml, text: c.text, old: p.getOoxml() };
     });
     await context.sync();
-    for (let i = jobs.length - 1; i >= 0; i--) await insert(context, jobs[i].p.getRange("Content"), swapParagraph(jobs[i].old.value, jobs[i].xml));
+    if (jobs.some((j) => wordsOf(j.old.value) !== j.text)) throw new Refused("err.changed");
+    jobs.forEach((j) => {
+      j.made = swapParagraph(j.old.value, j.xml);
+    });
+    for (let i = jobs.length - 1; i >= 0; i--) await insert(context, jobs[i].p.getRange("Content"), jobs[i].made);
     await context.sync();
     return true;
   }

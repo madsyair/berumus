@@ -1492,7 +1492,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     return "EqSet_" + (chapter === null ? "x" : chapter) + "_" + (section === null ? "x" : section) + "_" + Math.floor(Math.random() * 2147483647).toString(36);
   };
   function readPoint(name) {
-    var m = /^EqSet_(\w+?)_(\w+?)_/.exec(name || ""),
+    var m = /^EqSet_(x|\d{1,6}|[A-Za-z])_(x|\d{1,6}|[A-Za-z])_/.exec(name || ""),
       value2 = function value2(s) {
         return s === "x" ? null : /^\d+$/.test(s) ? +s : s;
       };
@@ -1576,18 +1576,34 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       }
     }]);
   }();
+  var LARGEST = 256 << 20;
   var ZipPackage = function (_Package) {
     "use strict";
 
     function ZipPackage(data) {
       var _this2;
+      var largest = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : LARGEST;
       _classCallCheck(this, ZipPackage);
       _this2 = _callSuper(this, ZipPackage);
+      var names2 = [];
+      var total = 0;
       try {
-        _this2.files = unzipSync(data);
+        _this2.files = unzipSync(data, {
+          filter: function filter(f) {
+            names2.push([f.name, f.originalSize]);
+            return (total += Math.max(f.size, f.originalSize)) <= largest;
+          }
+        });
       } catch (e) {
         throw new EqError("err.notdocx");
       }
+      if (total > largest) throw new EqError("err.bigdocx");
+      if (names2.some(function (_ref4) {
+        var _ref5 = _slicedToArray(_ref4, 2),
+          name = _ref5[0],
+          size = _ref5[1];
+        return (_this2.files[name] || "").length !== size;
+      })) throw new EqError("err.notdocx");
       if (!_this2.files["[Content_Types].xml"] || !_this2.stories().length) throw new EqError("err.notdocx");
       return _this2;
     }
@@ -1626,14 +1642,14 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           this.docs[rels] = parse('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + PKG_REL + '"></Relationships>');
         }
         var root = this.root(rels),
-          used = {};
+          used2 = {};
         elems(root).forEach(function (r) {
-          used[attr(r, "Id")] = true;
+          used2[attr(r, "Id")] = true;
         });
         var id;
         do {
           id = "rIdEq" + ++this.counter;
-        } while (used[id]);
+        } while (used2[id]);
         root.kids.push(fragment('<Relationship Id="' + id + '" Type="' + OFFICE_REL + "/" + relType + '" Target="' + name.slice(5) + '"/>'));
         return id;
       }
@@ -1747,26 +1763,107 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     });
     return '<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">' + part("/_rels/.rels", relType, '<Relationships xmlns="' + PKG_REL + '">' + rel("rId1", "officeDocument", "word/document.xml") + "</Relationships>") + (rels ? part("/word/_rels/document.xml.rels", relType, '<Relationships xmlns="' + PKG_REL + '">' + rels + "</Relationships>") : "") + part("/word/document.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", "<w:document" + xmlns + "><w:body>" + body + "</w:body></w:document>") + files + "</pkg:package>";
   }
-  function walk(e, visit, above) {
+  function walk(e, visit, above, skip) {
     var chain = (above || []).concat([e]);
     elems(e).forEach(function (k) {
+      if (k.name === skip) return;
       visit(k, e, chain);
-      walk(k, visit, chain);
+      walk(k, visit, chain, skip);
     });
   }
+  var COPY = "mc:Fallback";
   function replace(parent, old, news) {
     var _parent$kids;
     var i2 = parent.kids.indexOf(old);
     (_parent$kids = parent.kids).splice.apply(_parent$kids, [i2, 1].concat(_toConsumableArray(news)));
   }
-  function oleOf(pkg, part, object) {
+  function objectBytes(pkg, part, object) {
     var ole = find(object, "o:OLEObject")[0];
     if (!ole || !/^(Equation|MathType)/i.test(attr(ole, "ProgID") || "")) return null;
     var file = pkg.target(part, attr(ole, "r:id"));
     return file && pkg.bytes(file) || null;
   }
+  var MADE_BY_LIBREOFFICE = /^mtmath:(?:\S* \S* ([0-9A-F]{6}))?[^\n]*\n([^]+)$/i;
+  var LARGEST_PICTURE = 8 << 20;
+  var PICTURES = ["v:imagedata", "a:blip", "asvg:svgBlip"];
+  var pictureId = function pictureId(e) {
+    return attr(e, "r:id") || attr(e, "r:embed");
+  };
+  function keptInPicture(pkg, part, e) {
+    var _iterator2 = _createForOfIteratorHelper(find(e, PICTURES)),
+      _step2;
+    try {
+      for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
+        var image = _step2.value;
+        var file = pkg.target(part, pictureId(image));
+        if (!file || !/\.(wmf|emf)$/i.test(file)) continue;
+        var seen = pkg.equationPictures = pkg.equationPictures || new Map();
+        if (!seen.has(file)) {
+          var bytes = pkg.bytes(file);
+          seen.set(file, bytes && bytes.length <= LARGEST_PICTURE && holds(bytes, "AppsMFCC") ? bytes : null);
+        }
+        if (seen.get(file)) return seen.get(file);
+      }
+    } catch (err) {
+      _iterator2.e(err);
+    } finally {
+      _iterator2.f();
+    }
+    return null;
+  }
+  function holds(bytes, word) {
+    var codes = Array.from(word, function (c) {
+      return c.charCodeAt(0);
+    });
+    var _loop2 = function _loop2(i2) {
+        if (codes.every(function (c, k) {
+          return bytes[i2 + k] === c;
+        })) return {
+          v: true
+        };
+      },
+      _ret2;
+    for (var i2 = bytes.indexOf(codes[0]); i2 >= 0; i2 = bytes.indexOf(codes[0], i2 + 1)) {
+      _ret2 = _loop2(i2);
+      if (_ret2) return _ret2.v;
+    }
+    return false;
+  }
+  function keptInWords(e) {
+    if (e.name !== "w:drawing") return null;
+    var _iterator3 = _createForOfIteratorHelper(find(e, ["wp:docPr", "pic:cNvPr"])),
+      _step3;
+    try {
+      for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
+        var x2 = _step3.value;
+        var m = MADE_BY_LIBREOFFICE.exec(attr(x2, "descr") || "");
+        if (m) return {
+          latex: m[2],
+          color: m[1]
+        };
+      }
+    } catch (err) {
+      _iterator3.e(err);
+    } finally {
+      _iterator3.f();
+    }
+    return null;
+  }
+  function equationIn(pkg, part, e) {
+    var bytes = objectBytes(pkg, part, e) || keptInPicture(pkg, part, e);
+    if (bytes) return function () {
+      return parseOle(bytes);
+    };
+    var kept = keptInWords(e);
+    return kept && function () {
+      return coloured(fromLatex(kept.latex), {
+        color: kept.color === "000000" ? null : kept.color
+      });
+    };
+  }
+  var FRAMES = ["w:txbxContent", "v:group", "wpg:wgp", "wpc:wpc"];
   var isObject = function isObject(e) {
-    return e.name === "w:object" || e.name === "w:pict";
+    return e.name === "w:object" || (e.name === "w:pict" || e.name === "w:drawing") && !find(e, FRAMES).length && find(e, ["v:imagedata", "a:blip"]).length < 2;
   };
   var isEquationObject = function isEquationObject(e) {
     return isObject(e) && find(e, "o:OLEObject").some(function (o) {
@@ -1774,6 +1871,16 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     });
   };
   var LAYOUT = ["w:pPr", "w:bookmarkStart", "w:bookmarkEnd", "w:proofErr", "w:permStart", "w:permEnd", "w:commentRangeStart", "w:commentRangeEnd"];
+  var MARKS2 = ["w:bookmarkStart", "w:commentRangeStart", "w:commentRangeEnd", "w:commentReference", "w:footnoteReference", "w:endnoteReference", "w:permStart", "w:permEnd"];
+  var hasMarks = function hasMarks(math, tracked) {
+    return find(math, tracked ? MARKS2.concat("w:ins", "w:del", "w:moveFrom", "w:moveTo") : MARKS2).some(function (e) {
+      return attr(e, "w:name") !== "_GoBack";
+    });
+  };
+  var unmarked = function unmarked(math) {
+    if (hasMarks(math, true)) throw new EqError("err.marks");
+    return math;
+  };
   var blank = function blank(k) {
     return k.name === "w:r" && elems(k).every(function (x2) {
       return x2.name === "w:rPr" || x2.name === "w:lastRenderedPageBreak" || x2.name === "w:t" && !_textOf(x2).trim();
@@ -1793,7 +1900,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     var inner = elems(k).filter(function (x2) {
       return x2.name !== "w:rPr";
     });
-    return inner.length === 1 && isObject(inner[0]) && oleOf(pkg, part, inner[0]) ? k : null;
+    return inner.length === 1 && isObject(inner[0]) && equationIn(pkg, part, inner[0]) ? k : null;
   }
   function fields(root) {
     var out = [],
@@ -1856,7 +1963,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           return marks2[k].texts.push(e);
         });
       }
-    });
+    }, null, COPY);
     return out.filter(function (f) {
       return f.done;
     });
@@ -1924,7 +2031,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           });
         });
       }
-    });
+    }, null, COPY);
     return out;
   }
   function listKind(pkg, id, level) {
@@ -1964,9 +2071,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         kind: "word",
         display: parent.name === "m:oMathPara"
       };else if (isObject(e)) {
-        var ole = oleOf(pkg, part, e);
-        if (ole) found = {
-          tree: parseOle(ole),
+        var read = equationIn(pkg, part, e);
+        if (read) found = {
+          tree: read(),
           kind: "mathtype"
         };
       }
@@ -2012,7 +2119,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     return s ? run('<w:t xml:space="preserve">' + encode(s) + "</w:t>") : "";
   };
   var field = function field(code, result) {
-    return run('<w:fldChar w:fldCharType="begin"/>') + run('<w:instrText xml:space="preserve"> ' + code + " </w:instrText>") + run('<w:fldChar w:fldCharType="separate"/>') + run("<w:t>" + encode("" + result) + "</w:t>") + run('<w:fldChar w:fldCharType="end"/>');
+    return run('<w:fldChar w:fldCharType="begin"/>') + run('<w:instrText xml:space="preserve"> ' + encode(code) + " </w:instrText>") + run('<w:fldChar w:fldCharType="separate"/>') + run("<w:t>" + encode("" + result) + "</w:t>") + run('<w:fldChar w:fldCharType="end"/>');
   };
   var PLAIN = {
     left: false,
@@ -2024,14 +2131,17 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     return "SEQ " + SEQUENCE + " \\* ARABIC" + (at.start || at.restart ? " \\r " + (at.start || 1) : "");
   };
   function numberMarkup(at, bookmark, id, format) {
-    var _ref4 = format || PLAIN,
-      brackets = _ref4.brackets;
+    var _ref6 = format || PLAIN,
+      brackets = _ref6.brackets;
     return text(brackets[0]) + '<w:bookmarkStart w:id="' + id + '" w:name="' + bookmark + '"/>' + text(at.prefix) + field(numberCode(at), at.n) + '<w:bookmarkEnd w:id="' + id + '"/>' + text(brackets[1]);
   }
   var referenceMarkup = function referenceMarkup(label, bookmark, format) {
-    var _ref5 = format || PLAIN,
-      brackets = _ref5.brackets;
+    var _ref7 = format || PLAIN,
+      brackets = _ref7.brackets;
     return text(brackets[0]) + field("REF " + bookmark + " \\h", label) + text(brackets[1]);
+  };
+  var isName = function isName(s) {
+    return /^[^\s\x00-\x1f!-\/:-@[-^`{-~]+$/.test(s);
   };
   var newBookmark = function newBookmark() {
     return "Eq_" + Math.floor(Math.random() * 2147483647).toString(36);
@@ -2041,19 +2151,19 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
   };
   function nextNumber(pkg, format) {
     var root = pkg.root("word/document.xml"),
-      _ref6 = format || PLAIN,
-      by = _ref6.by,
-      separator = _ref6.separator;
+      _ref8 = format || PLAIN,
+      by = _ref8.by,
+      separator = _ref8.separator;
     return countNumbers((root ? numberEvents(pkg, root) : []).concat([{
       number: true
     }]), by, separator).numbers.pop();
   }
   var latexIn = function latexIn(pkg, part, box) {
     var math = find(box, "m:oMath")[0],
-      obj = math ? null : find(box, ["w:object", "w:pict"])[0];
+      obj = math ? null : find(box, ["w:object", "w:pict", "w:drawing"])[0];
     try {
-      var ole = obj && oleOf(pkg, part, obj);
-      return math ? toLatex(fromOmml(math)) : ole ? toLatex(parseOle(ole)) : "";
+      var read = obj && equationIn(pkg, part, obj);
+      return math ? toLatex(fromOmml(math)) : read ? toLatex(read()) : "";
     } catch (e) {
       return "";
     }
@@ -2077,7 +2187,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       var kind = e.name === "m:oMath" ? "word" : isEquationObject(e) ? "mathtype" : null;
       if (!kind) return;
       var nth = count[kind]++;
-      if (kind === "mathtype" && !oleOf(pkg, part, e)) return;
+      if (kind === "mathtype" && !equationIn(pkg, part, e)) return;
       var box = chain.filter(function (c) {
         return c.name === "w:tr";
       }).pop();
@@ -2089,9 +2199,12 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           return find(b, ["w:r", "w:fldSimple"]).indexOf(x2.first) >= 0;
         })[0];
       }).filter(Boolean)[0];
-      var mark = f && f.bookmarks.filter(function (b) {
+      var marks2 = f ? f.bookmarks.filter(function (b) {
         return b.name !== "_GoBack";
-      }).pop();
+      }) : [];
+      var mark = marks2.filter(function (b) {
+        return /^((\d+|[A-Z])[.-]){0,2}\d+$/.test(joinText(b.texts));
+      }).pop() || marks2.pop();
       out.push({
         latex: latexIn(pkg, part, {
           name: "",
@@ -2102,7 +2215,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         nth: nth,
         paragraph: paragraph,
         number: f ? mark && joinText(mark.texts) || joinText(f.texts) : "",
-        bookmark: mark ? mark.name : null
+        bookmark: mark && isName(mark.name) ? mark.name : null
       });
     });
     return out;
@@ -2111,9 +2224,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     var at = parent.kids.indexOf(e),
       runs = parent.kids.map(function (k, i2) {
         return [k, Math.abs(i2 - at)];
-      }).filter(function (_ref7) {
-        var _ref8 = _slicedToArray(_ref7, 1),
-          k = _ref8[0];
+      }).filter(function (_ref9) {
+        var _ref0 = _slicedToArray(_ref9, 1),
+          k = _ref0[0];
         return k.name === "w:r";
       }).sort(function (a, b) {
         return a[1] - b[1];
@@ -2173,6 +2286,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     };
     return [make2(r.kids.slice(0, i2)), make2(r.kids.slice(i2 + 1))];
   }
+  var used = function used(e) {
+    return find(e, ["o:OLEObject"].concat(PICTURES)).map(pictureId);
+  };
   var newResult = function newResult() {
     return {
       done: 0,
@@ -2220,16 +2336,16 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         if (isObject(e) && parent.name === "w:r") jobs.push([e, parent, chain]);
       });
       var ids = [];
-      jobs.forEach(function (_ref9) {
-        var _ref0 = _slicedToArray(_ref9, 3),
-          obj = _ref0[0],
-          r = _ref0[1],
-          chain = _ref0[2];
+      jobs.forEach(function (_ref1) {
+        var _ref10 = _slicedToArray(_ref1, 3),
+          obj = _ref10[0],
+          r = _ref10[1],
+          chain = _ref10[2];
         var markup;
         try {
-          var ole = oleOf(pkg, part, obj);
-          if (!ole) return;
-          markup = toOmml(parseOle(ole), lookOf(child(r, "w:rPr"), look2));
+          var read = equationIn(pkg, part, obj);
+          if (!read) return;
+          markup = toOmml(read(), lookOf(child(r, "w:rPr"), look2));
         } catch (e) {
           fail(result, "MathType", e);
           return;
@@ -2244,9 +2360,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           before = _splitRun2[0],
           after = _splitRun2[1];
         var math = fragment(alone ? "<m:oMathPara>" + markup + "</m:oMathPara>" : markup);
-        find(obj, ["o:OLEObject", "v:imagedata"]).forEach(function (x2) {
-          return ids.push(attr(x2, "r:id"));
-        });
+        _callSpread(ids.push, ids, _toConsumableArray(used(obj)));
         replace(holder, now, [before, math, after].filter(Boolean));
         result.done++;
       });
@@ -2264,11 +2378,11 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       walk(pkg.root(part), function (e, parent, chain) {
         if (e.name === "m:oMathPara" || e.name === "m:oMath" && parent.name !== "m:oMathPara") jobs.push([e, parent, chain]);
       });
-      jobs.forEach(function (_ref1) {
-        var _ref10 = _slicedToArray(_ref1, 3),
-          e = _ref10[0],
-          parent = _ref10[1],
-          chain = _ref10[2];
+      jobs.forEach(function (_ref11) {
+        var _ref12 = _slicedToArray(_ref11, 3),
+          e = _ref12[0],
+          parent = _ref12[1],
+          chain = _ref12[2];
         var p = chain.filter(function (c) {
             return c.name === "w:p";
           }).pop(),
@@ -2283,7 +2397,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
               }),
               text2 = textSize(sizeOf, e, parent, p);
             var size = own.length && own.indexOf(text2) < 0 ? own[0] : text2,
-              tree = fromOmml(math, size);
+              tree = fromOmml(unmarked(math), size);
             if (!tree.items.length) return;
             runs.push([picture2(tree, size, !display, look2), writeOle(tree, !display, size)]);
           });
@@ -2292,15 +2406,17 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           return;
         }
         var news = [];
-        runs.forEach(function (_ref11, i2) {
-          var _ref12 = _slicedToArray(_ref11, 2),
-            pic = _ref12[0],
-            ole = _ref12[1];
+        runs.forEach(function (_ref13, i2) {
+          var _ref14 = _slicedToArray(_ref13, 2),
+            pic = _ref14[0],
+            ole = _ref14[1];
           if (i2) news.push(fragment(run("<w:br/>")));
           news.push(fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", ole, "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), ++n)));
           result.done++;
         });
-        if (display && p) {
+        if (display && p && !find(p, "w:t").some(function (t) {
+          return _textOf(t).trim();
+        })) {
           var jc = find(e, "m:jc")[0],
             v = jc ? attr(jc, "m:val") : "";
           setJustify(p, v === "left" || v === "right" ? v : "center");
@@ -2456,23 +2572,21 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         var word = e.name === "m:oMathPara" || e.name === "m:oMath" && parent.name !== "m:oMathPara";
         if (only2 !== "mathtype" && word || only2 !== "word" && isObject(e) && parent.name === "w:r") jobs.push([e, parent, chain]);
       });
-      jobs.forEach(function (_ref13) {
-        var _ref14 = _slicedToArray(_ref13, 3),
-          e = _ref14[0],
-          parent = _ref14[1],
-          chain = _ref14[2];
+      jobs.forEach(function (_ref15) {
+        var _ref16 = _slicedToArray(_ref15, 3),
+          e = _ref16[0],
+          parent = _ref16[1],
+          chain = _ref16[2];
         try {
           if (isObject(e)) {
-            var ole = oleOf(pkg, part, e);
-            if (!ole) return;
-            var latex = toLatex(parseOle(ole)),
+            var read = equationIn(pkg, part, e);
+            if (!read) return;
+            var latex = toLatex(read()),
               p = chain.filter(function (c) {
                 return c.name === "w:p";
               }).pop();
             var alone = p && displayEquation(pkg, part, p) === parent;
-            find(e, ["o:OLEObject", "v:imagedata"]).forEach(function (x2) {
-              return ids.push(attr(x2, "r:id"));
-            });
+            _callSpread(ids.push, ids, _toConsumableArray(used(e)));
             replace(parent, e, fragments('<w:t xml:space="preserve">' + encode(wrap(latex, marks2, alone)) + "</w:t>"));
             var rpr = child(parent, "w:rPr");
             if (rpr) rpr.kids = rpr.kids.filter(function (k) {
@@ -2487,7 +2601,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
               return c.name === "w:p";
             }).pop());
             var s = list.map(function (x2) {
-              return toLatex(fromOmml(x2, size));
+              return toLatex(fromOmml(unmarked(x2), size));
             }).filter(Boolean).map(function (x2) {
               return wrap(x2, marks2, display);
             }).join(" ");
@@ -2495,13 +2609,14 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           }
           result.done++;
         } catch (err2) {
-          fail(result, "MathType", err2);
+          fail(result, isObject(e) ? "MathType" : _textOf(e).slice(0, 40), err2);
         }
       });
       pkg.prune(part, ids);
     });
     return result;
   }
+  var FIRST = ["w:pStyle", "w:keepNext", "w:keepLines", "w:pageBreakBefore"];
   function numberAll(pkg, format) {
     format = format || PLAIN;
     var result = newResult(),
@@ -2540,7 +2655,11 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           prefix: "",
           n: 0
         }, newBookmark(), id++, format), format.left, width > 0 ? width : null));
-        find(table, "w:p")[1].kids.push(fragment(markup));
+        var cell = find(table, "w:p")[1],
+          layout = child(cell, "w:pPr");
+        p.kids.forEach(function (k) {
+          if (k === eq) cell.kids.push(fragment(markup));else if (LAYOUT.indexOf(k.name) > 0 && k.name !== "w:proofErr") cell.kids.push(k);
+        });
         var ppr = child(p, "w:pPr"),
           last2 = ppr && child(ppr, "w:sectPr");
         var next = elems(parent)[elems(parent).indexOf(p) + 1];
@@ -2554,18 +2673,18 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
             kids: [last2]
           }]
         });else if (!next || next.name !== "w:p") news.push(fragment("<w:p/>"));
-        elems(p).filter(function (k) {
-          return /^w:bookmark/.test(k.name);
-        }).forEach(function (k) {
-          return find(table, "w:p")[1].kids.push(k);
-        });
+        if (ppr) layout.kids = elems(ppr).filter(function (k) {
+          return FIRST.indexOf(k.name) >= 0;
+        }).concat(layout.kids, elems(ppr).filter(function (k) {
+          return k.name === "w:rPr";
+        }));
         replace(parent, p, news);
         result.done++;
       });
     };
     _place(body);
     declare(pkg, part);
-    refresh(pkg, root, format);
+    refresh(pkg, root, format)();
     return result;
   }
   function cutPrefix(parent, first, only2) {
@@ -2578,6 +2697,54 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     t.kids = [encode(_textOf(t).slice(0, -m[2].length))];
     return m[2];
   }
+  function chapterStart(parent, f) {
+    var kids = parent.kids,
+      all = /\\s\b/i.test(f.code) ? fields(parent).filter(function (x2) {
+        return /^\s*STYLEREF\s/i.test(x2.code);
+      }) : [];
+    var start2 = f.first;
+    var _loop3 = function _loop3() {
+        var before = kids.slice(0, kids.indexOf(start2)).filter(function (k) {
+            return typeof k !== "string" && LAYOUT.indexOf(k.name) < 0;
+          }),
+          sign = before.pop(),
+          last2 = before.pop();
+        var chapter = sign && last2 && sign.name === "w:r" && /^\s*[.:\u2013\u2014-]\s*$/.test(find(sign, "w:t").map(_textOf).join("")) && elems(sign).every(function (x2) {
+          return x2.name === "w:rPr" || x2.name === "w:t";
+        }) && all.filter(function (x2) {
+          return x2.last === last2 && kids.indexOf(x2.first) >= 0;
+        })[0];
+        if (!chapter) return {
+          v: start2
+        };
+        start2 = chapter.first;
+      },
+      _ret3;
+    for (;;) {
+      _ret3 = _loop3();
+      if (_ret3) return _ret3.v;
+    }
+  }
+  function ownMark(parent, f) {
+    return f.bookmarks.filter(function (b) {
+      var from = parent.kids.indexOf(b.start);
+      if (from < 0 || !/^Eq_/.test(b.name)) return false;
+      var between = parent.kids.slice(from + 1, parent.kids.indexOf(chapterStart(parent, f))).filter(function (k) {
+        return typeof k !== "string" && LAYOUT.indexOf(k.name) < 0;
+      });
+      var inside = {
+        name: "",
+        attrs: [],
+        kids: between
+      };
+      return /^\s*((\d{1,6}|[A-Z])[.-]){0,2}\s*$/.test(find(inside, "w:t").map(_textOf).join("")) && between.every(function (k) {
+        return k.name === "w:r" && elems(k).every(function (x2) {
+          return x2.name === "w:rPr" || x2.name === "w:t";
+        });
+      });
+    })[0];
+  }
+  var ELSEWHERE = /\\[pnrw]\b/i;
   function refresh(pkg, root, format, wanted) {
     var set2 = function set2(f, v) {
       return f.texts.forEach(function (t, i2) {
@@ -2597,16 +2764,21 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       numbers = wanted || countNumbers(events, format.by, format.separator).numbers,
       label = {},
       old = {};
+    var copied = [];
+    walk(root, function (e) {
+      var boxes = e.name === "mc:AlternateContent" ? elems(e).map(function (k) {
+        return find(k, "w:txbxContent")[0];
+      }).filter(Boolean) : [];
+      if (boxes.length === 2 && serialize(boxes[0]) === serialize(boxes[1])) copied.push(boxes);
+    });
     var id = newId();
     events.filter(function (e) {
       return e.number;
-    }).forEach(function (_ref15, i2) {
-      var f = _ref15.field;
+    }).forEach(function (_ref17, i2) {
+      var f = _ref17.field;
       var at = numbers[i2],
         a = parentOf(f.first),
-        own = f.bookmarks.filter(function (b) {
-          return a.kids.indexOf(b.start) >= 0 && /^Eq_/.test(b.name);
-        }).pop();
+        own = ownMark(a, f);
       set2(f, at.n);
       if (f.codes) f.codes.forEach(function (c, k) {
         c.kids = k ? [] : [encode(" " + numberCode(at) + " ")];
@@ -2617,10 +2789,23 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       });
       var from = a.kids.indexOf(f.first);
       if (own) {
-        var start2 = a.kids.indexOf(own.start) + 1;
-        a.kids.splice(start2, from - start2);
-        from = start2;
+        var _a$kids;
+        var start2 = a.kids.indexOf(own.start) + 1,
+          there = a.kids.slice(start2, from),
+          stay = function stay(k) {
+            return LAYOUT.indexOf(k.name) >= 0;
+          };
+        var first = there.findIndex(function (k) {
+          return typeof k !== "string" && !stay(k);
+        });
+        _callSpread((_a$kids = a.kids).splice, _a$kids, [start2, there.length].concat(_toConsumableArray(there.filter(stay))));
+        from = start2 + (first < 0 ? there : there.slice(0, first)).filter(stay).length;
       } else if (a === parentOf(f.last)) {
+        var _a$kids2;
+        var _start = a.kids.indexOf(chapterStart(a, f));
+        _callSpread((_a$kids2 = a.kids).splice, _a$kids2, [_start, from - _start].concat(_toConsumableArray(a.kids.slice(_start, from).filter(function (k) {
+          return LAYOUT.indexOf(k.name) >= 0;
+        }))));
         var typed2 = cutPrefix(a, f.first);
         if (typed2) f.bookmarks.forEach(function (b) {
           old[b.name] = typed2;
@@ -2641,12 +2826,26 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     });
     all.forEach(function (f) {
       var m = /^\s*REF\s+"?([^\s"]+)/i.exec(f.code);
-      if (!m || !label[m[1]]) return;
+      if (!m || !label[m[1]] || ELSEWHERE.test(f.code)) return;
       set2(f, label[m[1]]);
       if (old[m[1]]) cutPrefix(parentOf(f.first), f.first, old[m[1]]);
     });
+    return function () {
+      return copied.forEach(function (_ref18) {
+        var _ref19 = _slicedToArray(_ref18, 2),
+          from = _ref19[0],
+          to = _ref19[1];
+        to.kids = fragments(from.kids.map(serialize).join(""));
+      });
+    };
   }
   function formatAll(pkg, look2, picture2) {
+    return remakeObjects(pkg, look2, picture2, false);
+  }
+  function restorePictures(pkg, picture2) {
+    return remakeObjects(pkg, {}, picture2, true);
+  }
+  function remakeObjects(pkg, look2, picture2, lost) {
     var result = newResult(),
       sizeOf = sizes(pkg);
     var n = 5e4;
@@ -2654,8 +2853,14 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       var jobs = [],
         ids = [];
       walk(pkg.root(part), function (e, parent, chain) {
-        if (e.name === "m:oMath") {
+        if (lost) {
+          if (isObject(e) && parent.name === "w:r" && !objectBytes(pkg, part, e)) jobs.push([e, parent, chain]);
+        } else if (e.name === "m:oMath") {
           if (look2.letters || look2.sup || look2.sub) {
+            if (hasMarks(e, true)) {
+              fail(result, _textOf(e).slice(0, 40), new EqError("err.marks"));
+              return;
+            }
             var old = find(e, "w:rPr").filter(function (x2) {
               return child(x2, "w:sz") || child(x2, "w:color");
             })[0];
@@ -2670,15 +2875,15 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
           result.done++;
         } else if (isObject(e) && (look2.size || look2.letters || look2.sup || look2.sub || look2.color || hasFont(look2.font)) && parent.name === "w:r") jobs.push([e, parent, chain]);
       });
-      jobs.forEach(function (_ref16) {
-        var _ref17 = _slicedToArray(_ref16, 3),
-          obj = _ref17[0],
-          r = _ref17[1],
-          chain = _ref17[2];
+      jobs.forEach(function (_ref20) {
+        var _ref21 = _slicedToArray(_ref20, 3),
+          obj = _ref21[0],
+          r = _ref21[1],
+          chain = _ref21[2];
         try {
-          var ole = oleOf(pkg, part, obj);
-          if (!ole) return;
-          var tree = coloured(dress(parseOle(ole), look2), look2, true),
+          var read = equationIn(pkg, part, obj);
+          if (!read) return;
+          var tree = coloured(dress(read(), look2), look2, true),
             p = chain.filter(function (c) {
               return c.name === "w:p";
             }).pop();
@@ -2686,9 +2891,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
             size = look2.size || sizeOf(child(r, "w:rPr"), p),
             pic = picture2(tree, size, inline, look2);
           var made2 = fragment(objectRun(pic, pkg.add(part, "embeddings", "oleObjectEq", "bin", "application/vnd.openxmlformats-officedocument.oleObject", writeOle(tree, inline, size), "oleObject"), pkg.add(part, "media", "imageEq", "wmf", "image/x-wmf", pic.wmf, "image"), ++n));
-          find(obj, ["o:OLEObject", "v:imagedata"]).forEach(function (x2) {
-            return ids.push(attr(x2, "r:id"));
-          });
+          _callSpread(ids.push, ids, _toConsumableArray(used(obj)));
           var rpr = child(r, "w:rPr"),
             lower = child(made2, "w:rPr");
           replace(r, obj, [child(made2, "w:object")]);
@@ -2719,8 +2922,8 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       return walk(pkg.root(part), function (e) {
         try {
           if (e.name === "m:oMath") out.push(fromOmml(e));else if (isObject(e)) {
-            var ole = oleOf(pkg, part, e);
-            if (ole) out.push(parseOle(ole));
+            var read = equationIn(pkg, part, e);
+            if (read) out.push(read());
           }
         } catch (err2) {
           if (!err2.isEq) throw err2;
@@ -2730,10 +2933,10 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     return out;
   }
   var SLOT = "□";
-  var PALETTE = [["structures", String.raw(_templateObject || (_templateObject = _taggedTemplateLiteral([void 0], ["\n    \\frac{\u25A1}{\u25A1}\n    {\u25A1}/{\u25A1}\n    \u25A1^{\u25A1}\n    \u25A1_{\u25A1}\n    \u25A1_{\u25A1}^{\u25A1}\n    {}_{\u25A1}^{\u25A1}\u25A1\n    \\sqrt{\u25A1}\n    \\sqrt[\u25A1]{\u25A1}\n    \\begin{cases}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{cases}\n    \\begin{aligned}\u25A1 &= \u25A1 \\\\ &= \u25A1\\end{aligned}\n    \\overset{\u25A1}{\u25A1}\n    \\underset{\u25A1}{\u25A1}\n    \\tfrac{\u25A1}{\u25A1}\n    \\begin{gathered}\u25A1 \\\\ \u25A1\\end{gathered}\n    \\begin{array}{ll}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{array}\n    \\boxed{\u25A1}\n    \\cancel{\u25A1}\n    \\bcancel{\u25A1}\n    \\xcancel{\u25A1}\n    \\sout{\u25A1}"])))], ["brackets", String.raw(_templateObject2 || (_templateObject2 = _taggedTemplateLiteral([void 0], ["\n    \\left(\u25A1\\right)\n    \\left[\u25A1\\right]\n    \\left\\{\u25A1\\right\\}\n    \\left|\u25A1\\right|\n    \\left\\|\u25A1\\right\\|\n    \\left\\langle \u25A1\\right\\rangle\n    \\left\\lfloor \u25A1\\right\\rfloor\n    \\left\\lceil \u25A1\\right\\rceil\n    \\binom{\u25A1}{\u25A1}\n    \\overbrace{\u25A1}^{\u25A1}\n    \\underbrace{\u25A1}_{\u25A1}\n    \\left.\u25A1\\right|_{\u25A1}\n    \\left[\u25A1\\right)\n    \\left(\u25A1\\right]\n    \\left\\llbracket \u25A1\\right\\rrbracket\n    \\left\\{\u25A1\\middle|\u25A1\\right\\}\n    \\left\\langle \u25A1\\middle|\u25A1\\right\\rangle\n    \\left\\{\u25A1\\right.\n    \\left.\u25A1\\right\\}\n    \\overbracket{\u25A1}^{\u25A1}\n    \\underbracket{\u25A1}_{\u25A1}"])))], ["sums", String.raw(_templateObject3 || (_templateObject3 = _taggedTemplateLiteral(["\n    sum_{\u25A1}^{\u25A1}\u25A1\n    sum_{\u25A1}\u25A1\n    prod_{\u25A1}^{\u25A1}\u25A1\n    coprod_{\u25A1}^{\u25A1}\u25A1\n    int \u25A1,d\u25A1\n    int_{\u25A1}^{\u25A1}\u25A1,d\u25A1\n    iint_{\u25A1}\u25A1\n    iiint_{\u25A1}\u25A1\n    oint_{\u25A1}\u25A1\n    oiint_{\u25A1}\u25A1\n    intlimits_{\u25A1}^{\u25A1}\u25A1,d\u25A1\n    oiiint_{\u25A1}\u25A1\n    ointclockwise_{\u25A1}\u25A1\n    ointctrclockwise_{\u25A1}\u25A1\n    \bigoplus_{\u25A1}^{\u25A1}\u25A1\n    \bigotimes_{\u25A1}^{\u25A1}\u25A1\n    \bigodot_{\u25A1}^{\u25A1}\u25A1\n    \bigvee_{\u25A1}^{\u25A1}\u25A1\n    \bigwedge_{\u25A1}^{\u25A1}\u25A1\n    \bigcup_{\u25A1}^{\u25A1}\u25A1\n    \bigcap_{\u25A1}^{\u25A1}\u25A1\n    lim_{\u25A1\to\u25A1}\u25A1\n    lim_{\u25A1\toinfty}\u25A1\n    max_{\u25A1}\u25A1\n    min_{\u25A1}\u25A1\n    \frac{d\u25A1}{d\u25A1}\n    \frac{partial \u25A1}{partial \u25A1}\n    \frac{d^{2}\u25A1}{d\u25A1^{2}}\n    \nabla \u25A1\n    log_{\u25A1}\u25A1\n    ln \u25A1\n    sup_{\u25A1}\u25A1\n    inf_{\u25A1}\u25A1\n    limsup_{\u25A1}\u25A1\n    liminf_{\u25A1}\u25A1\n    sin \u25A1\n    cos \u25A1\n    \tan \u25A1\n    exp \u25A1\n    log \u25A1\n"], ["\n    \\sum_{\u25A1}^{\u25A1}\u25A1\n    \\sum_{\u25A1}\u25A1\n    \\prod_{\u25A1}^{\u25A1}\u25A1\n    \\coprod_{\u25A1}^{\u25A1}\u25A1\n    \\int \u25A1\\,d\u25A1\n    \\int_{\u25A1}^{\u25A1}\u25A1\\,d\u25A1\n    \\iint_{\u25A1}\u25A1\n    \\iiint_{\u25A1}\u25A1\n    \\oint_{\u25A1}\u25A1\n    \\oiint_{\u25A1}\u25A1\n    \\int\\limits_{\u25A1}^{\u25A1}\u25A1\\,d\u25A1\n    \\oiiint_{\u25A1}\u25A1\n    \\ointclockwise_{\u25A1}\u25A1\n    \\ointctrclockwise_{\u25A1}\u25A1\n    \\bigoplus_{\u25A1}^{\u25A1}\u25A1\n    \\bigotimes_{\u25A1}^{\u25A1}\u25A1\n    \\bigodot_{\u25A1}^{\u25A1}\u25A1\n    \\bigvee_{\u25A1}^{\u25A1}\u25A1\n    \\bigwedge_{\u25A1}^{\u25A1}\u25A1\n    \\bigcup_{\u25A1}^{\u25A1}\u25A1\n    \\bigcap_{\u25A1}^{\u25A1}\u25A1\n    \\lim_{\u25A1\\to\u25A1}\u25A1\n    \\lim_{\u25A1\\to\\infty}\u25A1\n    \\max_{\u25A1}\u25A1\n    \\min_{\u25A1}\u25A1\n    \\frac{d\u25A1}{d\u25A1}\n    \\frac{\\partial \u25A1}{\\partial \u25A1}\n    \\frac{d^{2}\u25A1}{d\u25A1^{2}}\n    \\nabla \u25A1\n    \\log_{\u25A1}\u25A1\n    \\ln \u25A1\n    \\sup_{\u25A1}\u25A1\n    \\inf_{\u25A1}\u25A1\n    \\limsup_{\u25A1}\u25A1\n    \\liminf_{\u25A1}\u25A1\n    \\sin \u25A1\n    \\cos \u25A1\n    \\tan \u25A1\n    \\exp \u25A1\n    \\log \u25A1\n"])))], ["matrices", String.raw(_templateObject4 || (_templateObject4 = _taggedTemplateLiteral(["\n    \begin{pmatrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{pmatrix}\n    \begin{bmatrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{bmatrix}\n    \begin{vmatrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{vmatrix}\n    \begin{matrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{matrix}\n    \begin{pmatrix}\u25A1 \\ \u25A1end{pmatrix}\n    \begin{pmatrix}\u25A1 & \u25A1end{pmatrix}\n    \begin{pmatrix}\u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1end{pmatrix}\n    \begin{bmatrix}\u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1end{bmatrix}\n    \begin{vmatrix}\u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1end{vmatrix}\n    \begin{pmatrix}\u25A1 & cdots & \u25A1 \\ \x0Bdots & ddots & \x0Bdots \\ \u25A1 & cdots & \u25A1end{pmatrix}"], ["\n    \\begin{pmatrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{pmatrix}\n    \\begin{bmatrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{bmatrix}\n    \\begin{vmatrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{vmatrix}\n    \\begin{matrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{matrix}\n    \\begin{pmatrix}\u25A1 \\\\ \u25A1\\end{pmatrix}\n    \\begin{pmatrix}\u25A1 & \u25A1\\end{pmatrix}\n    \\begin{pmatrix}\u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1\\end{pmatrix}\n    \\begin{bmatrix}\u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1\\end{bmatrix}\n    \\begin{vmatrix}\u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1\\end{vmatrix}\n    \\begin{pmatrix}\u25A1 & \\cdots & \u25A1 \\\\ \\vdots & \\ddots & \\vdots \\\\ \u25A1 & \\cdots & \u25A1\\end{pmatrix}"])))], ["operators", String.raw(_templateObject5 || (_templateObject5 = _taggedTemplateLiteral([void 0], ["\n    +\n    -\n    \\pm\n    \\mp\n    \\times\n    \\cdot\n    \\div\n    \\ast\n    \\circ\n    \\oplus\n    \\ominus\n    \\otimes\n    \\odot\n    \\cap\n    \\cup\n    \\setminus\n    \\wedge\n    \\vee\n    \\neg\n    \\forall\n    \\exists\n    \\nexists\n    \\infty\n    \\partial\n    \\nabla\n    \\emptyset\n    \\angle\n    \\degree\n    \\prime\n    \\ldots\n    \\cdots\n    \\vdots\n    \\ddots\n    \\hbar\n    \\ell\n    \\bullet\n    \\star\n    \\bigcirc\n    \\sqcap\n    \\sqcup\n    \\uplus\n    \\amalg\n    \\wr\n    \\oslash\n    \\boxplus\n    \\boxminus\n    \\boxtimes\n    \\boxdot\n    \\circledast\n    \\circledcirc\n    \\circleddash\n    \\dotplus\n    \\Cap\n    \\Cup\n    \\barwedge\n    \\veebar\n    \\curlyvee\n    \\curlywedge\n    \\divideontimes\n    \\ltimes\n    \\rtimes\n    \\leftthreetimes\n    \\rightthreetimes\n    \\intercal\n    \\triangleleft\n    \\triangleright\n    \\bigtriangleup\n    \\bigtriangledown\n    \\dagger\n    \\ddagger\n    \\diamond\n    \\surd"])))], ["relations", String.raw(_templateObject6 || (_templateObject6 = _taggedTemplateLiteral(["\n    =\n    \neq\n    <\n    >\n    leq\n    geq\n    approx\n    equiv\n    sim\n    simeq\n    cong\n    propto\n    ll\n    gg\n    in\n    \notin\n    \ni\n    subset\n    supset\n    subseteq\n    supseteq\n    \nsubseteq\n    perp\n    parallel\n    mid\n    \nmid\n    prec\n    succ\n    \therefore\n    \because\n    doteq\n    \triangleq\n    coloneqq\n    asymp\n    leqslant\n    geqslant\n    leqq\n    geqq\n    lesssim\n    gtrsim\n    lessapprox\n    gtrapprox\n    lessgtr\n    gtrless\n    lesseqgtr\n    gtreqless\n    lessdot\n    gtrdot\n    lll\n    ggg\n    preceq\n    succeq\n    preccurlyeq\n    succcurlyeq\n    curlyeqprec\n    curlyeqsucc\n    precsim\n    succsim\n    precapprox\n    succapprox\n    sqsubset\n    sqsupset\n    sqsubseteq\n    sqsupseteq\n    Subset\n    Supset\n    subseteqq\n    supseteqq\n    \x0Bdash\n    dashv\n    models\n    \x0BDash\n    Vdash\n    Vvdash\n    \x0Bartriangleleft\n    \x0Bartriangleright\n    \trianglelefteq\n    \trianglerighteq\n    approxeq\n    \backsim\n    \backsimeq\n    eqsim\n    \bumpeq\n    Bumpeq\n    doteqdot\n    \risingdotseq\n    \fallingdotseq\n    eqcirc\n    circeq\n    eqslantless\n    eqslantgtr\n    \bowtie\n    \between\n    pitchfork\n    smile\n    \frown\n    \backepsilon\n    \top\n    \bot"], ["\n    =\n    \\neq\n    <\n    >\n    \\leq\n    \\geq\n    \\approx\n    \\equiv\n    \\sim\n    \\simeq\n    \\cong\n    \\propto\n    \\ll\n    \\gg\n    \\in\n    \\notin\n    \\ni\n    \\subset\n    \\supset\n    \\subseteq\n    \\supseteq\n    \\nsubseteq\n    \\perp\n    \\parallel\n    \\mid\n    \\nmid\n    \\prec\n    \\succ\n    \\therefore\n    \\because\n    \\doteq\n    \\triangleq\n    \\coloneqq\n    \\asymp\n    \\leqslant\n    \\geqslant\n    \\leqq\n    \\geqq\n    \\lesssim\n    \\gtrsim\n    \\lessapprox\n    \\gtrapprox\n    \\lessgtr\n    \\gtrless\n    \\lesseqgtr\n    \\gtreqless\n    \\lessdot\n    \\gtrdot\n    \\lll\n    \\ggg\n    \\preceq\n    \\succeq\n    \\preccurlyeq\n    \\succcurlyeq\n    \\curlyeqprec\n    \\curlyeqsucc\n    \\precsim\n    \\succsim\n    \\precapprox\n    \\succapprox\n    \\sqsubset\n    \\sqsupset\n    \\sqsubseteq\n    \\sqsupseteq\n    \\Subset\n    \\Supset\n    \\subseteqq\n    \\supseteqq\n    \\vdash\n    \\dashv\n    \\models\n    \\vDash\n    \\Vdash\n    \\Vvdash\n    \\vartriangleleft\n    \\vartriangleright\n    \\trianglelefteq\n    \\trianglerighteq\n    \\approxeq\n    \\backsim\n    \\backsimeq\n    \\eqsim\n    \\bumpeq\n    \\Bumpeq\n    \\doteqdot\n    \\risingdotseq\n    \\fallingdotseq\n    \\eqcirc\n    \\circeq\n    \\eqslantless\n    \\eqslantgtr\n    \\bowtie\n    \\between\n    \\pitchfork\n    \\smile\n    \\frown\n    \\backepsilon\n    \\top\n    \\bot"])))], ["arrows", String.raw(_templateObject7 || (_templateObject7 = _taggedTemplateLiteral([void 0], ["\n    \\to\n    \\leftarrow\n    \\leftrightarrow\n    \\Rightarrow\n    \\Leftarrow\n    \\Leftrightarrow\n    \\uparrow\n    \\downarrow\n    \\mapsto\n    \\rightleftharpoons\n    \\xrightarrow{\u25A1}\n    \\xleftarrow{\u25A1}\n    \\xrightarrow[\u25A1]{\u25A1}\n    \\xrightleftharpoons[\u25A1]{\u25A1}\n    \\updownarrow\n    \\Uparrow\n    \\Downarrow\n    \\Updownarrow\n    \\nearrow\n    \\searrow\n    \\swarrow\n    \\nwarrow\n    \\longrightarrow\n    \\longleftarrow\n    \\longleftrightarrow\n    \\Longrightarrow\n    \\Longleftarrow\n    \\Longleftrightarrow\n    \\longmapsto\n    \\hookrightarrow\n    \\hookleftarrow\n    \\rightleftarrows\n    \\leftrightarrows\n    \\leftrightharpoons\n    \\rightharpoonup\n    \\rightharpoondown\n    \\leftharpoonup\n    \\leftharpoondown\n    \\upharpoonleft\n    \\upharpoonright\n    \\downharpoonleft\n    \\downharpoonright\n    \\twoheadrightarrow\n    \\twoheadleftarrow\n    \\rightarrowtail\n    \\leftarrowtail\n    \\rightrightarrows\n    \\leftleftarrows\n    \\upuparrows\n    \\downdownarrows\n    \\Rrightarrow\n    \\Lleftarrow\n    \\rightsquigarrow\n    \\leftrightsquigarrow\n    \\dashrightarrow\n    \\dashleftarrow\n    \\curvearrowright\n    \\curvearrowleft\n    \\circlearrowright\n    \\circlearrowleft\n    \\looparrowright\n    \\looparrowleft\n    \\Lsh\n    \\Rsh\n    \\multimap"])))], ["greek", String.raw(_templateObject8 || (_templateObject8 = _taggedTemplateLiteral([void 0], ["\n    \\alpha\n    \\beta\n    \\gamma\n    \\delta\n    \\epsilon\n    \\varepsilon\n    \\zeta\n    \\eta\n    \\theta\n    \\vartheta\n    \\iota\n    \\kappa\n    \\lambda\n    \\mu\n    \\nu\n    \\xi\n    \\pi\n    \\rho\n    \\sigma\n    \\tau\n    \\upsilon\n    \\phi\n    \\varphi\n    \\chi\n    \\psi\n    \\omega\n    \\Gamma\n    \\Delta\n    \\Theta\n    \\Lambda\n    \\Xi\n    \\Pi\n    \\Sigma\n    \\Phi\n    \\Psi\n    \\Omega\n    \\varpi\n    \\varrho\n    \\varsigma\n    \\varkappa\n    \\digamma\n    \\Upsilon"])))], ["accents", String.raw(_templateObject9 || (_templateObject9 = _taggedTemplateLiteral([void 0], ["\n    \\hat{\u25A1}\n    \\widehat{\u25A1}\n    \\bar{\u25A1}\n    \\overline{\u25A1}\n    \\underline{\u25A1}\n    \\vec{\u25A1}\n    \\overrightarrow{\u25A1}\n    \\overleftarrow{\u25A1}\n    \\overleftrightarrow{\u25A1}\n    \\underrightarrow{\u25A1}\n    \\underleftarrow{\u25A1}\n    \\tilde{\u25A1}\n    \\widetilde{\u25A1}\n    \\dot{\u25A1}\n    \\ddot{\u25A1}\n    \\dddot{\u25A1}\n    \\check{\u25A1}\n    \\breve{\u25A1}\n    \\acute{\u25A1}\n    \\grave{\u25A1}\n    \\mathring{\u25A1}\n    \\overarc{\u25A1}\n    \u25A1'\n    \u25A1''\n    \u25A1'''"])))], ["negated", String.raw(_templateObject0 || (_templateObject0 = _taggedTemplateLiteral(["\n    \nless\n    \ngtr\n    \nleq\n    \ngeq\n    lneq\n    gneq\n    lneqq\n    gneqq\n    lnsim\n    gnsim\n    \nprec\n    \nsucc\n    \npreceq\n    \nsucceq\n    precnsim\n    succnsim\n    \nsim\n    \ncong\n    \nsubseteq\n    \nsupseteq\n    subsetneq\n    supsetneq\n    subsetneqq\n    supsetneqq\n    \nmid\n    \nparallel\n    \nvdash\n    \nvDash\n    \nVdash\n    \nVDash\n    \ntriangleleft\n    \ntriangleright\n    \ntrianglelefteq\n    \ntrianglerighteq\n    \nexists\n    \nleftarrow\n    \nrightarrow\n    \nleftrightarrow\n    \nLeftarrow\n    \nRightarrow\n    \nLeftrightarrow"], ["\n    \\nless\n    \\ngtr\n    \\nleq\n    \\ngeq\n    \\lneq\n    \\gneq\n    \\lneqq\n    \\gneqq\n    \\lnsim\n    \\gnsim\n    \\nprec\n    \\nsucc\n    \\npreceq\n    \\nsucceq\n    \\precnsim\n    \\succnsim\n    \\nsim\n    \\ncong\n    \\nsubseteq\n    \\nsupseteq\n    \\subsetneq\n    \\supsetneq\n    \\subsetneqq\n    \\supsetneqq\n    \\nmid\n    \\nparallel\n    \\nvdash\n    \\nvDash\n    \\nVdash\n    \\nVDash\n    \\ntriangleleft\n    \\ntriangleright\n    \\ntrianglelefteq\n    \\ntrianglerighteq\n    \\nexists\n    \\nleftarrow\n    \\nrightarrow\n    \\nleftrightarrow\n    \\nLeftarrow\n    \\nRightarrow\n    \\nLeftrightarrow"])))], ["misc", String.raw(_templateObject1 || (_templateObject1 = _taggedTemplateLiteral([void 0], ["\n    \\hbar\n    \\ell\n    \\Re\n    \\Im\n    \\wp\n    \\aleph\n    \\beth\n    \\gimel\n    \\daleth\n    \\eth\n    \\mho\n    \\Finv\n    \\Game\n    \\complement\n    \\imath\n    \\jmath\n    \\lambdabar\n    \\measuredangle\n    \\sphericalangle\n    \\triangle\n    \\triangledown\n    \\blacktriangle\n    \\blacktriangledown\n    \\square\n    \\blacksquare\n    \\lozenge\n    \\blacklozenge\n    \\bigstar\n    \\clubsuit\n    \\diamondsuit\n    \\heartsuit\n    \\spadesuit\n    \\flat\n    \\natural\n    \\sharp\n    \\checkmark\n    \\maltese\n    \\circledR\n    \\circledS\n    \\yen\n    \\pounds\n    \\backprime\n    \\diagup\n    \\diagdown\n    \\backslash\n    \\ulcorner\n    \\urcorner\n    \\llcorner\n    \\lrcorner\n    \\langle\n    \\rangle\n    \\lfloor\n    \\rfloor\n    \\lceil\n    \\rceil\n    \\Vert"])))], ["letters", String.raw(_templateObject10 || (_templateObject10 = _taggedTemplateLiteral(["\n    mathbb{A}\n    mathbb{B}\n    mathbb{C}\n    mathbb{D}\n    mathbb{E}\n    mathbb{F}\n    mathbb{G}\n    mathbb{H}\n    mathbb{I}\n    mathbb{J}\n    mathbb{K}\n    mathbb{L}\n    mathbb{M}\n    mathbb{N}\n    mathbb{O}\n    mathbb{P}\n    mathbb{Q}\n    mathbb{R}\n    mathbb{S}\n    mathbb{T}\n    mathbb{U}\n    mathbb{V}\n    mathbb{W}\n    mathbb{X}\n    mathbb{Y}\n    mathbb{Z}\n    mathcal{A}\n    mathcal{B}\n    mathcal{C}\n    mathcal{D}\n    mathcal{E}\n    mathcal{F}\n    mathcal{G}\n    mathcal{H}\n    mathcal{I}\n    mathcal{J}\n    mathcal{K}\n    mathcal{L}\n    mathcal{M}\n    mathcal{N}\n    mathcal{O}\n    mathcal{P}\n    mathcal{Q}\n    mathcal{R}\n    mathcal{S}\n    mathcal{T}\n    mathcal{U}\n    mathcal{V}\n    mathcal{W}\n    mathcal{X}\n    mathcal{Y}\n    mathcal{Z}\n    mathfrak{A}\n    mathfrak{B}\n    mathfrak{C}\n    mathfrak{D}\n    mathfrak{E}\n    mathfrak{F}\n    mathfrak{G}\n    mathfrak{H}\n    mathfrak{I}\n    mathfrak{J}\n    mathfrak{K}\n    mathfrak{L}\n    mathfrak{M}\n    mathfrak{N}\n    mathfrak{O}\n    mathfrak{P}\n    mathfrak{Q}\n    mathfrak{R}\n    mathfrak{S}\n    mathfrak{T}\n    mathfrak{U}\n    mathfrak{V}\n    mathfrak{W}\n    mathfrak{X}\n    mathfrak{Y}\n    mathfrak{Z}\n    mathfrak{a}\n    mathfrak{b}\n    mathfrak{c}\n    mathfrak{d}\n    mathfrak{e}\n    mathfrak{f}\n    mathfrak{g}\n    mathfrak{h}\n    mathfrak{i}\n    mathfrak{j}\n    mathfrak{k}\n    mathfrak{l}\n    mathfrak{m}\n    mathfrak{n}\n    mathfrak{o}\n    mathfrak{p}\n    mathfrak{q}\n    mathfrak{r}\n    mathfrak{s}\n    mathfrak{t}\n    mathfrak{u}\n    mathfrak{v}\n    mathfrak{w}\n    mathfrak{x}\n    mathfrak{y}\n    mathfrak{z}"], ["\n    \\mathbb{A}\n    \\mathbb{B}\n    \\mathbb{C}\n    \\mathbb{D}\n    \\mathbb{E}\n    \\mathbb{F}\n    \\mathbb{G}\n    \\mathbb{H}\n    \\mathbb{I}\n    \\mathbb{J}\n    \\mathbb{K}\n    \\mathbb{L}\n    \\mathbb{M}\n    \\mathbb{N}\n    \\mathbb{O}\n    \\mathbb{P}\n    \\mathbb{Q}\n    \\mathbb{R}\n    \\mathbb{S}\n    \\mathbb{T}\n    \\mathbb{U}\n    \\mathbb{V}\n    \\mathbb{W}\n    \\mathbb{X}\n    \\mathbb{Y}\n    \\mathbb{Z}\n    \\mathcal{A}\n    \\mathcal{B}\n    \\mathcal{C}\n    \\mathcal{D}\n    \\mathcal{E}\n    \\mathcal{F}\n    \\mathcal{G}\n    \\mathcal{H}\n    \\mathcal{I}\n    \\mathcal{J}\n    \\mathcal{K}\n    \\mathcal{L}\n    \\mathcal{M}\n    \\mathcal{N}\n    \\mathcal{O}\n    \\mathcal{P}\n    \\mathcal{Q}\n    \\mathcal{R}\n    \\mathcal{S}\n    \\mathcal{T}\n    \\mathcal{U}\n    \\mathcal{V}\n    \\mathcal{W}\n    \\mathcal{X}\n    \\mathcal{Y}\n    \\mathcal{Z}\n    \\mathfrak{A}\n    \\mathfrak{B}\n    \\mathfrak{C}\n    \\mathfrak{D}\n    \\mathfrak{E}\n    \\mathfrak{F}\n    \\mathfrak{G}\n    \\mathfrak{H}\n    \\mathfrak{I}\n    \\mathfrak{J}\n    \\mathfrak{K}\n    \\mathfrak{L}\n    \\mathfrak{M}\n    \\mathfrak{N}\n    \\mathfrak{O}\n    \\mathfrak{P}\n    \\mathfrak{Q}\n    \\mathfrak{R}\n    \\mathfrak{S}\n    \\mathfrak{T}\n    \\mathfrak{U}\n    \\mathfrak{V}\n    \\mathfrak{W}\n    \\mathfrak{X}\n    \\mathfrak{Y}\n    \\mathfrak{Z}\n    \\mathfrak{a}\n    \\mathfrak{b}\n    \\mathfrak{c}\n    \\mathfrak{d}\n    \\mathfrak{e}\n    \\mathfrak{f}\n    \\mathfrak{g}\n    \\mathfrak{h}\n    \\mathfrak{i}\n    \\mathfrak{j}\n    \\mathfrak{k}\n    \\mathfrak{l}\n    \\mathfrak{m}\n    \\mathfrak{n}\n    \\mathfrak{o}\n    \\mathfrak{p}\n    \\mathfrak{q}\n    \\mathfrak{r}\n    \\mathfrak{s}\n    \\mathfrak{t}\n    \\mathfrak{u}\n    \\mathfrak{v}\n    \\mathfrak{w}\n    \\mathfrak{x}\n    \\mathfrak{y}\n    \\mathfrak{z}"])))], ["spaces", String.raw(_templateObject11 || (_templateObject11 = _taggedTemplateLiteral(["\n    ,\n    :\n    ;\n    quad\n    qquad\n    ldots\n    cdots\n    \x0Bdots\n    ddots"], ["\n    \\,\n    \\:\n    \\;\n    \\quad\n    \\qquad\n    \\ldots\n    \\cdots\n    \\vdots\n    \\ddots"])))]].map(function (_ref18) {
-    var _ref19 = _slicedToArray(_ref18, 2),
-      key = _ref19[0],
-      s = _ref19[1];
+  var PALETTE = [["structures", String.raw(_templateObject || (_templateObject = _taggedTemplateLiteral([void 0], ["\n    \\frac{\u25A1}{\u25A1}\n    {\u25A1}/{\u25A1}\n    \u25A1^{\u25A1}\n    \u25A1_{\u25A1}\n    \u25A1_{\u25A1}^{\u25A1}\n    {}_{\u25A1}^{\u25A1}\u25A1\n    \\sqrt{\u25A1}\n    \\sqrt[\u25A1]{\u25A1}\n    \\begin{cases}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{cases}\n    \\begin{aligned}\u25A1 &= \u25A1 \\\\ &= \u25A1\\end{aligned}\n    \\overset{\u25A1}{\u25A1}\n    \\underset{\u25A1}{\u25A1}\n    \\tfrac{\u25A1}{\u25A1}\n    \\begin{gathered}\u25A1 \\\\ \u25A1\\end{gathered}\n    \\begin{array}{ll}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{array}\n    \\boxed{\u25A1}\n    \\cancel{\u25A1}\n    \\bcancel{\u25A1}\n    \\xcancel{\u25A1}\n    \\sout{\u25A1}"])))], ["brackets", String.raw(_templateObject2 || (_templateObject2 = _taggedTemplateLiteral([void 0], ["\n    \\left(\u25A1\\right)\n    \\left[\u25A1\\right]\n    \\left\\{\u25A1\\right\\}\n    \\left|\u25A1\\right|\n    \\left\\|\u25A1\\right\\|\n    \\left\\langle \u25A1\\right\\rangle\n    \\left\\lfloor \u25A1\\right\\rfloor\n    \\left\\lceil \u25A1\\right\\rceil\n    \\binom{\u25A1}{\u25A1}\n    \\overbrace{\u25A1}^{\u25A1}\n    \\underbrace{\u25A1}_{\u25A1}\n    \\left.\u25A1\\right|_{\u25A1}\n    \\left[\u25A1\\right)\n    \\left(\u25A1\\right]\n    \\left\\llbracket \u25A1\\right\\rrbracket\n    \\left\\{\u25A1\\middle|\u25A1\\right\\}\n    \\left\\langle \u25A1\\middle|\u25A1\\right\\rangle\n    \\left\\{\u25A1\\right.\n    \\left.\u25A1\\right\\}\n    \\overbracket{\u25A1}^{\u25A1}\n    \\underbracket{\u25A1}_{\u25A1}"])))], ["sums", String.raw(_templateObject3 || (_templateObject3 = _taggedTemplateLiteral(["\n    sum_{\u25A1}^{\u25A1}\u25A1\n    sum_{\u25A1}\u25A1\n    prod_{\u25A1}^{\u25A1}\u25A1\n    coprod_{\u25A1}^{\u25A1}\u25A1\n    int \u25A1,d\u25A1\n    int_{\u25A1}^{\u25A1}\u25A1,d\u25A1\n    iint_{\u25A1}\u25A1\n    iiint_{\u25A1}\u25A1\n    oint_{\u25A1}\u25A1\n    oiint_{\u25A1}\u25A1\n    intlimits_{\u25A1}^{\u25A1}\u25A1,d\u25A1\n    oiiint_{\u25A1}\u25A1\n    ointclockwise_{\u25A1}\u25A1\n    ointctrclockwise_{\u25A1}\u25A1\n    \bigoplus_{\u25A1}^{\u25A1}\u25A1\n    \bigotimes_{\u25A1}^{\u25A1}\u25A1\n    \bigodot_{\u25A1}^{\u25A1}\u25A1\n    \bigvee_{\u25A1}^{\u25A1}\u25A1\n    \bigwedge_{\u25A1}^{\u25A1}\u25A1\n    \bigcup_{\u25A1}^{\u25A1}\u25A1\n    \bigcap_{\u25A1}^{\u25A1}\u25A1\n    lim_{\u25A1\to\u25A1}\u25A1\n    lim_{\u25A1\toinfty}\u25A1\n    max_{\u25A1}\u25A1\n    min_{\u25A1}\u25A1\n    \frac{d\u25A1}{d\u25A1}\n    \frac{partial \u25A1}{partial \u25A1}\n    \frac{d^{2}\u25A1}{d\u25A1^{2}}\n    \nabla \u25A1\n    log_{\u25A1}\u25A1\n    ln \u25A1\n    sup_{\u25A1}\u25A1\n    inf_{\u25A1}\u25A1\n    limsup_{\u25A1}\u25A1\n    liminf_{\u25A1}\u25A1\n    sin \u25A1\n    cos \u25A1\n    \tan \u25A1\n    exp \u25A1\n    log \u25A1\n"], ["\n    \\sum_{\u25A1}^{\u25A1}\u25A1\n    \\sum_{\u25A1}\u25A1\n    \\prod_{\u25A1}^{\u25A1}\u25A1\n    \\coprod_{\u25A1}^{\u25A1}\u25A1\n    \\int \u25A1\\,d\u25A1\n    \\int_{\u25A1}^{\u25A1}\u25A1\\,d\u25A1\n    \\iint_{\u25A1}\u25A1\n    \\iiint_{\u25A1}\u25A1\n    \\oint_{\u25A1}\u25A1\n    \\oiint_{\u25A1}\u25A1\n    \\int\\limits_{\u25A1}^{\u25A1}\u25A1\\,d\u25A1\n    \\oiiint_{\u25A1}\u25A1\n    \\ointclockwise_{\u25A1}\u25A1\n    \\ointctrclockwise_{\u25A1}\u25A1\n    \\bigoplus_{\u25A1}^{\u25A1}\u25A1\n    \\bigotimes_{\u25A1}^{\u25A1}\u25A1\n    \\bigodot_{\u25A1}^{\u25A1}\u25A1\n    \\bigvee_{\u25A1}^{\u25A1}\u25A1\n    \\bigwedge_{\u25A1}^{\u25A1}\u25A1\n    \\bigcup_{\u25A1}^{\u25A1}\u25A1\n    \\bigcap_{\u25A1}^{\u25A1}\u25A1\n    \\lim_{\u25A1\\to\u25A1}\u25A1\n    \\lim_{\u25A1\\to\\infty}\u25A1\n    \\max_{\u25A1}\u25A1\n    \\min_{\u25A1}\u25A1\n    \\frac{d\u25A1}{d\u25A1}\n    \\frac{\\partial \u25A1}{\\partial \u25A1}\n    \\frac{d^{2}\u25A1}{d\u25A1^{2}}\n    \\nabla \u25A1\n    \\log_{\u25A1}\u25A1\n    \\ln \u25A1\n    \\sup_{\u25A1}\u25A1\n    \\inf_{\u25A1}\u25A1\n    \\limsup_{\u25A1}\u25A1\n    \\liminf_{\u25A1}\u25A1\n    \\sin \u25A1\n    \\cos \u25A1\n    \\tan \u25A1\n    \\exp \u25A1\n    \\log \u25A1\n"])))], ["matrices", String.raw(_templateObject4 || (_templateObject4 = _taggedTemplateLiteral(["\n    \begin{pmatrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{pmatrix}\n    \begin{bmatrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{bmatrix}\n    \begin{vmatrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{vmatrix}\n    \begin{matrix}\u25A1 & \u25A1 \\ \u25A1 & \u25A1end{matrix}\n    \begin{pmatrix}\u25A1 \\ \u25A1end{pmatrix}\n    \begin{pmatrix}\u25A1 & \u25A1end{pmatrix}\n    \begin{pmatrix}\u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1end{pmatrix}\n    \begin{bmatrix}\u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1end{bmatrix}\n    \begin{vmatrix}\u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1 \\ \u25A1 & \u25A1 & \u25A1end{vmatrix}\n    \begin{pmatrix}\u25A1 & cdots & \u25A1 \\ \x0Bdots & ddots & \x0Bdots \\ \u25A1 & cdots & \u25A1end{pmatrix}"], ["\n    \\begin{pmatrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{pmatrix}\n    \\begin{bmatrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{bmatrix}\n    \\begin{vmatrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{vmatrix}\n    \\begin{matrix}\u25A1 & \u25A1 \\\\ \u25A1 & \u25A1\\end{matrix}\n    \\begin{pmatrix}\u25A1 \\\\ \u25A1\\end{pmatrix}\n    \\begin{pmatrix}\u25A1 & \u25A1\\end{pmatrix}\n    \\begin{pmatrix}\u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1\\end{pmatrix}\n    \\begin{bmatrix}\u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1\\end{bmatrix}\n    \\begin{vmatrix}\u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1 \\\\ \u25A1 & \u25A1 & \u25A1\\end{vmatrix}\n    \\begin{pmatrix}\u25A1 & \\cdots & \u25A1 \\\\ \\vdots & \\ddots & \\vdots \\\\ \u25A1 & \\cdots & \u25A1\\end{pmatrix}"])))], ["operators", String.raw(_templateObject5 || (_templateObject5 = _taggedTemplateLiteral([void 0], ["\n    +\n    -\n    \\pm\n    \\mp\n    \\times\n    \\cdot\n    \\div\n    \\ast\n    \\circ\n    \\oplus\n    \\ominus\n    \\otimes\n    \\odot\n    \\cap\n    \\cup\n    \\setminus\n    \\wedge\n    \\vee\n    \\neg\n    \\forall\n    \\exists\n    \\nexists\n    \\infty\n    \\partial\n    \\nabla\n    \\emptyset\n    \\angle\n    \\degree\n    \\prime\n    \\ldots\n    \\cdots\n    \\vdots\n    \\ddots\n    \\hbar\n    \\ell\n    \\bullet\n    \\star\n    \\bigcirc\n    \\sqcap\n    \\sqcup\n    \\uplus\n    \\amalg\n    \\wr\n    \\oslash\n    \\boxplus\n    \\boxminus\n    \\boxtimes\n    \\boxdot\n    \\circledast\n    \\circledcirc\n    \\circleddash\n    \\dotplus\n    \\Cap\n    \\Cup\n    \\barwedge\n    \\veebar\n    \\curlyvee\n    \\curlywedge\n    \\divideontimes\n    \\ltimes\n    \\rtimes\n    \\leftthreetimes\n    \\rightthreetimes\n    \\intercal\n    \\triangleleft\n    \\triangleright\n    \\bigtriangleup\n    \\bigtriangledown\n    \\dagger\n    \\ddagger\n    \\diamond\n    \\surd"])))], ["relations", String.raw(_templateObject6 || (_templateObject6 = _taggedTemplateLiteral(["\n    =\n    \neq\n    <\n    >\n    leq\n    geq\n    approx\n    equiv\n    sim\n    simeq\n    cong\n    propto\n    ll\n    gg\n    in\n    \notin\n    \ni\n    subset\n    supset\n    subseteq\n    supseteq\n    \nsubseteq\n    perp\n    parallel\n    mid\n    \nmid\n    prec\n    succ\n    \therefore\n    \because\n    doteq\n    \triangleq\n    coloneqq\n    asymp\n    leqslant\n    geqslant\n    leqq\n    geqq\n    lesssim\n    gtrsim\n    lessapprox\n    gtrapprox\n    lessgtr\n    gtrless\n    lesseqgtr\n    gtreqless\n    lessdot\n    gtrdot\n    lll\n    ggg\n    preceq\n    succeq\n    preccurlyeq\n    succcurlyeq\n    curlyeqprec\n    curlyeqsucc\n    precsim\n    succsim\n    precapprox\n    succapprox\n    sqsubset\n    sqsupset\n    sqsubseteq\n    sqsupseteq\n    Subset\n    Supset\n    subseteqq\n    supseteqq\n    \x0Bdash\n    dashv\n    models\n    \x0BDash\n    Vdash\n    Vvdash\n    \x0Bartriangleleft\n    \x0Bartriangleright\n    \trianglelefteq\n    \trianglerighteq\n    approxeq\n    \backsim\n    \backsimeq\n    eqsim\n    \bumpeq\n    Bumpeq\n    doteqdot\n    \risingdotseq\n    \fallingdotseq\n    eqcirc\n    circeq\n    eqslantless\n    eqslantgtr\n    \bowtie\n    \between\n    pitchfork\n    smile\n    \frown\n    \backepsilon\n    \top\n    \bot"], ["\n    =\n    \\neq\n    <\n    >\n    \\leq\n    \\geq\n    \\approx\n    \\equiv\n    \\sim\n    \\simeq\n    \\cong\n    \\propto\n    \\ll\n    \\gg\n    \\in\n    \\notin\n    \\ni\n    \\subset\n    \\supset\n    \\subseteq\n    \\supseteq\n    \\nsubseteq\n    \\perp\n    \\parallel\n    \\mid\n    \\nmid\n    \\prec\n    \\succ\n    \\therefore\n    \\because\n    \\doteq\n    \\triangleq\n    \\coloneqq\n    \\asymp\n    \\leqslant\n    \\geqslant\n    \\leqq\n    \\geqq\n    \\lesssim\n    \\gtrsim\n    \\lessapprox\n    \\gtrapprox\n    \\lessgtr\n    \\gtrless\n    \\lesseqgtr\n    \\gtreqless\n    \\lessdot\n    \\gtrdot\n    \\lll\n    \\ggg\n    \\preceq\n    \\succeq\n    \\preccurlyeq\n    \\succcurlyeq\n    \\curlyeqprec\n    \\curlyeqsucc\n    \\precsim\n    \\succsim\n    \\precapprox\n    \\succapprox\n    \\sqsubset\n    \\sqsupset\n    \\sqsubseteq\n    \\sqsupseteq\n    \\Subset\n    \\Supset\n    \\subseteqq\n    \\supseteqq\n    \\vdash\n    \\dashv\n    \\models\n    \\vDash\n    \\Vdash\n    \\Vvdash\n    \\vartriangleleft\n    \\vartriangleright\n    \\trianglelefteq\n    \\trianglerighteq\n    \\approxeq\n    \\backsim\n    \\backsimeq\n    \\eqsim\n    \\bumpeq\n    \\Bumpeq\n    \\doteqdot\n    \\risingdotseq\n    \\fallingdotseq\n    \\eqcirc\n    \\circeq\n    \\eqslantless\n    \\eqslantgtr\n    \\bowtie\n    \\between\n    \\pitchfork\n    \\smile\n    \\frown\n    \\backepsilon\n    \\top\n    \\bot"])))], ["arrows", String.raw(_templateObject7 || (_templateObject7 = _taggedTemplateLiteral([void 0], ["\n    \\to\n    \\leftarrow\n    \\leftrightarrow\n    \\Rightarrow\n    \\Leftarrow\n    \\Leftrightarrow\n    \\uparrow\n    \\downarrow\n    \\mapsto\n    \\rightleftharpoons\n    \\xrightarrow{\u25A1}\n    \\xleftarrow{\u25A1}\n    \\xrightarrow[\u25A1]{\u25A1}\n    \\xrightleftharpoons[\u25A1]{\u25A1}\n    \\updownarrow\n    \\Uparrow\n    \\Downarrow\n    \\Updownarrow\n    \\nearrow\n    \\searrow\n    \\swarrow\n    \\nwarrow\n    \\longrightarrow\n    \\longleftarrow\n    \\longleftrightarrow\n    \\Longrightarrow\n    \\Longleftarrow\n    \\Longleftrightarrow\n    \\longmapsto\n    \\hookrightarrow\n    \\hookleftarrow\n    \\rightleftarrows\n    \\leftrightarrows\n    \\leftrightharpoons\n    \\rightharpoonup\n    \\rightharpoondown\n    \\leftharpoonup\n    \\leftharpoondown\n    \\upharpoonleft\n    \\upharpoonright\n    \\downharpoonleft\n    \\downharpoonright\n    \\twoheadrightarrow\n    \\twoheadleftarrow\n    \\rightarrowtail\n    \\leftarrowtail\n    \\rightrightarrows\n    \\leftleftarrows\n    \\upuparrows\n    \\downdownarrows\n    \\Rrightarrow\n    \\Lleftarrow\n    \\rightsquigarrow\n    \\leftrightsquigarrow\n    \\dashrightarrow\n    \\dashleftarrow\n    \\curvearrowright\n    \\curvearrowleft\n    \\circlearrowright\n    \\circlearrowleft\n    \\looparrowright\n    \\looparrowleft\n    \\Lsh\n    \\Rsh\n    \\multimap"])))], ["greek", String.raw(_templateObject8 || (_templateObject8 = _taggedTemplateLiteral([void 0], ["\n    \\alpha\n    \\beta\n    \\gamma\n    \\delta\n    \\epsilon\n    \\varepsilon\n    \\zeta\n    \\eta\n    \\theta\n    \\vartheta\n    \\iota\n    \\kappa\n    \\lambda\n    \\mu\n    \\nu\n    \\xi\n    \\pi\n    \\rho\n    \\sigma\n    \\tau\n    \\upsilon\n    \\phi\n    \\varphi\n    \\chi\n    \\psi\n    \\omega\n    \\Gamma\n    \\Delta\n    \\Theta\n    \\Lambda\n    \\Xi\n    \\Pi\n    \\Sigma\n    \\Phi\n    \\Psi\n    \\Omega\n    \\varpi\n    \\varrho\n    \\varsigma\n    \\varkappa\n    \\digamma\n    \\Upsilon"])))], ["accents", String.raw(_templateObject9 || (_templateObject9 = _taggedTemplateLiteral([void 0], ["\n    \\hat{\u25A1}\n    \\widehat{\u25A1}\n    \\bar{\u25A1}\n    \\overline{\u25A1}\n    \\underline{\u25A1}\n    \\vec{\u25A1}\n    \\overrightarrow{\u25A1}\n    \\overleftarrow{\u25A1}\n    \\overleftrightarrow{\u25A1}\n    \\underrightarrow{\u25A1}\n    \\underleftarrow{\u25A1}\n    \\tilde{\u25A1}\n    \\widetilde{\u25A1}\n    \\dot{\u25A1}\n    \\ddot{\u25A1}\n    \\dddot{\u25A1}\n    \\check{\u25A1}\n    \\breve{\u25A1}\n    \\acute{\u25A1}\n    \\grave{\u25A1}\n    \\mathring{\u25A1}\n    \\overarc{\u25A1}\n    \u25A1'\n    \u25A1''\n    \u25A1'''"])))], ["negated", String.raw(_templateObject0 || (_templateObject0 = _taggedTemplateLiteral(["\n    \nless\n    \ngtr\n    \nleq\n    \ngeq\n    lneq\n    gneq\n    lneqq\n    gneqq\n    lnsim\n    gnsim\n    \nprec\n    \nsucc\n    \npreceq\n    \nsucceq\n    precnsim\n    succnsim\n    \nsim\n    \ncong\n    \nsubseteq\n    \nsupseteq\n    subsetneq\n    supsetneq\n    subsetneqq\n    supsetneqq\n    \nmid\n    \nparallel\n    \nvdash\n    \nvDash\n    \nVdash\n    \nVDash\n    \ntriangleleft\n    \ntriangleright\n    \ntrianglelefteq\n    \ntrianglerighteq\n    \nexists\n    \nleftarrow\n    \nrightarrow\n    \nleftrightarrow\n    \nLeftarrow\n    \nRightarrow\n    \nLeftrightarrow"], ["\n    \\nless\n    \\ngtr\n    \\nleq\n    \\ngeq\n    \\lneq\n    \\gneq\n    \\lneqq\n    \\gneqq\n    \\lnsim\n    \\gnsim\n    \\nprec\n    \\nsucc\n    \\npreceq\n    \\nsucceq\n    \\precnsim\n    \\succnsim\n    \\nsim\n    \\ncong\n    \\nsubseteq\n    \\nsupseteq\n    \\subsetneq\n    \\supsetneq\n    \\subsetneqq\n    \\supsetneqq\n    \\nmid\n    \\nparallel\n    \\nvdash\n    \\nvDash\n    \\nVdash\n    \\nVDash\n    \\ntriangleleft\n    \\ntriangleright\n    \\ntrianglelefteq\n    \\ntrianglerighteq\n    \\nexists\n    \\nleftarrow\n    \\nrightarrow\n    \\nleftrightarrow\n    \\nLeftarrow\n    \\nRightarrow\n    \\nLeftrightarrow"])))], ["misc", String.raw(_templateObject1 || (_templateObject1 = _taggedTemplateLiteral([void 0], ["\n    \\hbar\n    \\ell\n    \\Re\n    \\Im\n    \\wp\n    \\aleph\n    \\beth\n    \\gimel\n    \\daleth\n    \\eth\n    \\mho\n    \\Finv\n    \\Game\n    \\complement\n    \\imath\n    \\jmath\n    \\lambdabar\n    \\measuredangle\n    \\sphericalangle\n    \\triangle\n    \\triangledown\n    \\blacktriangle\n    \\blacktriangledown\n    \\square\n    \\blacksquare\n    \\lozenge\n    \\blacklozenge\n    \\bigstar\n    \\clubsuit\n    \\diamondsuit\n    \\heartsuit\n    \\spadesuit\n    \\flat\n    \\natural\n    \\sharp\n    \\checkmark\n    \\maltese\n    \\circledR\n    \\circledS\n    \\yen\n    \\pounds\n    \\backprime\n    \\diagup\n    \\diagdown\n    \\backslash\n    \\ulcorner\n    \\urcorner\n    \\llcorner\n    \\lrcorner\n    \\langle\n    \\rangle\n    \\lfloor\n    \\rfloor\n    \\lceil\n    \\rceil\n    \\Vert"])))], ["letters", String.raw(_templateObject10 || (_templateObject10 = _taggedTemplateLiteral(["\n    mathbb{A}\n    mathbb{B}\n    mathbb{C}\n    mathbb{D}\n    mathbb{E}\n    mathbb{F}\n    mathbb{G}\n    mathbb{H}\n    mathbb{I}\n    mathbb{J}\n    mathbb{K}\n    mathbb{L}\n    mathbb{M}\n    mathbb{N}\n    mathbb{O}\n    mathbb{P}\n    mathbb{Q}\n    mathbb{R}\n    mathbb{S}\n    mathbb{T}\n    mathbb{U}\n    mathbb{V}\n    mathbb{W}\n    mathbb{X}\n    mathbb{Y}\n    mathbb{Z}\n    mathcal{A}\n    mathcal{B}\n    mathcal{C}\n    mathcal{D}\n    mathcal{E}\n    mathcal{F}\n    mathcal{G}\n    mathcal{H}\n    mathcal{I}\n    mathcal{J}\n    mathcal{K}\n    mathcal{L}\n    mathcal{M}\n    mathcal{N}\n    mathcal{O}\n    mathcal{P}\n    mathcal{Q}\n    mathcal{R}\n    mathcal{S}\n    mathcal{T}\n    mathcal{U}\n    mathcal{V}\n    mathcal{W}\n    mathcal{X}\n    mathcal{Y}\n    mathcal{Z}\n    mathfrak{A}\n    mathfrak{B}\n    mathfrak{C}\n    mathfrak{D}\n    mathfrak{E}\n    mathfrak{F}\n    mathfrak{G}\n    mathfrak{H}\n    mathfrak{I}\n    mathfrak{J}\n    mathfrak{K}\n    mathfrak{L}\n    mathfrak{M}\n    mathfrak{N}\n    mathfrak{O}\n    mathfrak{P}\n    mathfrak{Q}\n    mathfrak{R}\n    mathfrak{S}\n    mathfrak{T}\n    mathfrak{U}\n    mathfrak{V}\n    mathfrak{W}\n    mathfrak{X}\n    mathfrak{Y}\n    mathfrak{Z}\n    mathfrak{a}\n    mathfrak{b}\n    mathfrak{c}\n    mathfrak{d}\n    mathfrak{e}\n    mathfrak{f}\n    mathfrak{g}\n    mathfrak{h}\n    mathfrak{i}\n    mathfrak{j}\n    mathfrak{k}\n    mathfrak{l}\n    mathfrak{m}\n    mathfrak{n}\n    mathfrak{o}\n    mathfrak{p}\n    mathfrak{q}\n    mathfrak{r}\n    mathfrak{s}\n    mathfrak{t}\n    mathfrak{u}\n    mathfrak{v}\n    mathfrak{w}\n    mathfrak{x}\n    mathfrak{y}\n    mathfrak{z}"], ["\n    \\mathbb{A}\n    \\mathbb{B}\n    \\mathbb{C}\n    \\mathbb{D}\n    \\mathbb{E}\n    \\mathbb{F}\n    \\mathbb{G}\n    \\mathbb{H}\n    \\mathbb{I}\n    \\mathbb{J}\n    \\mathbb{K}\n    \\mathbb{L}\n    \\mathbb{M}\n    \\mathbb{N}\n    \\mathbb{O}\n    \\mathbb{P}\n    \\mathbb{Q}\n    \\mathbb{R}\n    \\mathbb{S}\n    \\mathbb{T}\n    \\mathbb{U}\n    \\mathbb{V}\n    \\mathbb{W}\n    \\mathbb{X}\n    \\mathbb{Y}\n    \\mathbb{Z}\n    \\mathcal{A}\n    \\mathcal{B}\n    \\mathcal{C}\n    \\mathcal{D}\n    \\mathcal{E}\n    \\mathcal{F}\n    \\mathcal{G}\n    \\mathcal{H}\n    \\mathcal{I}\n    \\mathcal{J}\n    \\mathcal{K}\n    \\mathcal{L}\n    \\mathcal{M}\n    \\mathcal{N}\n    \\mathcal{O}\n    \\mathcal{P}\n    \\mathcal{Q}\n    \\mathcal{R}\n    \\mathcal{S}\n    \\mathcal{T}\n    \\mathcal{U}\n    \\mathcal{V}\n    \\mathcal{W}\n    \\mathcal{X}\n    \\mathcal{Y}\n    \\mathcal{Z}\n    \\mathfrak{A}\n    \\mathfrak{B}\n    \\mathfrak{C}\n    \\mathfrak{D}\n    \\mathfrak{E}\n    \\mathfrak{F}\n    \\mathfrak{G}\n    \\mathfrak{H}\n    \\mathfrak{I}\n    \\mathfrak{J}\n    \\mathfrak{K}\n    \\mathfrak{L}\n    \\mathfrak{M}\n    \\mathfrak{N}\n    \\mathfrak{O}\n    \\mathfrak{P}\n    \\mathfrak{Q}\n    \\mathfrak{R}\n    \\mathfrak{S}\n    \\mathfrak{T}\n    \\mathfrak{U}\n    \\mathfrak{V}\n    \\mathfrak{W}\n    \\mathfrak{X}\n    \\mathfrak{Y}\n    \\mathfrak{Z}\n    \\mathfrak{a}\n    \\mathfrak{b}\n    \\mathfrak{c}\n    \\mathfrak{d}\n    \\mathfrak{e}\n    \\mathfrak{f}\n    \\mathfrak{g}\n    \\mathfrak{h}\n    \\mathfrak{i}\n    \\mathfrak{j}\n    \\mathfrak{k}\n    \\mathfrak{l}\n    \\mathfrak{m}\n    \\mathfrak{n}\n    \\mathfrak{o}\n    \\mathfrak{p}\n    \\mathfrak{q}\n    \\mathfrak{r}\n    \\mathfrak{s}\n    \\mathfrak{t}\n    \\mathfrak{u}\n    \\mathfrak{v}\n    \\mathfrak{w}\n    \\mathfrak{x}\n    \\mathfrak{y}\n    \\mathfrak{z}"])))], ["spaces", String.raw(_templateObject11 || (_templateObject11 = _taggedTemplateLiteral(["\n    ,\n    :\n    ;\n    quad\n    qquad\n    ldots\n    cdots\n    \x0Bdots\n    ddots"], ["\n    \\,\n    \\:\n    \\;\n    \\quad\n    \\qquad\n    \\ldots\n    \\cdots\n    \\vdots\n    \\ddots"])))]].map(function (_ref22) {
+    var _ref23 = _slicedToArray(_ref22, 2),
+      key = _ref23[0],
+      s = _ref23[1];
     return [key, s.trim().split(/\n\s*/)];
   });
   var GROUPS = [["structures", "\\frac{□}{□}\\;\\sqrt{□}"], ["brackets", "(□)\\;[□]"], ["sums", "\\sum\\;\\int"], ["matrices", "\\begin{bmatrix}□&□\\\\□&□\\end{bmatrix}"], ["accents", "\\vec{a}\\;\\bar{a}\\;\\hat{a}"], ["greek", "\\lambda\\,\\omega\\,\\theta"], ["letters", "\\mathbb{R}\\,\\mathcal{L}\\,\\mathfrak{g}"], ["operators", "\\pm\\bullet\\otimes"], ["relations", "\\leq\\neq\\approx"], ["negated", "\\nless\\,\\nmid\\,\\nsim"], ["arrows", "\\leftrightarrow\\Downarrow"], ["misc", "\\partial\\infty\\ell"], ["spaces", "\\cdots\\;\\ddots"], ["favourites", "\\bigstar"]];
@@ -2878,6 +3081,8 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "c.mathtypeHint": ["Also reads Equation Editor 3.0 objects.", "Juga membaca objek Equation Editor 3.0."],
     "c.word": ["Word equations to MathType", "Persamaan Word ke MathType"],
     "c.wordHint": ["For people who edit in MathType.", "Untuk penerima yang mengedit dengan MathType."],
+    "c.pictures": ["Pictures back to equations", "Gambar kembali ke persamaan"],
+    "c.picturesHint": ["For equations that Word turned into pictures.", "Untuk persamaan yang diubah Word menjadi gambar."],
     "c.latex": ["LaTeX to equations", "LaTeX ke persamaan"],
     "c.latexHint": ["Text between $…$, $$…$$, \\(…\\), \\[…\\] or [tex]…[/tex].", "Teks di antara $…$, $$…$$, \\(…\\), \\[…\\], atau [tex]…[/tex]."],
     "c.tolatex": ["Equations to LaTeX", "Persamaan ke LaTeX"],
@@ -2982,6 +3187,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "err.colour": ["{0} is not a colour.", "{0} bukan warna."],
     "err.font": ["The font {0} is not loaded.", "Huruf {0} belum dimuat."],
     "err.host": ["Word reported: {0}", "Pesan dari Word: {0}"],
+    "err.mixed": ["There is more than the equation here, so nothing was changed. Select just the equation.", "Di sini ada lebih dari persamaannya, jadi tidak ada yang diubah. Pilih persamaannya saja."],
+    "err.marks": ["Tracked changes, comments, notes or bookmarks are inside this equation, so it was left as it is.", "Di dalam persamaan ini ada perubahan terlacak, komentar, catatan, atau penanda, jadi dibiarkan apa adanya."],
+    "err.bigdocx": ["This document is too large.", "Dokumen ini terlalu besar."],
     "err.notdocx": ["This is not a .docx document.", "Ini bukan dokumen .docx."],
     "err.damaged": ["The equation data is damaged or not recognised.", "Data persamaan rusak atau tidak dikenali."],
     "err.version": ["MathType format version {0} is not supported.", "Format MathType versi {0} tidak didukung."],
@@ -3081,9 +3289,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     canvas.width = Math.ceil(p.width * k);
     canvas.height = Math.ceil(p.height * k);
     var c = canvas.getContext("2d");
-    p.polygons.forEach(function (_ref20) {
-      var colour = _ref20.colour,
-        contours = _ref20.contours;
+    p.polygons.forEach(function (_ref24) {
+      var colour = _ref24.colour,
+        contours = _ref24.contours;
       c.fillStyle = "#" + colour;
       c.beginPath();
       contours.forEach(function (points) {
@@ -3292,8 +3500,8 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         worker.onerror = function (e) {
           return fail2(e.message || "worker");
         };
-        worker.onmessage = function (_ref21) {
-          var data = _ref21.data;
+        worker.onmessage = function (_ref25) {
+          var data = _ref25.data;
           if (data.step) onStep(data.step);else if (data.error === "blank") reject(new EqError("err.blank"));else if (data.error) fail2(data.error);else if (!data.latex.length) reject(new EqError("err.blank"));else resolve(data.latex);
         };
         worker.postMessage(image, [image.data.buffer]);
@@ -3374,7 +3582,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
             }
             return _context8.a(2, own(Object.assign(found, {
               text: text2
-            }), s.start, s.end));
+            }, around(pkg)), s.start, s.end));
           case 2:
             if (!text2.trim()) {
               _context8.n = 3;
@@ -3384,7 +3592,8 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
               text: text2,
               size: size,
               start: s.start,
-              end: s.end
+              end: s.end,
+              mixed: around(pkg).other
             });
           case 3:
             picture2 = firstPicture(pkg);
@@ -3401,7 +3610,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
               _context8.n = 5;
               break;
             }
-            return _context8.a(2, own(alone, s.paraStart, s.paraEnd));
+            return _context8.a(2, own(Object.assign(alone, around(para)), s.paraStart, s.paraEnd));
           case 5:
             return _context8.a(2, {
               size: size
@@ -3416,7 +3625,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       text2 = "";
     var _look = function look2(e) {
       if (typeof e === "string") return;
-      if (e.name === "m:oMath" || e.name === "w:object") {
+      if (e.name === "m:oMath" || isObject(e)) {
         equations++;
         return;
       }
@@ -3425,6 +3634,50 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     };
     _look(pkg.root("word/document.xml"));
     return equations === 1 && !text2.trim();
+  }
+  var HOLDS = ["w:document", "w:body", "w:p", "w:r", "w:tbl", "w:tr", "w:tc", "w:ins", "w:smartTag", "m:oMathPara"];
+  var SAYS_NOTHING = ["w:proofErr", "w:lastRenderedPageBreak", "w:tblGrid"];
+  function around(pkg) {
+    var marks2 = {},
+      out = {
+        before: "",
+        after: ""
+      };
+    var equations = 0,
+      more = false,
+      other = false;
+    var _look2 = function look2(e) {
+      if (typeof e === "string") return;
+      if (e.name === "m:oMath" || isObject(e)) {
+        equations++;
+        other = true;
+        if (hasMarks(e)) more = true;
+      } else if (e.name === "w:t") {
+        if (_textOf(e).trim()) more = true;
+      } else if (e.name === "w:bookmarkStart" || e.name === "w:bookmarkEnd") {
+        (marks2[attr(e, "w:id")] = marks2[attr(e, "w:id")] || []).push([e, equations]);
+      } else if (HOLDS.indexOf(e.name) >= 0) e.kids.forEach(_look2);else if (!/Pr$|PrEx$/.test(e.name) && SAYS_NOTHING.indexOf(e.name) < 0) {
+        more = true;
+        if (e.name !== "w:tab" && e.name !== "w:br") other = true;
+      }
+    };
+    _look2(pkg.root("word/document.xml"));
+    Object.keys(marks2).map(function (k) {
+      return marks2[k];
+    }).filter(function (m) {
+      return m.length === 2 && attr(m[0][0], "w:name") !== "_GoBack";
+    }).forEach(function (m) {
+      return m.forEach(function (_ref26) {
+        var _ref27 = _slicedToArray(_ref26, 2),
+          e = _ref27[0],
+          behind = _ref27[1];
+        out[behind ? "after" : "before"] += serialize(e);
+      });
+    });
+    return Object.assign(out, {
+      mixed: more || equations !== 1,
+      other: other
+    });
   }
   function loadSelection() {
     return _loadSelection.apply(this, arguments);
@@ -3478,10 +3731,11 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     }) : opts;
   };
   var replace2 = function replace2(at, e) {
+    if (at.mixed) throw new EqError("err.mixed");
     return ask("replace", {
       start: at.start,
       end: at.end,
-      xml: flatDocument("<w:p>" + e.body + "</w:p>", e.objects)
+      xml: flatDocument("<w:p>" + (at.before || "") + e.body + (at.after || "") + "</w:p>", e.objects)
     });
   };
   function insertEquation(_x, _x2, _x3) {
@@ -4070,7 +4324,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       e.setAttribute("aria-label", e.placeholder);
     });
     document.title = tr("title");
-    $("version").textContent = tr("about.version", "1.10.0");
+    $("version").textContent = tr("about.version", "1.11.0");
     Array.prototype.forEach.call($("groups").children, function (b) {
       b.title = tr("p." + b.value);
       b.setAttribute("aria-label", b.title);
@@ -4192,16 +4446,19 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
   var oneStop = {};
   var favourites = function favourites() {
     try {
-      return JSON.parse(stored.get("favourites")) || [];
+      var list = JSON.parse(stored.get("favourites"));
+      return Array.isArray(list) ? list.filter(function (x2) {
+        return typeof x2 === "string";
+      }) : [];
     } catch (e) {
       return [];
     }
   };
   function showGroups() {
-    GROUPS.forEach(function (_ref22) {
-      var _ref23 = _slicedToArray(_ref22, 2),
-        key = _ref23[0],
-        latex = _ref23[1];
+    GROUPS.forEach(function (_ref28) {
+      var _ref29 = _slicedToArray(_ref28, 2),
+        key = _ref29[0],
+        latex = _ref29[1];
       var b = make("button");
       b.type = "button";
       b.value = key;
@@ -4564,10 +4821,10 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
         return goToPoint(p.name);
       }], ["remove", function () {
         return removePoint(p.name).then(loadNumbers);
-      }]].forEach(function (_ref24) {
-        var _ref25 = _slicedToArray(_ref24, 2),
-          name = _ref25[0],
-          job = _ref25[1];
+      }]].forEach(function (_ref30) {
+        var _ref31 = _slicedToArray(_ref30, 2),
+          name = _ref31[0],
+          job = _ref31[1];
         var b = make("button", "link", tr(name));
         b.type = "button";
         b.onclick = function () {
@@ -4691,6 +4948,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     },
     word: function word(p) {
       return wordToMathtype(p, picture, {});
+    },
+    pictures: function pictures(p) {
+      return restorePictures(p, picture);
     },
     latex: function latex(p) {
       return latexToWord(p, look(), made() === "mathtype" ? picture : null);
@@ -4860,10 +5120,10 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
   }
   function ready2() {
     setLanguage(stored.get("language") || "en");
-    LANGUAGES.forEach(function (_ref27) {
-      var _ref28 = _slicedToArray(_ref27, 2),
-        code = _ref28[0],
-        name = _ref28[1];
+    LANGUAGES.forEach(function (_ref33) {
+      var _ref34 = _slicedToArray(_ref33, 2),
+        code = _ref34[0],
+        name = _ref34[1];
       var o = make("option", "", name);
       o.value = code;
       $("language").appendChild(o);
