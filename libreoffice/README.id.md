@@ -86,7 +86,7 @@ Tahan **Ctrl+Alt+Shift** di Windows dan Linux, atau **Command+Option+Shift** di 
 | O | Setelan |
 | H | Tentang Berumus |
 
-Pintasan dengan Q dan Alt+Shift+T di tabel menu di atas tetap berlaku. Pintasan bisa diganti lewat **Perkakas > Ubahsuai > Papan Ketik**.
+Pintasan dengan Q dan Alt+Shift+T di tabel menu di atas tetap berlaku. Pintasan bisa diganti lewat **Perkakas > Sesuaikan > Papan Tik**.
 
 ## Gaya tampilan
 
