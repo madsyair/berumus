@@ -20,7 +20,7 @@ async function open(body, options) {
   const office = await import('../src/office.js?' + ++n);
   const answers = {}, commands = [];
   let id = 0;
-  office.port.addEventListener('message', ({ data }) => { if (data.command) commands.push(data.command); else answers[data.id](data); });
+  office.port.addEventListener('message', ({ data }) => { if (data.command) commands.push(data.command); else if (answers[data.id]) answers[data.id](data); });
   const ask = (op, q) => new Promise((resolve, reject) => {
     answers[++id] = (a) => (a.key || a.error ? reject(new Error(a.key || a.error)) : resolve(a.result));
     office.port.postMessage(JSON.stringify({ id, op, ...q }));
@@ -168,6 +168,36 @@ check('footnote', await refused((await open(P(), { story: 'Footnote' })).ask('po
   await new Promise((r) => setTimeout(r, 5));
   check('  which comes without an event', commands[commands.length - 1] === 'settings', commands);
   check('every button of the tab is answered', labels.length === 12 && labels.every((l) => w.Office.actions.made[l]), labels);
+}
+// The pane's own commands.  Its line to Word is made once, so it leads to the document that was opened last.
+let line = null, listener = null;
+window.BerumusPort = { postMessage: (m) => line.postMessage(m), addEventListener: (what, f) => { listener = f; } };
+const host = await import('../src/host.js');
+const fromPane = (office) => { line = office.port; line.addEventListener('message', listener); };
+{
+  const said = async (work) => { try { await work(); return 'nothing'; } catch (e) { return e.key || e.message; } };
+  const opts = { format: 'word', look: {}, marks: 'dollar' }, { fromLatex } = await import('../src/core.js');
+  const sentence = P(t('Jika '), M(), t(' positif'));
+  for (const work of [(h) => h.updateEquation(fromLatex('z'), 'x', opts), (h) => h.toggleTex(opts)]) {
+    const { w, office } = await open(sentence), before = w.xml();
+    fromPane(office);
+    w.select(0, 9);
+    check('an equation is not replaced together with words', await said(() => work(host)) === 'err.mixed' && w.xml() === before, w.shownText());
+  }
+  const { w, office } = await open(P('<w:bookmarkStart w:id="1" w:name="rumus"/>', M(), '<w:bookmarkEnd w:id="1"/>'));
+  fromPane(office);
+  await host.updateEquation(fromLatex('z'), 'x', opts);
+  check('a bookmark around an equation stays', /w:name="rumus".*<m:t>z<.*w:bookmarkEnd/.test(w.xml()), w.xml());
+}
+for (const turn of [2, 3, 4]) {
+  // The user types while the numbers are counted: nothing is written over the new text.
+  const { w, office } = await open(P(t('Satu')) + P(t('Isi A')) + P(t('('), '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> SEQ Equation </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>', t('7'), '<w:r><w:fldChar w:fldCharType="end"/></w:r>', t(')')) + P(t('Isi B')));
+  const run = w.Word.run;
+  let turns = 0;
+  w.Word.run = (a, b) => run((c) => (b || a)(Object.assign(Object.create(null), c, { sync: async () => { await c.sync(); if (++turns === turn) w.tokens.splice(0, 0, { k: 'p', ppr: '' }); } })));
+  fromPane(office);
+  try { await host.updateNumbers(); } catch (e) { if (e.key !== 'err.changed' && e.message !== 'err.changed') throw e; }
+  check('text typed meanwhile stays, ' + turn, /^\u00b6Satu\u00b6Isi A\u00b6\(\d\)\u00b6Isi B\u00b6$/.test(w.shownText()), w.shownText());
 }
 console.log(failed ? failed + ' failed' : 'all right');
 process.exit(failed ? 1 : 0);

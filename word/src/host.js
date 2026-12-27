@@ -1,31 +1,32 @@
 // Everything that is done in the open Word document.  The markup is made here; the add-in puts it in place.
 import { EqError } from './ast.js';
 import { ask, connected } from './bridge.js';
-import { FlatPackage, firstPicture, flatDocument, firstEquation, listEquations, nextNumber, objectRun, numberedTable, numberMarkup,
+import { FlatPackage, hasMarks, firstPicture, flatDocument, firstEquation, listEquations, nextNumber, objectRun, numberedTable, numberMarkup,
   referenceMarkup, newBookmark, numberCode, cleanLatex } from './docx.js';
 import { countNumbers, demand, pointName, readPoint, readPrefix } from './numbering.js';
 import { toBase64, fromBase64 } from './base64.js';
 import { fromLatex, toLatex, toOmml, writeOle, dress, coloured } from './core.js';
 import { unwrap, wrap, MARKED, OWN_LINE } from './marks.js';
-import { encode } from './xml.js';
+import { attr, encode, serialize, textOf } from './xml.js';
 
 export const inWord = connected;
 
-/** The equation or LaTeX that is selected -> { tree, kind, start, end, display, size } or { text, ... }. */
+/** The equation or LaTeX that is selected -> { tree, kind, start, end, display, size } or { text, ... }.
+ *  mixed: there is more in that place, which would go with it; before, after: the bookmarks around it. */
 async function selected() {
   const s = await ask('selection');
   const { text, size } = s, para = new FlatPackage(s.paraXml);
   const own = (e, start, end) => Object.assign(e, { start, end, size, display: e.display || (e.kind === 'mathtype' && isAlone(para)) });
   if (s.xml) {
     const pkg = new FlatPackage(s.xml), found = firstEquation(pkg);
-    if (found) return own(Object.assign(found, { text }), s.start, s.end);
-    if (text.trim()) return { text, size, start: s.start, end: s.end };
+    if (found) return own(Object.assign(found, { text }, around(pkg)), s.start, s.end);
+    if (text.trim()) return { text, size, start: s.start, end: s.end, mixed: around(pkg).other };
     const picture = firstPicture(pkg);
     if (picture) return { picture };
   }
   // Just the cursor: take the paragraph's equation when nothing else stands there.
   const alone = firstEquation(para);
-  if (alone && isAlone(para)) return own(alone, s.paraStart, s.paraEnd);
+  if (alone && isAlone(para)) return own(Object.assign(alone, around(para)), s.paraStart, s.paraEnd);
   return { size };
 }
 
@@ -39,6 +40,36 @@ function isAlone(pkg) {
   };
   look(pkg.root('word/document.xml'));
   return equations === 1 && !text.trim();
+}
+
+const HOLDS = ['w:document', 'w:body', 'w:p', 'w:r', 'w:tbl', 'w:tr', 'w:tc', 'w:ins', 'w:smartTag', 'm:oMathPara'];
+const SAYS_NOTHING = ['w:proofErr', 'w:lastRenderedPageBreak', 'w:tblGrid'];
+
+/** What stands beside the equation: { mixed: more than bookmarks, other: more than text, before, after: markup of the bookmarks }. */
+function around(pkg) {
+  const marks = {}, out = { before: '', after: '' };
+  let equations = 0, more = false, other = false;
+  const look = (e) => {
+    if (typeof e === 'string') return;
+    if (e.name === 'm:oMath' || e.name === 'w:object') {
+      equations++;
+      other = true;
+      if (hasMarks(e)) more = true;
+    } else if (e.name === 'w:t') {
+      if (textOf(e).trim()) more = true;
+    } else if (e.name === 'w:bookmarkStart' || e.name === 'w:bookmarkEnd') {
+      (marks[attr(e, 'w:id')] = marks[attr(e, 'w:id')] || []).push([e, equations]);
+    } else if (HOLDS.indexOf(e.name) >= 0) e.kids.forEach(look);
+    else if (!/Pr$|PrEx$/.test(e.name) && SAYS_NOTHING.indexOf(e.name) < 0) {
+      more = true;
+      if (e.name !== 'w:tab' && e.name !== 'w:br') other = true;
+    }
+  };
+  look(pkg.root('word/document.xml'));
+  // One that begins or ends elsewhere stays there.
+  Object.keys(marks).map((k) => marks[k]).filter((m) => m.length === 2 && attr(m[0][0], 'w:name') !== '_GoBack')
+    .forEach((m) => m.forEach(([e, behind]) => { out[behind ? 'after' : 'before'] += serialize(e); }));
+  return Object.assign(out, { mixed: more || equations !== 1, other });
 }
 
 export async function loadSelection() {
@@ -59,7 +90,10 @@ function equation(tree, opts, display) {
 /** opts with the size of the text at that place, so that the equation is as large as the words beside it. */
 const fitted = (opts, size) => (size && !(opts.look && opts.look.size) ? Object.assign({}, opts, { look: Object.assign({}, opts.look, { size }) }) : opts);
 
-const replace = (at, e) => ask('replace', { start: at.start, end: at.end, xml: flatDocument('<w:p>' + e.body + '</w:p>', e.objects) });
+const replace = (at, e) => {
+  if (at.mixed) throw new EqError('err.mixed');
+  return ask('replace', { start: at.start, end: at.end, xml: flatDocument('<w:p>' + (at.before || '') + e.body + (at.after || '') + '</w:p>', e.objects) });
+};
 
 /** place: 'inline' | 'display' | 'numbered'; opts: { format: 'word' | 'mathtype', look, number, draw }. */
 export async function insertEquation(tree, place, opts) {

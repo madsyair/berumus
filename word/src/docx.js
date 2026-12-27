@@ -188,14 +188,16 @@ export function flatDocument(body, objects) {
 
 // ------------------------------------------------------------- finding things
 
-/** Calls visit(element, parent, ancestors) for every element; visit may change parent.kids. */
-function walk(e, visit, above) {
+/** Calls visit(element, parent, ancestors) for every element; visit may change parent.kids.  skip: a name to leave out. */
+function walk(e, visit, above, skip) {
   const chain = (above || []).concat([e]);
   elems(e).forEach((k) => {
+    if (k.name === skip) return;
     visit(k, e, chain);
-    walk(k, visit, chain);
+    walk(k, visit, chain, skip);
   });
 }
+const COPY = 'mc:Fallback'; // Word keeps a text box twice, the second time for old versions
 
 function replace(parent, old, news) {
   const i = parent.kids.indexOf(old);
@@ -214,6 +216,12 @@ const isObject = (e) => e.name === 'w:object' || e.name === 'w:pict';
 const isEquationObject = (e) => isObject(e) && find(e, 'o:OLEObject').some((o) => /^(Equation|MathType)/i.test(attr(o, 'ProgID') || ''));
 const LAYOUT = ['w:pPr', 'w:bookmarkStart', 'w:bookmarkEnd', 'w:proofErr', 'w:permStart', 'w:permEnd',
   'w:commentRangeStart', 'w:commentRangeEnd'];
+const MARKS = ['w:bookmarkStart', 'w:commentRangeStart', 'w:commentRangeEnd', 'w:commentReference', 'w:footnoteReference', 'w:endnoteReference',
+  'w:permStart', 'w:permEnd'];
+/** Is something in this equation that a new one in its place would not have?  tracked: also changes to be reviewed */
+export const hasMarks = (math, tracked) => find(math, tracked ? MARKS.concat('w:ins', 'w:del', 'w:moveFrom', 'w:moveTo') : MARKS)
+  .some((e) => attr(e, 'w:name') !== '_GoBack');
+const unmarked = (math) => { if (hasMarks(math, true)) throw new EqError('err.marks'); return math; };
 const blank = (k) => k.name === 'w:r' && elems(k).every((x) => x.name === 'w:rPr' || x.name === 'w:lastRenderedPageBreak' ||
   (x.name === 'w:t' && !textOf(x).trim()));
 
@@ -268,7 +276,7 @@ export function fields(root) {
       open.forEach((f) => { if (f.result) f.texts.push(e); });
       Object.keys(marks).forEach((k) => marks[k].texts.push(e));
     }
-  });
+  }, null, COPY);
   return out.filter((f) => f.done);
 }
 
@@ -303,7 +311,7 @@ function numberEvents(pkg, root) {
     } else if (e.name === 'w:r' || e.name === 'w:fldSimple') {
       firsts.filter((f) => f.first === e).forEach((f) => out.push({ number: true, field: f, start: +(/\\r\s*(\d+)/i.exec(f.code) || [0, 0])[1] }));
     }
-  });
+  }, null, COPY);
   return out;
 }
 
@@ -585,7 +593,7 @@ export function wordToMathtype(pkg, picture, look) {
       try {
         (display ? elems(e).filter((k) => k.name === 'm:oMath') : [e]).forEach((math) => {
           const own = find(math, 'w:sz').map((x) => parseInt(attr(x, 'w:val'), 10) / 2), text = textSize(sizeOf, e, parent, p);
-          const size = own.length && own.indexOf(text) < 0 ? own[0] : text, tree = fromOmml(math, size);
+          const size = own.length && own.indexOf(text) < 0 ? own[0] : text, tree = fromOmml(unmarked(math), size);
           if (!tree.items.length) return;
           runs.push([picture(tree, size, !display, look), writeOle(tree, !display, size)]);
         });
@@ -601,7 +609,7 @@ export function wordToMathtype(pkg, picture, look) {
           pkg.add(part, 'media', 'imageEq', 'wmf', 'image/x-wmf', pic.wmf, 'image'), ++n)));
         result.done++;
       });
-      if (display && p) {
+      if (display && p && !find(p, 'w:t').some((t) => textOf(t).trim())) {
         const jc = find(e, 'm:jc')[0], v = jc ? attr(jc, 'm:val') : '';
         setJustify(p, v === 'left' || v === 'right' ? v : 'center');
       }
@@ -746,17 +754,19 @@ export function equationsToLatex(pkg, marks, only) {
           const display = e.name === 'm:oMathPara';
           const list = display ? elems(e).filter((k) => k.name === 'm:oMath') : [e];
           const size = textSize(sizeOf, e, parent, chain.filter((c) => c.name === 'w:p').pop());
-          const s = list.map((x) => toLatex(fromOmml(x, size))).filter(Boolean)
+          const s = list.map((x) => toLatex(fromOmml(unmarked(x), size))).filter(Boolean)
             .map((x) => wrap(x, marks, display)).join(' ');
           replace(parent, e, s ? [fragment(text(s))] : []);
         }
         result.done++;
-      } catch (err) { fail(result, 'MathType', err); }
+      } catch (err) { fail(result, isObject(e) ? 'MathType' : textOf(e).slice(0, 40), err); }
     });
     pkg.prune(part, ids);
   });
   return result;
 }
+
+const FIRST = ['w:pStyle', 'w:keepNext', 'w:keepLines', 'w:pageBreakBefore'];
 
 /** Number every equation that stands on its own line; bring numbers and references up to date. */
 export function numberAll(pkg, format) {
@@ -782,20 +792,25 @@ export function numberAll(pkg, format) {
     if (!eq) return;
     const markup = serialize(eq.name === 'm:oMath' ? { name: 'm:oMathPara', attrs: [], kids: [eq] } : eq);
     const table = fragment(numberedTable('', numberMarkup({ prefix: '', n: 0 }, newBookmark(), id++, format), format.left, width > 0 ? width : null));
-    find(table, 'w:p')[1].kids.push(fragment(markup));
+    // What marks the paragraph or a place in it goes along, and its properties apart from its place on the line.
+    const cell = find(table, 'w:p')[1], layout = child(cell, 'w:pPr');
+    p.kids.forEach((k) => {
+      if (k === eq) cell.kids.push(fragment(markup));
+      else if (LAYOUT.indexOf(k.name) > 0 && k.name !== 'w:proofErr') cell.kids.push(k);
+    });
     const ppr = child(p, 'w:pPr'), last = ppr && child(ppr, 'w:sectPr');
     const next = elems(parent)[elems(parent).indexOf(p) + 1];
     const news = [table];
     // A section break, the end of the text and a following table each need a paragraph.
     if (last) news.push({ name: 'w:p', attrs: [], kids: [{ name: 'w:pPr', attrs: [], kids: [last] }] });
     else if (!next || next.name !== 'w:p') news.push(fragment('<w:p/>'));
-    elems(p).filter((k) => /^w:bookmark/.test(k.name)).forEach((k) => find(table, 'w:p')[1].kids.push(k));
+    if (ppr) layout.kids = elems(ppr).filter((k) => FIRST.indexOf(k.name) >= 0).concat(layout.kids, elems(ppr).filter((k) => k.name === 'w:rPr'));
     replace(parent, p, news);
     result.done++;
   });
   place(body);
   declare(pkg, part);
-  refresh(pkg, root, format);
+  refresh(pkg, root, format)();
   return result;
 }
 
@@ -808,28 +823,49 @@ function cutPrefix(parent, first, only) {
   return m[2];
 }
 
+/** Where the number of the chapter begins that Word's own captions have before a number, as { STYLEREF 1 \\s }. - or the number itself. */
+function chapterStart(parent, f) {
+  const { kids } = parent, all = /\\s\b/i.test(f.code) ? fields(parent).filter((x) => /^\s*STYLEREF\s/i.test(x.code)) : [];
+  let start = f.first;
+  for (;;) {
+    const before = kids.slice(0, kids.indexOf(start)).filter((k) => typeof k !== 'string' && LAYOUT.indexOf(k.name) < 0), sign = before.pop(), last = before.pop();
+    const chapter = sign && last && sign.name === 'w:r' && /^\s*[.:\u2013\u2014-]\s*$/.test(find(sign, 'w:t').map(textOf).join('')) &&
+      elems(sign).every((x) => x.name === 'w:rPr' || x.name === 'w:t') && all.filter((x) => x.last === last && kids.indexOf(x.first) >= 0)[0];
+    if (!chapter) return start;
+    start = chapter.first;
+  }
+}
+
 /** The bookmark that belongs to a number: nothing but the number of the chapter stands before the field in it.
  *  One that a user put around more, such as a sentence, is not ours to change. */
 function ownMark(parent, f) {
   return f.bookmarks.filter((b) => {
     const from = parent.kids.indexOf(b.start);
     if (from < 0 || !/^Eq_/.test(b.name)) return false;
-    const between = parent.kids.slice(from + 1, parent.kids.indexOf(f.first)).filter((k) => typeof k !== 'string' && LAYOUT.indexOf(k.name) < 0);
-    const inside = { name: '', attrs: [], kids: between };
     // Up to 1.5.1 the chapter was a field of its own.
-    if (/\\s\b/.test(f.code) && find(inside, ['w:fldChar', 'w:fldSimple']).length) return true;
+    const between = parent.kids.slice(from + 1, parent.kids.indexOf(chapterStart(parent, f))).filter((k) => typeof k !== 'string' && LAYOUT.indexOf(k.name) < 0);
+    const inside = { name: '', attrs: [], kids: between };
     return /^\s*((\d{1,6}|[A-Z])[.-]){0,2}\s*$/.test(find(inside, 'w:t').map(textOf).join('')) &&
       between.every((k) => k.name === 'w:r' && elems(k).every((x) => x.name === 'w:rPr' || x.name === 'w:t'));
   })[0];
 }
 
-/** Count the numbers again in this format, or take those that are given, and update what refers to them; add missing bookmarks. */
+/** References that say "above" or the number of the paragraph, not that of the equation. */
+const ELSEWHERE = /\\[pnrw]\b/i;
+
+/** Count the numbers again in this format, or take those that are given, and update what refers to them; add missing bookmarks.
+ *  -> to be called at the end: gives the second copies of text boxes the same numbers */
 function refresh(pkg, root, format, wanted) {
   const set = (f, v) => f.texts.forEach((t, i) => { t.kids = i ? [] : [encode('' + v)]; });
   const parents = [];
   walk(root, (e, parent) => { if (e.name === 'w:r' || e.name === 'w:fldSimple') parents.push([e, parent]); });
   const parentOf = (e) => parents.filter((x) => x[0] === e)[0][1];
   const events = numberEvents(pkg, root), numbers = wanted || countNumbers(events, format.by, format.separator).numbers, label = {}, old = {};
+  const copied = [];
+  walk(root, (e) => {
+    const boxes = e.name === 'mc:AlternateContent' ? elems(e).map((k) => find(k, 'w:txbxContent')[0]).filter(Boolean) : [];
+    if (boxes.length === 2 && serialize(boxes[0]) === serialize(boxes[1])) copied.push(boxes);
+  });
   let id = newId();
   events.filter((e) => e.number).forEach(({ field: f }, i) => {
     const at = numbers[i], a = parentOf(f.first), own = ownMark(a, f);
@@ -839,10 +875,14 @@ function refresh(pkg, root, format, wanted) {
     let from = a.kids.indexOf(f.first);
     if (own) {
       // Only the number of the chapter stands between the start of the bookmark and the field.
-      const start = a.kids.indexOf(own.start) + 1;
-      a.kids.splice(start, from - start);
-      from = start;
+      // Other bookmarks and comments that begin or end there stay.
+      const start = a.kids.indexOf(own.start) + 1, there = a.kids.slice(start, from), stay = (k) => LAYOUT.indexOf(k.name) >= 0;
+      const first = there.findIndex((k) => typeof k !== 'string' && !stay(k));
+      a.kids.splice(start, there.length, ...there.filter(stay));
+      from = start + (first < 0 ? there : there.slice(0, first)).filter(stay).length;
     } else if (a === parentOf(f.last)) {
+      const start = a.kids.indexOf(chapterStart(a, f));
+      a.kids.splice(start, from - start, ...a.kids.slice(start, from).filter((k) => LAYOUT.indexOf(k.name) >= 0));
       const typed = cutPrefix(a, f.first); // as LibreOffice writes it: outside the bookmark, also where it is referred to
       if (typed) f.bookmarks.forEach((b) => { old[b.name] = typed; });
       from = a.kids.indexOf(f.first);
@@ -857,10 +897,11 @@ function refresh(pkg, root, format, wanted) {
   all.filter(isNumber).forEach((f) => f.bookmarks.forEach((b) => { label[b.name] = joinText(b.texts); }));
   all.forEach((f) => {
     const m = /^\s*REF\s+"?([^\s"]+)/i.exec(f.code);
-    if (!m || !label[m[1]]) return;
+    if (!m || !label[m[1]] || ELSEWHERE.test(f.code)) return;
     set(f, label[m[1]]);
     if (old[m[1]]) cutPrefix(parentOf(f.first), f.first, old[m[1]]);
   });
+  return () => copied.forEach(([from, to]) => { to.kids = fragments(from.kids.map(serialize).join('')); });
 }
 
 /** Same font, size and colour for every equation.  MathType objects take the size only. */
@@ -872,6 +913,7 @@ export function formatAll(pkg, look, picture) {
     walk(pkg.root(part), (e, parent, chain) => {
       if (e.name === 'm:oMath') {
         if (look.letters || look.sup || look.sub) {
+          if (hasMarks(e, true)) { fail(result, textOf(e).slice(0, 40), new EqError('err.marks')); return; }
           const old = find(e, 'w:rPr').filter((x) => child(x, 'w:sz') || child(x, 'w:color'))[0];
           const p = chain.filter((c) => c.name === 'w:p').pop();
           const made = toOmml(dress(fromOmml(e, look.size || textSize(sizeOf, e, parent, p)), look), Object.assign(lookOf(old, look), { size: look.size || sizeOf(old, p) }));
@@ -951,7 +993,7 @@ function stretch(root, f) {
   walk(root, (e, p) => { if (e === f.first) parent = p; });
   const own = ownMark(parent, f);
   const end = own && parent.kids.filter((k) => k.name === 'w:bookmarkEnd' && attr(k, 'w:id') === attr(own.start, 'w:id'))[0];
-  return end ? { parent, first: own.start, last: end } : { parent, first: f.first, last: f.last };
+  return end ? { parent, first: own.start, last: end } : { parent, first: chapterStart(parent, f), last: f.last };
 }
 
 /** What counts in the open document, as the add-in in Word for Windows tells it (addin/WordDocument.cs). */
@@ -992,7 +1034,7 @@ export function renumberText(pkg, wanted, brackets) {
     if (e.name === 'w:p' && !chain.some((c) => c.name === 'w:txbxContent')) before.push({ e, xml: serialize(e), text: find(e, 'w:t').map(textOf).join('') });
   });
   let n = 0;
-  refresh(pkg, root, null, wanted.map(({ prefix, code }) => {
+  const finish = refresh(pkg, root, null, wanted.map(({ prefix, code }) => {
     const start = +(/\\r\s*(\d+)/.exec(code) || [0, 0])[1];
     n = start || n + 1;
     return { prefix, start, n };
@@ -1001,23 +1043,39 @@ export function renumberText(pkg, wanted, brackets) {
   all.filter(isNumber).forEach((f) => { const s = stretch(root, f); bracket(s.parent, s.first, s.last, brackets); });
   // References had the brackets of the numbers; where the user took them away they stay away.
   if (old !== brackets) {
-    all.filter((f) => /^\s*REF\s+"?Eq_/i.test(f.code)).forEach((f) => {
+    all.filter((f) => /^\s*REF\s+"?Eq_/i.test(f.code) && !ELSEWHERE.test(f.code)).forEach((f) => {
       const s = stretch(root, { first: f.first, last: f.last, bookmarks: [] });
       if (around(s.parent, s.first, s.last) === old) bracket(s.parent, s.first, s.last, brackets);
     });
   }
+  finish();
   return before.map(({ e, xml, text: words }, nth) => ({ nth, text: words, xml: serialize(e), same: serialize(e) === xml })).filter((p) => !p.same);
 }
+
+/** Attributes that point out of a paragraph, by the name of their element. */
+function references(p) {
+  const found = {};
+  walk(p, (e) => e.attrs.forEach((a) => {
+    if (/^r:/.test(a[0]) || (a[0] === 'w:id' && /^w:(footnoteReference|endnoteReference|comment)/.test(e.name))) (found[e.name] = found[e.name] || []).push(a);
+  }));
+  return found;
+}
+
+/** The words of the paragraph in a package, as renumberText gives them. */
+export const wordsOf = (source) => find(find(new FlatPackage(source).root('word/document.xml'), 'w:p')[0], 'w:t').map(textOf).join('');
 
 /** The XML of a paragraph with other content, and everything that content needs. */
 export function swapParagraph(source, paragraph) {
   const { root } = parse(source.replace(/^\ufeff/, ''));
   const part = elems(root).filter((p) => attr(p, 'pkg:name') === '/word/document.xml')[0];
   const body = child(elems(child(part, 'pkg:xmlData'))[0], 'w:body'), old = find(body, 'w:p')[0], news = fragment(paragraph);
-  // Its own ids for pictures and objects are those of this package, not of the whole document.
-  const ids = (p) => find(p, ['a:blip', 'v:imagedata', 'o:OLEObject', 'w:hyperlink']);
-  const from = ids(old);
-  ids(news).forEach((e, i) => { if (from[i]) e.attrs = from[i].attrs; });
+  // Its own ids for pictures, notes, comments and whatever else is kept elsewhere are those of this package, not of the whole document.
+  const from = references(old), to = references(news);
+  Object.keys(to).concat(Object.keys(from)).forEach((name) => {
+    const there = from[name] || [], here = to[name] || [];
+    if (there.length === here.length) here.forEach((a, i) => { a[1] = there[i][1]; });
+    else if (!/^w:commentRange/.test(name)) throw new EqError('err.changed'); // a comment may begin or end in another paragraph
+  });
   const layout = child(old, 'w:pPr');
   news.kids = (layout ? [layout] : []).concat(news.kids.filter((k) => k.name !== 'w:pPr'));
   body.kids = [news];

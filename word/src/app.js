@@ -161,7 +161,10 @@ function arrows(box, act) {
 const oneStop = {};
 
 const favourites = () => {
-  try { return JSON.parse(stored.get('favourites')) || []; } catch (e) { return []; }
+  try {
+    const list = JSON.parse(stored.get('favourites'));
+    return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [];
+  } catch (e) { return []; }
 };
 
 /** The row of buttons that open the groups of symbols. */

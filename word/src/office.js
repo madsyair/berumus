@@ -1,6 +1,6 @@
 // The line to Word where there is no add-in of our own inside it: on the Mac.  It answers the same questions as
 // addin/Pane.cs and addin/WordDocument.cs do on Windows, through Office.js.  Loaded before the pane, see mac.html.
-import { FlatPackage, listEquations, textEvents, renumberText, swapParagraph, singleEquation } from './docx.js';
+import { FlatPackage, listEquations, textEvents, renumberText, swapParagraph, wordsOf, singleEquation } from './docx.js';
 import { toBase64 } from './base64.js';
 
 const { Office } = window;
@@ -208,10 +208,13 @@ async function renumber(context, { numbers: wanted, brackets }) {
   const jobs = changed.map((c) => {
     const p = paragraphs.items[c.nth];
     if (!p) throw new Refused('err.changed');
-    return { p, xml: c.xml, old: p.getOoxml() };
+    return { p, xml: c.xml, text: c.text, old: p.getOoxml() };
   });
   await context.sync();
-  for (let i = jobs.length - 1; i >= 0; i--) await insert(context, jobs[i].p.getRange('Content'), swapParagraph(jobs[i].old.value, jobs[i].xml));
+  // Typing in the meantime may have moved them.
+  if (jobs.some((j) => wordsOf(j.old.value) !== j.text)) throw new Refused('err.changed');
+  jobs.forEach((j) => { j.made = swapParagraph(j.old.value, j.xml); }); // all of them before the first change
+  for (let i = jobs.length - 1; i >= 0; i--) await insert(context, jobs[i].p.getRange('Content'), jobs[i].made);
   await context.sync();
   return true;
 }

@@ -73,7 +73,7 @@ public class FakeWord
     public string Shown { get { return System.Text.RegularExpressions.Regex.Replace(Text, "\x13[^\x14]*\x14([^\x15]*)\x15", "$1"); } }
     public bool ScreenUpdating = true;
     public FakeOptions Options = new FakeOptions();
-    public FakeUndo UndoRecord = new FakeUndo();
+    public FakeUndo UndoRecord; public int RefuseFrom = 99, Inserts; // InsertXML fails from that call on
     public FakeDocuments Documents;
     public FakeWindow ActiveWindow = new FakeWindow();
     public FakeDocument ActiveDocument;
@@ -87,6 +87,7 @@ public class FakeWord
     {
         foreach (char c in text) Story.Add(new Item { C = c });
         Documents = new FakeDocuments();
+        UndoRecord = new FakeUndo { Word = this };
         ActiveDocument = new FakeDocument { Word = this };
         Selection = new FakeSelection { Word = this };
     }
@@ -97,7 +98,18 @@ public class FakeWord
 }
 
 [ComVisible(true)] public class FakeOptions { public bool SmartCutPaste = true; }
-[ComVisible(true)] public class FakeUndo { public int Open, Records; public void StartCustomRecord(string name) { Open++; Records++; } public void EndCustomRecord() { Open--; } }
+[ComVisible(true)] public class FakeUndo
+{
+    public FakeWord Word; public int Open, Records, Undone;
+    public List<Item> Before; public List<FakeBookmark> Marks;
+    public void StartCustomRecord(string name)
+    {
+        Open++; Records++;
+        Before = Word.Story.ToList();
+        Marks = Word.Marks.Select(m => new FakeBookmark { Word = Word, Name = m.Name, Start = m.Start, End = m.End }).ToList();
+    }
+    public void EndCustomRecord() { Open--; }
+}
 [ComVisible(true)] public class FakeWindow { public int Hwnd = 1234; public void ScrollIntoView(object range) { } }
 [ComVisible(true)]
 public class FakeDocuments
@@ -111,6 +123,7 @@ public class FakeDocument
     public FakeWord Word;
     public FakeRange Content { get { return new FakeRange(Word, 0, Word.Story.Count); } }
     public string WordOpenXML { get { return Content.WordOpenXML; } }
+    public bool Undo(int times) { Word.Story = Word.UndoRecord.Before; Word.Marks = Word.UndoRecord.Marks; Word.UndoRecord.Undone += times; return true; }
     public FakeFields Fields { get { return Content.Fields; } }
     public FakeBookmarks Bookmarks { get { return new FakeBookmarks { Word = Word, From = 0, To = int.MaxValue }; } }
     public FakeRange Range(int start, int end) { var r = new FakeRange(Word, 0, 0); r.SetRange(start, end); return r; }
@@ -168,6 +181,7 @@ public class FakeField
             }
             shown = n.ToString();
         }
+        else if (code.EndsWith("\\p")) shown = "above";
         else
         {
             var mark = Word.Marks.First(m => m.Name == code.Split(' ')[1]);
@@ -311,6 +325,7 @@ public class FakeRange
     public void InsertParagraphAfter() { word.Put(End, new[] { new Item { C = '\r' } }); End++; }
     public void InsertXML(string xml)
     {
+        if (word.Inserts++ >= word.RefuseFrom) throw new InvalidOperationException("refused");
         var parts = XDocument.Parse(xml, LoadOptions.PreserveWhitespace).Root.Elements(FakeWord.P + "part").ToList();
         word.Files.AddRange(parts.Where(p => !((string)p.Attribute(FakeWord.P + "name")).EndsWith("/document.xml") && (string)p.Attribute(FakeWord.P + "name") != "/_rels/.rels"));
         var body = parts.First(p => (string)p.Attribute(FakeWord.P + "name") == "/word/document.xml").Descendants(FakeWord.W + "body").First();

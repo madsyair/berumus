@@ -269,6 +269,8 @@ const T = {
   'err.colour': ['{0} is not a colour.', '{0} bukan warna.'],
   'err.font': ['The font {0} is not loaded.', 'Huruf {0} belum dimuat.'],
   'err.host': ['Word reported: {0}', 'Pesan dari Word: {0}'],
+  'err.mixed': ['There is more than the equation here, so nothing was changed. Select just the equation.', 'Di sini ada lebih dari persamaannya, jadi tidak ada yang diubah. Pilih persamaannya saja.'],
+  'err.marks': ['Tracked changes, comments, notes or bookmarks are inside this equation, so it was left as it is.', 'Di dalam persamaan ini ada perubahan terlacak, komentar, catatan, atau penanda, jadi dibiarkan apa adanya.'],
   'err.bigdocx': ['This document is too large.', 'Dokumen ini terlalu besar.'],
   'err.notdocx': ['This is not a .docx document.', 'Ini bukan dokumen .docx.'],
   'err.damaged': ['The equation data is damaged or not recognised.', 'Data persamaan rusak atau tidak dikenali.'],

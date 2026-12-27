@@ -46,21 +46,33 @@ namespace Berumus
         object Change(Action job)
         {
             dynamic undo = word.UndoRecord, options = word.Options;
-            bool smart = options.SmartCutPaste, live = word.ScreenUpdating;
+            bool smart = options.SmartCutPaste, live = word.ScreenUpdating, done = false;
+            string before = Everything();
             undo.StartCustomRecord("Berumus");
             try
             {
                 options.SmartCutPaste = false; // else Word also takes the space beside what is deleted
                 word.ScreenUpdating = false;
                 job();
+                done = true;
             }
             finally
             {
                 options.SmartCutPaste = smart;
                 word.ScreenUpdating = live;
                 undo.EndCustomRecord();
+                // What Word refused halfway is taken back.  Without a change there is nothing of ours to undo.
+                if (!done) try { if (Everything() != before) word.ActiveDocument.Undo(1); } catch (Exception) { }
             }
             return true;
+        }
+
+        /// <summary>The text of the document and of the footnote or header with the cursor.</summary>
+        string Everything()
+        {
+            dynamic range = word.Selection.Range;
+            string text = (string)word.ActiveDocument.Content.Text;
+            return (int)range.StoryType == 1 ? text : text + "\0" + (string)At(0, (int)range.StoryLength).Text;
         }
 
         // ------------------------------------------------------------ reading
@@ -200,7 +212,7 @@ namespace Berumus
         {
             public dynamic Field;
             public string Code, Mark, Prefix;
-            public int From, Start, End; // the number of the chapter, the field
+            public int From, Start, End, Chapter; // the number of the chapter, the field; the chapter as a field
         }
 
         const string Openers = "([{<", Closers = ")]}>";
@@ -221,13 +233,20 @@ namespace Berumus
             foreach (dynamic b in doc.Bookmarks)
                 if (((string)b.Name).StartsWith("Eq_", StringComparison.Ordinal)) marks.Add(Tuple.Create((string)b.Name, (int)b.Start, (int)b.End));
             var found = new List<Number>();
+            var chapters = new Dictionary<int, int>(); // the numbers of chapters in Word's own captions: end, start
+            foreach (dynamic f in doc.Fields)
+                if (Regex.IsMatch((string)f.Code.Text ?? "", @"^\s*STYLEREF\s", RegexOptions.IgnoreCase)) chapters[(int)f.Result.End + 1] = (int)f.Code.Start - 1;
             foreach (dynamic f in doc.Fields)
             {
                 string code = (string)f.Code.Text ?? "";
                 if (!Regex.IsMatch(code, @"^\s*SEQ\s+""?Equation""?(\s|$)", RegexOptions.IgnoreCase) || Regex.IsMatch(code, @"\\c\b", RegexOptions.IgnoreCase)) continue;
                 var n = new Number { Field = f, Code = code.Trim(), Start = (int)f.Code.Start - 1, End = (int)f.Result.End + 1 };
+                n.Chapter = n.Start;
+                if (Regex.IsMatch(code, @"\\s\b", RegexOptions.IgnoreCase))
+                    while (chapters.ContainsKey(n.Chapter - 1) && Regex.IsMatch(TextAt(n.Chapter - 1, n.Chapter), "^[.:\u2013\u2014-]$")) n.Chapter = chapters[n.Chapter - 1];
                 var mark = marks.Where(m => m.Item2 <= n.Start && m.Item3 >= n.End && OnlyNumber(m.Item2, n)).OrderBy(m => m.Item3 - m.Item2).FirstOrDefault();
                 if (mark != null) { n.Mark = mark.Item1; n.From = mark.Item2; }
+                else if (n.Chapter < n.Start) n.From = n.Chapter;
                 else
                 {
                     int before = Math.Max((int)Main(n.Start, n.Start).Paragraphs[1].Range.Start, n.Start - 10);
@@ -249,11 +268,9 @@ namespace Berumus
         /// that a user put around more, such as a sentence, is not ours to change.</summary>
         bool OnlyNumber(int from, Number n)
         {
-            if (from == n.Start) return true;
+            if (from == n.Start || from == n.Chapter) return true;
             if (n.Start - from > 400) return false;
-            string text = TextAt(from, n.Start);
-            if (text.IndexOf('\x13') >= 0 && Regex.IsMatch(n.Code, @"\\s\b", RegexOptions.IgnoreCase)) return true;
-            return Regex.IsMatch(Shown(text), @"^(?:(?:\d{1,6}|[A-Z])[.\-]){0,2}$");
+            return Regex.IsMatch(Shown(TextAt(from, n.Start)), @"^(?:(?:\d{1,6}|[A-Z])[.\-]){0,2}$");
         }
 
         object NumberEvents()
@@ -336,7 +353,7 @@ namespace Berumus
             // References had the brackets of the numbers; where the user took them away they stay away.
             var references = new List<dynamic>();
             foreach (dynamic f in doc.Fields)
-                if (Regex.IsMatch((string)f.Code.Text ?? "", @"^\s*REF\s+""?Eq_", RegexOptions.IgnoreCase)) references.Add(f);
+                if (Regex.IsMatch((string)f.Code.Text ?? "", @"^\s*REF\s+""?Eq_", RegexOptions.IgnoreCase) && !Regex.IsMatch((string)f.Code.Text, @"\\[pnrw]\b", RegexOptions.IgnoreCase)) references.Add(f); // "above" and paragraph numbers are not ours
             foreach (dynamic f in references.OrderByDescending(f => (int)f.Code.Start))
             {
                 int start = (int)f.Code.Start - 1, stop = (int)f.Result.End + 1;
@@ -359,11 +376,11 @@ namespace Berumus
         {
             string there = Around(start, end);
             if (there == brackets) return 0;
-            if (there != "") Main(end, end + 1).Delete();
+            // First the new one, then the old one goes: so a bookmark of the user around both keeps both.
             if (brackets != "") Main(end, end).InsertAfter(brackets.Substring(1));
-            if (there != "") Main(start - 1, start).Delete();
-            start -= there.Length / 2;
+            if (there != "") Main(end + brackets.Length / 2, end + brackets.Length / 2 + 1).Delete();
             if (brackets != "") Main(start, start).InsertBefore(brackets.Substring(0, 1));
+            if (there != "") Main(start - 1, start).Delete();
             return (brackets.Length - there.Length) / 2;
         }
 

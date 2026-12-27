@@ -1,6 +1,6 @@
 // Word files that are too large or have unusual names in them.  node --import ./test/load.mjs test/package.mjs
 import assert from 'assert';
-import { zipSync, strToU8 } from 'fflate';
+import { zipSync, unzipSync, strToU8 } from 'fflate';
 import * as D from '../src/docx.js';
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
@@ -52,4 +52,42 @@ for (const prefix of ['', '3.']) {
   assert.deepEqual(D.textEvents(pkg).map((e) => e.prefix + e.brackets), Array(4).fill(prefix + '[]'));
 }
 assert.ok(!D.listEquations(new D.ZipPackage(file('<w:p>' + equation + marked(1, 'Eq_s', words('KEEP (') + marked(2, 'Eq_n', field)) + words(')') + '</w:p>')))[0].number.includes('KEEP'));
+// What stands around an equation or a number stays, also when the paragraph is laid out anew.
+const code = (c, shown) => '<w:fldSimple w:instr=" ' + c + ' "><w:r><w:t>' + shown + '</w:t></w:r></w:fldSimple>', p = (...kids) => '<w:p>' + kids.join('') + '</w:p>';
+const after = (body, job) => {
+  const pkg = new D.ZipPackage(file(body)), result = job(pkg);
+  return { result, xml: new TextDecoder().decode(unzipSync(pkg.save())['word/document.xml']) };
+};
+const own = '<m:oMathPara>' + equation + '</m:oMathPara>', all = (pkg) => D.numberAll(pkg, D.PLAIN), count = (xml, what) => xml.split(what).length - 1;
+let made = after('<w:p><w:pPr><w:pStyle w:val="Rumus"/><w:keepNext/></w:pPr><w:commentRangeStart w:id="3"/>' + own + '</w:p>' + p(words('B'), '<w:commentRangeEnd w:id="3"/>'), all).xml;
+for (const kept of ['w:val="Rumus"', '<w:keepNext/>', '<w:commentRangeStart w:id="3"/>', '<w:commentRangeEnd w:id="3"/>']) assert.equal(count(made, kept), 1, kept);
+made = after(p(marked(1, 'Eq_c', marked(2, '_Ref9', field))) + p(code('REF _Ref9 \\h', '4')), all).xml;
+for (const kept of ['w:name="_Ref9"', '<w:bookmarkEnd w:id="2"/>']) assert.equal(count(made, kept), 1, kept);
+made = after(p(marked(1, 'Eq_energi', words('KEEP energi ') + code('STYLEREF 1 \\s', '2') + words('.') + code('SEQ Equation \\* ARABIC \\s 1', '1') + words(' massa'))), all).xml;
+assert.ok(made.includes('KEEP energi') && made.includes(' massa') && made.includes('w:name="Eq_energi"'));
+made = after(p(words('('), marked(1, 'Eq_c', field), words(')')) + p(code('REF Eq_c \\p \\h', 'di atas'), code('REF Eq_c \\n \\h', '4.2')), all).xml;
+assert.ok(made.includes('di atas') && made.includes('4.2'));
+
+// An equation with tracked changes, notes or bookmarks inside is left as it is, and said.
+const picture = () => { throw new Error('nothing to draw'); };
+for (const inside of ['<w:ins w:id="9" w:author="a"><m:r><m:t>+1</m:t></m:r></w:ins>', marked(7, 'suku', '<m:r><m:t>b</m:t></m:r>')]) {
+  const body = p('<m:oMath><m:r><m:t>a</m:t></m:r>' + inside + '</m:oMath>');
+  for (const job of [(pkg) => D.wordToMathtype(pkg, picture, {}), (pkg) => D.equationsToLatex(pkg, 'dollar', ''), (pkg) => D.formatAll(pkg, { letters: 'b' }, picture)]) {
+    const { result, xml } = after(body, job);
+    assert.ok(xml.includes(inside) && result.done === 0 && result.failed.length === 1, inside);
+  }
+}
+
+// A text box is in the file twice; its numbers count once.
+const box = '<w:txbxContent>' + p(words('('), field, words(')')) + '</w:txbxContent>', MC = ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+made = after(p('<w:r><mc:AlternateContent' + MC + '><mc:Choice Requires="wps">' + box + '</mc:Choice><mc:Fallback>' + box + '</mc:Fallback></mc:AlternateContent></w:r>') + p(words('('), field, words(')')), all).xml;
+const texts = made.match(/<w:t(?: [^>]*)?>[^<]*/g).map((t) => t.replace(/<[^>]*>/, '')).join('');
+assert.equal(texts, '(1)(1)(2)');
+
+// A paragraph of the whole document goes into the package of that paragraph alone: the numbers of its notes and pictures are others there.
+const noted = (note, talk, image) => p('<w:r><w:footnoteReference w:id="' + note + '"/></w:r><w:r><w:commentReference w:id="' + talk + '"/></w:r><w:r><a:blip r:embed="' + image + '"/></w:r>', words('teks'));
+made = D.swapParagraph(D.flatDocument(noted(1, 0, 'rId4')), noted(7, 3, 'rId21').replace('teks', 'baru'));
+assert.deepEqual(made.match(/(?:w:id|r:embed)="[^"]*"/g), ['w:id="1"', 'w:id="0"', 'r:embed="rId4"']);
+assert.ok(made.includes('baru'));
+assert.equal(key(() => D.swapParagraph(D.flatDocument(p(words('teks'))), noted(7, 3, 'rId21'))), 'err.changed');
 console.log('Word files all right');

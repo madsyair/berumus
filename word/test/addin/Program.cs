@@ -164,6 +164,12 @@ public static class Program
         renumber("[]", new[] { "3." });
         Check("a sentence in a bookmark stays", w.Shown == "Satu\u00B6kalimat penting [3.1] lain\u00B6" && w.Marks.Any(m => m.Name == "Eq_energi") && w.Marks.Any(m => m.Name == "Eq_new0"), w.Shown + " " + string.Join(" ", w.Marks.Select(m => m.Name)));
 
+        w = FakeWord.Written("#Satu\rkalimat energi ({STYLEREF 1 \\s|1}.{SEQ Equation \\* ARABIC \\s 1|1}) lain ({REF Eq_energi \\p|above})\r");
+        doc = new WordDocument(w);
+        w.Marks.Add(new FakeBookmark { Word = w, Name = "Eq_energi", Start = w.Text.IndexOf("kalimat"), End = w.Text.IndexOf(" lain") });
+        renumber("[]", new[] { "1." });
+        Check("  also with the number of Word's own caption", w.Shown == "Satu\u00B6kalimat energi [1.1] lain (above)\u00B6" && w.Marks.Any(m => m.Name == "Eq_energi"), w.Shown);
+
         // as versions up to 1.5.1 made them
         w = FakeWord.Written("#Satu\rx ({STYLEREF 1 \\s|1}.{SEQ Equation \\* ARABIC \\s 1|1})\r");
         doc = new WordDocument(w);
@@ -210,6 +216,11 @@ public static class Program
         w.HideCodes = true;
         restore(new WordDocument(w), true);
         Check("LaTeX: beside fields", w.Shown == "lihat 2 dan ∎ lalu 2 ∎¶", w.Shown);
+        // an insert that Word refuses: all or nothing, and the reason is passed on
+        w = new FakeWord("a $x$ b $y$ c\r") { RefuseFrom = 1 };
+        string reason = null;
+        try { restore(new WordDocument(w), true); } catch (InvalidOperationException e) { reason = e.Message; }
+        Check("a refused insert takes the others back", reason == "refused" && w.Text == "a $x$ b $y$ c\u00B6" && w.UndoRecord.Undone == 1 && w.UndoRecord.Open == 0, w.Text);
         w = new FakeWord("a $x$\r");
         d = new WordDocument(w);
         Check("LaTeX: a changed text is noticed", Key(() => d.Do("swap", Q("items", new System.Collections.ArrayList { Q("start", 0, "end", 6, "from", 2, "to", 5, "text", "$q$", "xml", xml) }))) == "err.changed" && w.Text == "a $x$¶", w.Text);
