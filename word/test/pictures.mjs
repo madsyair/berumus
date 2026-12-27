@@ -80,4 +80,26 @@ assert.ok(/color/.test(read(libre([words('x', 'FF0000')]))[0]));
 pkg = libre(['', ' descr="A photo of $x$"', ' descr="mtmath:"', words('\\frac{a}{')]);
 const before = body(pkg), result = D.restorePictures(pkg, picture);
 assert.deepEqual([result.done, result.failed.length, body(pkg)], [0, 1, before]);
+
+// A text box or a group in old markup keeps its words and photos; only the equation in it changes.
+const run = (s) => '<w:r><w:t>' + s + '</w:t></w:r>', object = /<w:r>(?:(?!<w:r>)[^])*?<w:object[^]*?<\/w:object><\/w:r>/;
+const boxed = () => without(objects(), (x) => ROOT.replace('<w:body>', ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><w:body>').replace('main"> xmlns', 'main" xmlns').replace('math"> xmlns', 'math" xmlns') +
+  '<w:p><w:r><w:pict><v:shape><v:textbox><w:txbxContent><w:p>' + run('sebelum') + object.exec(x)[0] + run('sesudah') + '</w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p></w:body></w:document>', /^none/);
+for (const work of [(p) => D.mathtypeToWord(p, {}), (p) => D.equationsToLatex(p, 'dollar'), (p) => D.formatAll(p, { size: 14 }, picture)]) {
+  pkg = boxed();
+  assert.equal(work(pkg).done, 1);
+  assert.ok(/txbxContent[^]*sebelum[^]*sesudah/.test(body(pkg)), 'a text box lost its words');
+}
+const two = '<w:p><w:r>' + drawing('none', words('x')).replace('</a:graphic>', '<a:blip r:embed="photo"/></a:graphic>') + '</w:r></w:p>';
+pkg = without(objects(), () => ROOT.replace('>', ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">') + two + '</w:body></w:document>');
+assert.equal(D.mathtypeToWord(pkg, {}).done, 0, 'a picture beside another is part of a drawing');
+
+// Long words of a picture, and one large picture in many places, take no longer than others.
+const begun = Date.now();
+assert.deepEqual(read(libre([' descr="mtmath:' + 'a'.repeat(30000) + '"'])), []);
+pkg = without(objects(), (x) => ROOT.replace('>', ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">') +
+  ('<w:p><w:r>' + drawing(/<v:imagedata r:id="([^"]*)"/.exec(x)[1]) + '</w:r></w:p>').repeat(60) + '</w:body></w:document>');
+Object.keys(pkg.files).filter((n) => /\.wmf$/.test(n)).forEach((n) => { pkg.files[n] = new Uint8Array(7 << 20).fill(65); });
+assert.deepEqual(read(pkg), []);
+assert.ok(Date.now() - begun < 5000, 'too slow: ' + (Date.now() - begun));
 console.log('Pictures of equations all right');

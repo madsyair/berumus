@@ -513,12 +513,32 @@ class AfterSaving(unohelper.Base, XJob):
             if not count:
                 return
             self.told.add(doc.getURL())
-            commands = Commands(self.ctx)
-            if commands.ask(tr("In this file format %d equations become pictures that can no longer be "
-                               "edited. Save a copy as .odt too, in which they stay equations?", count), True):
-                commands.message(tr("Saved: %s", office.save_beside(doc)))
+            # Asked when the saving is over, so that a program that saves does not wait for an answer.
+            self.ctx.ServiceManager.createInstanceWithContext("com.sun.star.awt.AsyncCallback", self.ctx) \
+                .addCallback(_AskForCopy(self.ctx, doc, count), None)
         except Exception:           # never disturb the saving of a document
             traceback.print_exc()
+
+
+class _AskForCopy(unohelper.Base, XCallback):
+    def __init__(self, ctx, doc, count):
+        self.ctx, self.doc, self.count = ctx, doc, count
+
+    def notify(self, _):
+        from mtmath import office
+        commands = Commands(self.ctx)
+        try:
+            self.doc.getURL()
+        except Exception:           # saved and closed at once
+            commands.message(tr("In this file format %d equations become pictures that can no longer be "
+                                "edited.", self.count))
+            return
+        try:
+            if commands.ask(tr("In this file format %d equations become pictures that can no longer be "
+                               "edited. Save a copy as .odt too, in which they stay equations?", self.count), True):
+                commands.message(tr("Saved: %s", office.save_beside(self.doc)))
+        except Exception as e:
+            commands.message(tr("The copy was not saved: %s", str(e) or type(e).__name__), True)
 
 
 class _Clicks(unohelper.Base, XMouseClickHandler, XCallback):

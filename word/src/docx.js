@@ -212,7 +212,8 @@ function objectBytes(pkg, part, object) {
   return (file && pkg.bytes(file)) || null;
 }
 
-const MADE_BY_LIBREOFFICE = /^mtmath:\S* ?\S* ?([0-9A-F]{6})?[^\n]*\n([^]+)$/i;
+const MADE_BY_LIBREOFFICE = /^mtmath:(?:\S* \S* ([0-9A-F]{6}))?[^\n]*\n([^]+)$/i;
+const LARGEST_PICTURE = 8 << 20; // a picture of more bytes is no equation
 const PICTURES = ['v:imagedata', 'a:blip', 'asvg:svgBlip'];
 const pictureId = (e) => attr(e, 'r:id') || attr(e, 'r:embed');
 
@@ -220,8 +221,14 @@ const pictureId = (e) => attr(e, 'r:id') || attr(e, 'r:embed');
  *  Word can lose the object and leave that picture, as after a recovery of the document. */
 function keptInPicture(pkg, part, e) {
   for (const image of find(e, PICTURES)) {
-    const file = pkg.target(part, pictureId(image)), bytes = file && /\.(wmf|emf)$/i.test(file) && pkg.bytes(file);
-    if (bytes && holds(bytes, 'AppsMFCC')) return bytes;
+    const file = pkg.target(part, pictureId(image));
+    if (!file || !/\.(wmf|emf)$/i.test(file)) continue;
+    const seen = pkg.equationPictures = pkg.equationPictures || new Map(); // many places can share one file
+    if (!seen.has(file)) {
+      const bytes = pkg.bytes(file);
+      seen.set(file, bytes && bytes.length <= LARGEST_PICTURE && holds(bytes, 'AppsMFCC') ? bytes : null);
+    }
+    if (seen.get(file)) return seen.get(file);
   }
   return null;
 }
@@ -253,7 +260,10 @@ function equationIn(pkg, part, e) {
   return kept && (() => coloured(fromLatex(kept.latex), { color: kept.color === '000000' ? null : kept.color }));
 }
 
-const isObject = (e) => e.name === 'w:object' || e.name === 'w:pict' || e.name === 'w:drawing';
+const FRAMES = ['w:txbxContent', 'v:group', 'wpg:wgp', 'wpc:wpc'];
+/** An embedded object or one picture; not a text box or group, which hold more than an equation. */
+export const isObject = (e) => e.name === 'w:object' ||
+  (e.name === 'w:pict' || e.name === 'w:drawing') && !find(e, FRAMES).length && find(e, ['v:imagedata', 'a:blip']).length < 2;
 const isEquationObject = (e) => isObject(e) && find(e, 'o:OLEObject').some((o) => /^(Equation|MathType)/i.test(attr(o, 'ProgID') || ''));
 const LAYOUT = ['w:pPr', 'w:bookmarkStart', 'w:bookmarkEnd', 'w:proofErr', 'w:permStart', 'w:permEnd',
   'w:commentRangeStart', 'w:commentRangeEnd'];

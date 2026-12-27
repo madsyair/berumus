@@ -117,6 +117,9 @@ INDONESIAN = {
     "Convert MathType": "Konversi MathType",
     "In this file format %d equations become pictures that can no longer be edited. Save a copy as .odt too, in which they stay equations?":
         "Dalam format berkas ini %d persamaan menjadi gambar yang tidak bisa diedit lagi. Simpan juga salinan .odt, yang persamaannya tetap bisa diedit?",
+    "In this file format %d equations become pictures that can no longer be edited.":
+        "Dalam format berkas ini %d persamaan menjadi gambar yang tidak bisa diedit lagi.",
+    "The copy was not saved: %s": "Salinannya tidak tersimpan: %s",
     "LaTeX to formulas": "LaTeX ke rumus",
     "Formulas to LaTeX": "Rumus ke LaTeX",
     # editor

@@ -638,6 +638,30 @@ def left_pictures(w, pick):
         say(len(again.equations()) == before, "saving", "the copy has them all", again.equations())
         again.close()
         opened.close()
+    copy_that_fails(w)
+
+
+def copy_that_fails(w):
+    """The question after saving: a copy that cannot be written is said."""
+    shown, commands, beside = [], mtmath_addon.Commands, office.save_beside
+
+    class Said(commands):
+        def box(self, kind, buttons, text):
+            shown.append(text)
+            return 2
+
+    def refuse(doc):
+        raise OSError("no room")
+    d = Work(w.ctx, w.office)
+    mtmath_addon.Commands, office.save_beside = Said, refuse
+    try:
+        mtmath_addon._AskForCopy(w.ctx, d.doc, 3).notify(None)
+        say(len(shown) == 2 and "no room" in shown[1], "saving", "a copy that fails is told", shown)
+        d.close()
+        mtmath_addon._AskForCopy(w.ctx, d.doc, 3).notify(None)
+        say(len(shown) == 3, "saving", "told also when the document is closed", shown)
+    finally:
+        mtmath_addon.Commands, office.save_beside = commands, beside
 
 
 PARTS = {"left_pictures": left_pictures, "native": native, "chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}

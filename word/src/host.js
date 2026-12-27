@@ -1,7 +1,7 @@
 // Everything that is done in the open Word document.  The markup is made here; the add-in puts it in place.
 import { EqError } from './ast.js';
 import { ask, connected } from './bridge.js';
-import { FlatPackage, hasMarks, firstPicture, flatDocument, firstEquation, listEquations, nextNumber, objectRun, numberedTable, numberMarkup,
+import { FlatPackage, hasMarks, isObject, firstPicture, flatDocument, firstEquation, listEquations, nextNumber, objectRun, numberedTable, numberMarkup,
   referenceMarkup, newBookmark, numberCode, cleanLatex } from './docx.js';
 import { countNumbers, demand, pointName, readPoint, readPrefix } from './numbering.js';
 import { toBase64, fromBase64 } from './base64.js';
@@ -34,7 +34,7 @@ function isAlone(pkg) {
   let equations = 0, text = '';
   const look = (e) => {
     if (typeof e === 'string') return;
-    if (/^(m:oMath|w:object|w:pict|w:drawing)$/.test(e.name)) { equations++; return; }
+    if (e.name === 'm:oMath' || isObject(e)) { equations++; return; }
     if (e.name === 'w:t') text += e.kids.join('');
     e.kids.forEach(look);
   };
@@ -51,7 +51,7 @@ function around(pkg) {
   let equations = 0, more = false, other = false;
   const look = (e) => {
     if (typeof e === 'string') return;
-    if (e.name === 'm:oMath' || e.name === 'w:object') {
+    if (e.name === 'm:oMath' || isObject(e)) {
       equations++;
       other = true;
       if (hasMarks(e)) more = true;
