@@ -587,7 +587,60 @@ def native(w, pick):
     d.close()
 
 
-PARTS = {"native": native, "chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
+def left_pictures(w, pick):
+    """Equations of which another program left only the picture; formats that keep only pictures."""
+    settings.save(w.ctx, look="latex", size=0, colour="000000")
+    d = Work(w.ctx, w.office)
+    formulas = pick(4)
+    for f in formulas:
+        d.write(" kata ")
+        d.insert(f)
+    folder = tempfile.mkdtemp(dir=FOLDER)
+    whole, broken = folder + "/whole.docx", folder + "/broken.docx"
+    office.export_docx(w.ctx, d.doc, whole)
+    with zipfile.ZipFile(whole) as z, zipfile.ZipFile(broken, "w") as out:
+        for name in z.namelist():
+            data = z.read(name)
+            if name.startswith("word/embeddings/"):
+                continue
+            if name == "word/document.xml":
+                data = re.sub(r"<o:OLEObject[^>]*/>", "", data.decode()).replace(' o:ole=""', "").replace(
+                    "<w:object ", "<w:pict ").replace("</w:object>", "</w:pict>").encode()
+            out.writestr(name, data)
+    kinds = {"odt": "writer8", "docx": "MS Word 2007 XML", "doc": "MS Word 97", "rtf": "Rich Text Format"}
+    first = Work(w.ctx, w.office, w.office.open("file://" + broken))
+    for ending in ("odt", "docx", "doc"):               # also when it was saved again in between
+        path = "%s/again.%s" % (folder, ending)
+        first.doc.storeToURL("file://" + path, (prop("FilterName", kinds[ending]),))
+        again = Work(w.ctx, w.office, w.office.open("file://" + path))
+        say(not again.equations(), "left pictures", ending + " has no objects", again.equations())
+        again.do("import")
+        again.expect(formulas, "left pictures", ending + " restored")
+        again.undo()
+        say(len(office.left_as_pictures(w.ctx, again.doc)) == 4, "undo", "pictures back in " + ending)
+        again.close()
+    first.close()
+    # what is told after saving is what is really lost
+    office.insert_formula(d.doc, d.text, d.text.getEnd(), "x over y")
+    for opened in (d, Work(w.ctx, w.office, w.office.open("file://" + whole))):
+        before = len(opened.equations())
+        for ending, kind in kinds.items():
+            path = "file://%s/told.%s" % (folder, ending)
+            opened.doc.storeAsURL(path, (prop("FilterName", kind),))
+            told = office.lost_by_saving(opened.doc)
+            again = Work(w.ctx, w.office, w.office.open(path))
+            lost = before - len(again.equations())
+            say(told == lost, "saving", ending, "%d told, %d lost" % (told, lost))
+            again.close()
+        beside = [office.save_beside(opened.doc) for _ in range(2)]
+        say(len(set(beside)) == 2 and all(os.path.exists(b) for b in beside), "saving", "copies beside", beside)
+        again = Work(w.ctx, w.office, w.office.open(uno.systemPathToFileUrl(beside[1])))
+        say(len(again.equations()) == before, "saving", "the copy has them all", again.equations())
+        again.close()
+        opened.close()
+
+
+PARTS = {"left_pictures": left_pictures, "native": native, "chapters": chapters, "inserting": inserting, "editing": editing, "latex_text": latex_text, "numbers": numbers, "exporting": exporting}
 if __name__ == "__main__":
     FOLDER = tempfile.mkdtemp(prefix="fi-office")
     with Office(FOLDER) as running:

@@ -113,6 +113,8 @@ Pada 144 gambar uji yang jernih (18 rumus, dua huruf, empat resolusi), 126 terba
 - Persamaan diketik di kotak kode dengan pratinjau langsung, tidak langsung di atas gambarnya.
 - Hanya bekerja di Writer.
 - Dengan tampilan "Rumus LibreOffice Math", LibreOffice 24.2 sendiri bisa berhenti pada rumus panjang tertentu yang jarang ditemui (kesalahan memori di modul Math-nya; sekitar satu dari ribuan rumus acak yang panjang). Tampilan lain tidak memakai modul itu.
+- Simpan sebagai `.odt` atau `.docx`. Di berkas `.doc` dan `.rtf`, LibreOffice hanya menyimpan persamaan sebagai gambar. Setelah Anda menyimpannya, Berumus memberi tahu dan menawarkan salinan `.odt`.
+- Jika persamaan dari Word atau MathType tinggal gambarnya, **Konversi MathType** mengubahnya kembali menjadi persamaan, asalkan gambarnya masih gambar asli.
 - Persamaan MathType yang belum dikonversi tampak agak buram di LibreOffice dan di PDF. Konversi dulu sebelum mengekspor ke PDF.
 - Bab adalah judul tingkat 1 dan subbab tingkat 2 (gaya Heading 1 dan 2). Setelah memindahkan persamaan atau judul, pilih **Perbarui nomor**. Pada dokumen bernomor per bab dari versi 0.6 atau yang lebih lama, nomor tidak lagi berubah sendiri setelah diperbarui dengan versi ini.
 - Untuk mengirim ke pengguna Word, pakai menu **Simpan**. Perintah Simpan biasa ke DOCX menulis persamaan sebagai gambar.

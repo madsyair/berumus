@@ -34,7 +34,7 @@ function isAlone(pkg) {
   let equations = 0, text = '';
   const look = (e) => {
     if (typeof e === 'string') return;
-    if (e.name === 'm:oMath' || e.name === 'w:object') { equations++; return; }
+    if (/^(m:oMath|w:object|w:pict|w:drawing)$/.test(e.name)) { equations++; return; }
     if (e.name === 'w:t') text += e.kids.join('');
     e.kids.forEach(look);
   };

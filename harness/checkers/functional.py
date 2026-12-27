@@ -95,7 +95,7 @@ def builds():
     return found
 
 
-jobs = [lambda p=p, c=c: office(p, c) for c in ("", "python") for p in ("inserting", "editing", "exporting", "latex_text", "numbers", "chapters", "native")]
+jobs = [lambda p=p, c=c: office(p, c) for c in ("", "python") for p in ("inserting", "editing", "exporting", "latex_text", "numbers", "chapters", "native", "left_pictures")]
 jobs += [word, builds,
          lambda: old("LibreOffice conversions", [sys.executable, "tests/test_roundtrip.py"], LO),
          lambda: old("LibreOffice translations", [sys.executable, "tests/test_i18n.py"], LO),
@@ -105,6 +105,7 @@ jobs += [word, builds,
          lambda: old("LibreOffice pictures", [sys.executable, "tests/test_pictures.py"], LO),
          lambda: old("LibreOffice Word files", [sys.executable, "tests/test_docx.py"], LO),
          lambda: old("Word files", ["node", "--import", "./test/load.mjs", "test/package.mjs"], WORD),
+         lambda: old("Word pictures", ["node", "--import", "./test/load.mjs", "test/pictures.mjs"], WORD),
          lambda: old("Word counting", ["node", "--import", "./test/load.mjs", "test/numbering.mjs"], WORD)]
 with ThreadPoolExecutor(4) as pool:
     for found in pool.map(lambda job: job(), jobs):

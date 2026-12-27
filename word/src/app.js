@@ -3,7 +3,7 @@ import { zipSync, strToU8 } from 'fflate';
 import * as core from './core.js';
 import { fromLatex, toLatex, fromMathml, looksLikeMathml, toMathml, toAsciiMath, readEquationFile, setStyle, hasStyle, dress, commands } from './core.js';
 import { wrap, remark } from './marks.js';
-import { cleanLatex, ZipPackage, mathtypeToWord, wordToMathtype, latexToWord, equationsToLatex, numberAll,
+import { cleanLatex, ZipPackage, restorePictures, mathtypeToWord, wordToMathtype, latexToWord, equationsToLatex, numberAll,
   formatAll, allEquations, changeMarks } from './docx.js';
 import { GROUPS, PALETTE, SLOT } from './palette.js';
 import { tr, explain, setLanguage, language, LANGUAGES } from './i18n.js';
@@ -561,6 +561,7 @@ function setPoint() {
 const JOBS = {
   mathtype: (p) => mathtypeToWord(p, look()),
   word: (p) => wordToMathtype(p, picture, {}),
+  pictures: (p) => restorePictures(p, picture),
   latex: (p) => latexToWord(p, look(), made() === 'mathtype' ? picture : null),
   tolatex: (p) => equationsToLatex(p, marks(), setting('from')),
   marks: (p) => changeMarks(p, setting('change')),

@@ -204,15 +204,56 @@ function replace(parent, old, news) {
   parent.kids.splice(i, 1, ...news);
 }
 
-/** OLE bytes when a w:object (or w:pict) is a MathType or Equation Editor equation, else null. */
-function oleOf(pkg, part, object) {
+/** OLE bytes of a MathType or Equation Editor object, else null. */
+function objectBytes(pkg, part, object) {
   const ole = find(object, 'o:OLEObject')[0];
   if (!ole || !/^(Equation|MathType)/i.test(attr(ole, 'ProgID') || '')) return null;
   const file = pkg.target(part, attr(ole, 'r:id'));
   return (file && pkg.bytes(file)) || null;
 }
 
-const isObject = (e) => e.name === 'w:object' || e.name === 'w:pict';
+const MADE_BY_LIBREOFFICE = /^mtmath:\S* ?\S* ?([0-9A-F]{6})?[^\n]*\n([^]+)$/i;
+const PICTURES = ['v:imagedata', 'a:blip', 'asvg:svgBlip'];
+const pictureId = (e) => attr(e, 'r:id') || attr(e, 'r:embed');
+
+/** Bytes of the equation that MathType and Berumus also keep inside the preview picture, else null.
+ *  Word can lose the object and leave that picture, as after a recovery of the document. */
+function keptInPicture(pkg, part, e) {
+  for (const image of find(e, PICTURES)) {
+    const file = pkg.target(part, pictureId(image)), bytes = file && /\.(wmf|emf)$/i.test(file) && pkg.bytes(file);
+    if (bytes && holds(bytes, 'AppsMFCC')) return bytes;
+  }
+  return null;
+}
+
+function holds(bytes, word) {
+  const codes = Array.from(word, (c) => c.charCodeAt(0));
+  for (let i = bytes.indexOf(codes[0]); i >= 0; i = bytes.indexOf(codes[0], i + 1)) {
+    if (codes.every((c, k) => bytes[i + k] === c)) return true;
+  }
+  return false;
+}
+
+/** LaTeX and colour that Berumus for LibreOffice writes in the alternative text of its pictures, else null. */
+function keptInWords(e) {
+  if (e.name !== 'w:drawing') return null;
+  for (const x of find(e, ['wp:docPr', 'pic:cNvPr'])) {
+    const m = MADE_BY_LIBREOFFICE.exec(attr(x, 'descr') || '');
+    if (m) return { latex: m[2], color: m[1] };
+  }
+  return null;
+}
+
+/** Reads a MathType or Equation Editor object, or a picture that was left of an equation.
+ *  -> null when e is neither, else a function that gives the tree or throws */
+function equationIn(pkg, part, e) {
+  const bytes = objectBytes(pkg, part, e) || keptInPicture(pkg, part, e);
+  if (bytes) return () => parseOle(bytes);
+  const kept = keptInWords(e);
+  return kept && (() => coloured(fromLatex(kept.latex), { color: kept.color === '000000' ? null : kept.color }));
+}
+
+const isObject = (e) => e.name === 'w:object' || e.name === 'w:pict' || e.name === 'w:drawing';
 const isEquationObject = (e) => isObject(e) && find(e, 'o:OLEObject').some((o) => /^(Equation|MathType)/i.test(attr(o, 'ProgID') || ''));
 const LAYOUT = ['w:pPr', 'w:bookmarkStart', 'w:bookmarkEnd', 'w:proofErr', 'w:permStart', 'w:permEnd',
   'w:commentRangeStart', 'w:commentRangeEnd'];
@@ -238,7 +279,7 @@ function displayEquation(pkg, part, p) {
   if (k.name === 'm:oMathPara' || k.name === 'm:oMath') return k;
   if (k.name !== 'w:r') return null;
   const inner = elems(k).filter((x) => x.name !== 'w:rPr');
-  return inner.length === 1 && isObject(inner[0]) && oleOf(pkg, part, inner[0]) ? k : null;
+  return inner.length === 1 && isObject(inner[0]) && equationIn(pkg, part, inner[0]) ? k : null;
 }
 
 /** Fields in document order: { code, texts: result w:t elements, first, last (runs), bookmarks }.
@@ -341,8 +382,8 @@ export function firstEquation(pkg) {
     if (found) return;
     if (e.name === 'm:oMath') found = { tree: fromOmml(e, textSize(sizeOf, e, parent, chain.filter((c) => c.name === 'w:p').pop())), kind: 'word', display: parent.name === 'm:oMathPara' };
     else if (isObject(e)) {
-      const ole = oleOf(pkg, part, e);
-      if (ole) found = { tree: parseOle(ole), kind: 'mathtype' };
+      const read = equationIn(pkg, part, e);
+      if (read) found = { tree: read(), kind: 'mathtype' };
     }
   });
   return found;
@@ -428,10 +469,10 @@ export function nextNumber(pkg, format) {
 }
 
 const latexIn = (pkg, part, box) => {
-  const math = find(box, 'm:oMath')[0], obj = math ? null : find(box, ['w:object', 'w:pict'])[0];
+  const math = find(box, 'm:oMath')[0], obj = math ? null : find(box, ['w:object', 'w:pict', 'w:drawing'])[0];
   try {
-    const ole = obj && oleOf(pkg, part, obj);
-    return math ? toLatex(fromOmml(math)) : ole ? toLatex(parseOle(ole)) : '';
+    const read = obj && equationIn(pkg, part, obj);
+    return math ? toLatex(fromOmml(math)) : read ? toLatex(read()) : '';
   } catch (e) { return ''; }
 };
 
@@ -448,7 +489,7 @@ export function listEquations(pkg) {
     const kind = e.name === 'm:oMath' ? 'word' : isEquationObject(e) ? 'mathtype' : null;
     if (!kind) return;
     const nth = count[kind]++; // as Word counts them, also the damaged ones
-    if (kind === 'mathtype' && !oleOf(pkg, part, e)) return;
+    if (kind === 'mathtype' && !equationIn(pkg, part, e)) return;
     const box = chain.filter((c) => c.name === 'w:tr').pop();
     const p = chain.filter((c) => c.name === 'w:p').pop();
     // The number stands in the same paragraph, or in the same row of a numbered layout.
@@ -516,6 +557,9 @@ function splitRun(r, kid) {
   return [make(r.kids.slice(0, i)), make(r.kids.slice(i + 1))];
 }
 
+/** Ids of the files behind an object or picture. */
+const used = (e) => find(e, ['o:OLEObject'].concat(PICTURES)).map(pictureId);
+
 const newResult = () => ({ done: 0, failed: [] });
 const fail = (result, what, e) => {
   if (!e.isEq && !/^XML/.test(e.message)) throw e;
@@ -555,9 +599,9 @@ export function mathtypeToWord(pkg, look) {
     jobs.forEach(([obj, r, chain]) => {
       let markup;
       try {
-        const ole = oleOf(pkg, part, obj);
-        if (!ole) return;
-        markup = toOmml(parseOle(ole), lookOf(child(r, 'w:rPr'), look));
+        const read = equationIn(pkg, part, obj);
+        if (!read) return;
+        markup = toOmml(read(), lookOf(child(r, 'w:rPr'), look));
       } catch (e) {
         fail(result, 'MathType', e);
         return;
@@ -568,7 +612,7 @@ export function mathtypeToWord(pkg, look) {
       const alone = holder.name === 'w:p' && displayEquation(pkg, part, holder) === now;
       const [before, after] = splitRun(now, obj);
       const math = fragment(alone ? '<m:oMathPara>' + markup + '</m:oMathPara>' : markup);
-      find(obj, ['o:OLEObject', 'v:imagedata']).forEach((x) => ids.push(attr(x, 'r:id')));
+      ids.push(...used(obj));
       replace(holder, now, [before, math, after].filter(Boolean));
       result.done++;
     });
@@ -742,11 +786,11 @@ export function equationsToLatex(pkg, marks, only) {
     jobs.forEach(([e, parent, chain]) => {
       try {
         if (isObject(e)) {
-          const ole = oleOf(pkg, part, e);
-          if (!ole) return;
-          const latex = toLatex(parseOle(ole)), p = chain.filter((c) => c.name === 'w:p').pop();
+          const read = equationIn(pkg, part, e);
+          if (!read) return;
+          const latex = toLatex(read()), p = chain.filter((c) => c.name === 'w:p').pop();
           const alone = p && displayEquation(pkg, part, p) === parent;
-          find(e, ['o:OLEObject', 'v:imagedata']).forEach((x) => ids.push(attr(x, 'r:id')));
+          ids.push(...used(e));
           replace(parent, e, fragments('<w:t xml:space="preserve">' + encode(wrap(latex, marks, alone)) + '</w:t>'));
           const rpr = child(parent, 'w:rPr'); // the text goes back onto the base line
           if (rpr) rpr.kids = rpr.kids.filter((k) => k.name !== 'w:position');
@@ -906,12 +950,24 @@ function refresh(pkg, root, format, wanted) {
 
 /** Same font, size and colour for every equation.  MathType objects take the size only. */
 export function formatAll(pkg, look, picture) {
+  return remakeObjects(pkg, look, picture, false);
+}
+
+/** Pictures that were left of equations -> equation objects again. */
+export function restorePictures(pkg, picture) {
+  return remakeObjects(pkg, {}, picture, true);
+}
+
+/** lost: only the pictures without an object, else every equation. */
+function remakeObjects(pkg, look, picture, lost) {
   const result = newResult(), sizeOf = sizes(pkg);
   let n = 50000;
   pkg.stories().forEach((part) => {
     const jobs = [], ids = [];
     walk(pkg.root(part), (e, parent, chain) => {
-      if (e.name === 'm:oMath') {
+      if (lost) {
+        if (isObject(e) && parent.name === 'w:r' && !objectBytes(pkg, part, e)) jobs.push([e, parent, chain]);
+      } else if (e.name === 'm:oMath') {
         if (look.letters || look.sup || look.sub) {
           if (hasMarks(e, true)) { fail(result, textOf(e).slice(0, 40), new EqError('err.marks')); return; }
           const old = find(e, 'w:rPr').filter((x) => child(x, 'w:sz') || child(x, 'w:color'))[0];
@@ -924,14 +980,14 @@ export function formatAll(pkg, look, picture) {
     });
     jobs.forEach(([obj, r, chain]) => {
       try {
-        const ole = oleOf(pkg, part, obj);
-        if (!ole) return;
-        const tree = coloured(dress(parseOle(ole), look), look, true), p = chain.filter((c) => c.name === 'w:p').pop();
+        const read = equationIn(pkg, part, obj);
+        if (!read) return;
+        const tree = coloured(dress(read(), look), look, true), p = chain.filter((c) => c.name === 'w:p').pop();
         const inline = !(p && displayEquation(pkg, part, p) === r), size = look.size || sizeOf(child(r, 'w:rPr'), p), pic = picture(tree, size, inline, look);
         const made = fragment(objectRun(pic,
           pkg.add(part, 'embeddings', 'oleObjectEq', 'bin', 'application/vnd.openxmlformats-officedocument.oleObject', writeOle(tree, inline, size), 'oleObject'),
           pkg.add(part, 'media', 'imageEq', 'wmf', 'image/x-wmf', pic.wmf, 'image'), ++n));
-        find(obj, ['o:OLEObject', 'v:imagedata']).forEach((x) => ids.push(attr(x, 'r:id')));
+        ids.push(...used(obj));
         const rpr = child(r, 'w:rPr'), lower = child(made, 'w:rPr');
         replace(r, obj, [child(made, 'w:object')]);
         if (rpr) rpr.kids = rpr.kids.filter((k) => k.name !== 'w:position');
@@ -1101,8 +1157,8 @@ export function allEquations(pkg) {
     try {
       if (e.name === 'm:oMath') out.push(fromOmml(e));
       else if (isObject(e)) {
-        const ole = oleOf(pkg, part, e);
-        if (ole) out.push(parseOle(ole));
+        const read = equationIn(pkg, part, e);
+        if (read) out.push(read());
       }
     } catch (err) { if (!err.isEq) throw err; }
   }));

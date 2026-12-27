@@ -153,6 +153,8 @@ const T = {
   'c.mathtypeHint': ['Also reads Equation Editor 3.0 objects.', 'Juga membaca objek Equation Editor 3.0.'],
   'c.word': ['Word equations to MathType', 'Persamaan Word ke MathType'],
   'c.wordHint': ['For people who edit in MathType.', 'Untuk penerima yang mengedit dengan MathType.'],
+  'c.pictures': ['Pictures back to equations', 'Gambar kembali ke persamaan'],
+  'c.picturesHint': ['For equations that Word turned into pictures.', 'Untuk persamaan yang diubah Word menjadi gambar.'],
   'c.latex': ['LaTeX to equations', 'LaTeX ke persamaan'],
   'c.latexHint': ['Text between $…$, $$…$$, \\(…\\), \\[…\\] or [tex]…[/tex].', 'Teks di antara $…$, $$…$$, \\(…\\), \\[…\\], atau [tex]…[/tex].'],
   'c.tolatex': ['Equations to LaTeX', 'Persamaan ke LaTeX'],

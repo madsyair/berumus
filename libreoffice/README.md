@@ -115,6 +115,8 @@ Of 144 clean test pictures (18 equations, two fonts, four resolutions) 126 were 
 - Equations are typed in the source box with a live preview, not directly on the picture.
 - Works in Writer only.
 - With the look "LibreOffice Math formula", LibreOffice 24.2 itself can stop on a rare long formula (a memory fault in its Math module; about one random long formula in thousands). The other looks do not use that module.
+- Save as `.odt` or `.docx`. In `.doc` and `.rtf` files LibreOffice keeps equations as pictures only; after saving one, Berumus says so and offers an `.odt` copy.
+- When Word or MathType left only the picture of an equation, **Convert MathType** makes it an equation again, as long as the picture is the original one.
 - MathType equations that are not converted look slightly blurred in LibreOffice and in PDF. Convert them before exporting to PDF.
 - Chapters are headings of level 1 and sections of level 2 (styles Heading 1 and 2). After moving equations or headings, choose **Update numbers**. In documents numbered by chapter with version 0.6 or older, the numbers no longer follow by themselves once they have been updated with this version.
 - To send a document to Word users, use the **Save** menu. The ordinary Save to DOCX writes equations as pictures.

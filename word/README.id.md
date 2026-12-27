@@ -79,6 +79,14 @@ Pilihan ini ada di **Settings > LaTeX and equations** (Setelan > LaTeX dan persa
 
 Rumus selalu berupa objek yang bisa dibuka lagi: persamaan Word, atau objek persamaan (`Equation.DSMT4`, bisa dibuka di MathType). Garis dasarnya sama dengan garis dasar kata di sebelahnya, dan ukurannya mengikuti teks. Jika bagian atas rumus terpotong, ubah jarak baris paragraf dari **Exactly** ke **Single** atau **Multiple**.
 
+## Persamaan yang berubah menjadi gambar
+
+Word bisa kehilangan objek di balik sebuah persamaan sehingga yang tersisa hanya gambarnya, misalnya setelah dokumen dipulihkan. Persamaan MathType juga mengalaminya, dan Wiris [menyarankan agar AutoRecover dimatikan](https://docs.wiris.com/en_US/equations-have-become-non-editable-pictures-in-microsoft-word). Berumus menyimpan persamaannya di dalam gambar juga:
+
+- **Convert > Pictures back to equations** mengubah semua gambar seperti itu menjadi objek persamaan, di salinan dokumen. Gambar asli MathType dan gambar buatan Berumus untuk LibreOffice juga terbaca.
+- Untuk satu persamaan, pilih gambarnya lalu klik **Edit selected equation**.
+- Gambar yang sudah digambar ulang oleh program lain, seperti tangkapan layar atau salinan PNG, tidak bisa dipulihkan. Persamaan Word tidak memakai gambar, jadi tidak mengalami masalah ini.
+
 ## Mengubah `$…$` menjadi `[tex]…[/tex]` untuk soal ujian
 
 Buka tab **Convert**, bagian **Change LaTeX marks**.

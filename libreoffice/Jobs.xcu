@@ -4,11 +4,24 @@
   <node oor:name="org.mtmath.DoubleClick" oor:op="replace">
    <prop oor:name="Service"><value>org.mtmath.DoubleClick</value></prop>
   </node>
+  <node oor:name="org.mtmath.AfterSaving" oor:op="replace">
+   <prop oor:name="Service"><value>org.mtmath.AfterSaving</value></prop>
+  </node>
  </node>
  <node oor:name="Events">
   <node oor:name="onDocumentOpened" oor:op="fuse">
    <node oor:name="JobList">
     <node oor:name="org.mtmath.DoubleClick" oor:op="replace"/>
+   </node>
+  </node>
+  <node oor:name="OnSaveDone" oor:op="fuse">
+   <node oor:name="JobList">
+    <node oor:name="org.mtmath.AfterSaving" oor:op="replace"/>
+   </node>
+  </node>
+  <node oor:name="OnSaveAsDone" oor:op="fuse">
+   <node oor:name="JobList">
+    <node oor:name="org.mtmath.AfterSaving" oor:op="replace"/>
    </node>
   </node>
  </node>

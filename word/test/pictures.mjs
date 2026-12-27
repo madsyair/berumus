@@ -1,0 +1,83 @@
+// Equations of which only the picture is left are still equations.  node --import ./test/load.mjs test/pictures.mjs
+import assert from 'assert';
+import { zipSync, strToU8, strFromU8 } from 'fflate';
+import * as D from '../src/docx.js';
+import { fromLatex, toLatex, toOmml, typeset } from '../src/core.js';
+import { fromBase64 } from '../src/base64.js';
+
+const FORMULAS = ['\\frac{a}{b}', 'x_{i}^{2}', '\\int_{0}^{1}x\\,dx', 'a<b\\text{ dan }c', '\\begin{pmatrix}1 & 2 \\\\ 3 & 4\\end{pmatrix}', '\\sum_{i=1}^{n}\\alpha_{i}',
+  // an equation too long for one comment in the picture
+  Array(3000).fill('x+\\frac{1}{y}').join('+')];
+const plain = (l) => toLatex(fromLatex(l)), wanted = FORMULAS.map(plain);
+const picture = (tree, size, inline, look) => {
+  const p = typeset(tree, size, !inline, look, { wmf: true, equation: true, halfPoint: true });
+  return { wmf: fromBase64(p.wmf), width: p.width, height: p.height, descent: p.descent };
+};
+const ROOT = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>';
+const TYPES = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"></Types>';
+const again = (pkg) => new D.ZipPackage(pkg.save());
+const body = (pkg) => strFromU8(new D.ZipPackage(pkg.save()).files['word/document.xml']).replace(/^[^]*<w:body>/, '');
+const read = (pkg) => D.allEquations(pkg).map(toLatex);
+
+function objects() {
+  const xml = FORMULAS.map((f) => '<w:p><w:r><w:t>Nilai </w:t></w:r>' + toOmml(fromLatex(f)) + '</w:p>').join('');
+  const pkg = new D.ZipPackage(zipSync({ '[Content_Types].xml': strToU8(TYPES), 'word/document.xml': strToU8(ROOT + xml + '</w:body></w:document>') }));
+  assert.equal(D.wordToMathtype(pkg, picture, {}).done, FORMULAS.length);
+  return again(pkg);
+}
+
+/** The same file with its text changed, and without the objects. */
+function without(pkg, change, files = /^word\/embeddings\//) {
+  const parts = Object.fromEntries(Object.entries(pkg.files).filter(([n]) => !files.test(n)));
+  parts['word/document.xml'] = strToU8(change(strFromU8(parts['word/document.xml'])));
+  return new D.ZipPackage(zipSync(parts));
+}
+const noObject = (x) => x.replace(/<o:OLEObject[^>]*\/>/g, '').replace(/ o:ole=""/g, '');
+const drawing = (id, words = '') => '<w:drawing><wp:inline xmlns:wp="urn:wp"><wp:docPr id="1" name="Picture 1"' + words + '/><a:graphic xmlns:a="urn:a"><a:blip r:embed="' + id + '"/></a:graphic></wp:inline></w:drawing>';
+const DAMAGE = {
+  'the file of the object is gone': (x) => x,
+  'the object is gone': noObject,
+  'a picture as in old files': (x) => noObject(x).replace(/<w:object[^>]*>/g, '<w:pict>').replace(/<\/w:object>/g, '</w:pict>'),
+  'a picture as pasted': (x) => x.replace(/<w:object[^]*?<\/w:object>/g, (o) => drawing(/<v:imagedata r:id="([^"]*)"/.exec(o)[1])),
+};
+
+assert.deepEqual(read(objects()), wanted);
+for (const [name, change] of Object.entries(DAMAGE)) {
+  const broken = () => without(objects(), change);
+  assert.deepEqual(read(broken()), wanted, name);
+  const { tree, kind } = D.firstEquation(broken()); // as when it is selected
+  assert.deepEqual([toLatex(tree), kind], [wanted[0], 'mathtype'], name);
+
+  let pkg = broken();
+  assert.deepEqual([D.restorePictures(pkg, picture).done, D.restorePictures(again(pkg), picture).done], [FORMULAS.length, 0], name);
+  pkg = again(pkg);
+  assert.equal(body(pkg).split('ProgID="Equation.DSMT4"').length - 1, FORMULAS.length, name);
+  assert.equal(pkg.names().filter((n) => /embeddings\//.test(n)).length, FORMULAS.length, name);
+  assert.equal(pkg.names().filter((n) => /media\//.test(n)).length, FORMULAS.length, name + ': old pictures stay behind');
+  assert.deepEqual(D.listEquations(pkg).map((e) => e.latex), wanted, name);
+  assert.deepEqual(read(without(pkg, noObject)), wanted, name + ', twice');
+
+  pkg = broken();
+  assert.equal(D.mathtypeToWord(pkg, {}).done, FORMULAS.length, name);
+  assert.ok(!/w:object|w:pict|w:drawing/.test(body(pkg)), name);
+  assert.deepEqual(read(again(pkg)), wanted, name);
+
+  pkg = broken();
+  assert.equal(D.equationsToLatex(pkg, 'dollar').done, FORMULAS.length, name);
+}
+
+// Pictures that Berumus for LibreOffice wrote into a Word file: the LaTeX is in the alternative text.
+const words = (latex, colour = '000000') => ' descr="mtmath:latex 12 ' + colour + ' inline&#10;' + latex.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '"';
+const libre = (list) => without(objects(), () => ROOT.replace('>', ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">') +
+  list.map((d) => '<w:p><w:r>' + drawing('none', d) + '</w:r></w:p>').join('') + '</w:body></w:document>');
+let pkg = libre(FORMULAS.map((f) => words(f)));
+assert.deepEqual(read(pkg), wanted);
+assert.equal(D.restorePictures(pkg, picture).done, FORMULAS.length);
+assert.deepEqual(read(again(pkg)), wanted);
+assert.ok(/color/.test(read(libre([words('x', 'FF0000')]))[0]));
+
+// Other pictures are left alone, and damaged ones too, with a message.
+pkg = libre(['', ' descr="A photo of $x$"', ' descr="mtmath:"', words('\\frac{a}{')]);
+const before = body(pkg), result = D.restorePictures(pkg, picture);
+assert.deepEqual([result.done, result.failed.length, body(pkg)], [0, 1, before]);
+console.log('Pictures of equations all right');

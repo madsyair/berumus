@@ -15,7 +15,7 @@ from .equations import (discard, insert_picture, is_picture, picture_style, pict
 from .engine import (coloured, from_latex, from_mathml, read_equation, to_latex, to_mathml,
                      to_omml, to_starmath, uncoloured, write_mtef, write_ole)
 from .errors import LatexError, MtefError, UnsupportedVersion
-from .files import add_mtef_to_wmf
+from .files import add_mtef_to_wmf, extract_mtef
 from .i18n import tr
 from .starmath import stored_source, with_source, without_source
 
@@ -175,6 +175,45 @@ def is_mathtype(data):
     return data is not None and "Equation Native".encode("utf-16-le") in data
 
 
+def left_as_pictures(ctx, doc):
+    """Pictures in which MathType or Berumus kept an equation that is no object any more.
+    Word can lose the object, as after a recovery of the document.  -> [(object, picture file)]"""
+    page, named = doc.getDrawPage(), doc.getGraphicObjects()
+    items = [page.getByIndex(i) for i in range(page.getCount())]
+    items = [s for s in items if s.supportsService("com.sun.star.drawing.GraphicObjectShape")]
+    items += [o for o in (named.getByName(n) for n in named.getElementNames()) if not is_picture(o)]
+    found = []
+    for obj in items:
+        kind = getattr(obj.Graphic, "MimeType", "")
+        if kind in ("image/x-wmf", "image/x-emf"):
+            data = stored(ctx, obj.Graphic, kind)
+            if b"AppsMFCC" in data:
+                found.append((obj, data))
+    return found
+
+
+def lost_by_saving(doc):
+    """How many equations are pictures only in the file that was just saved.
+
+    LibreOffice leaves the words that belong to a picture out of .doc and .rtf files,
+    and writes foreign objects as pictures in .rtf."""
+    kind = next((p.Value for p in doc.getArgs() if p.Name == "FilterName"), "")
+    if kind == "Rich Text Format":
+        return sum(1 for o in objects(doc) if is_picture(o) or not is_math(o) and is_mathtype(ole_bytes(doc, o)))
+    return len(pictures(doc)) if kind.startswith("MS Word 9") else 0
+
+
+def save_beside(doc):
+    """Save a copy in LibreOffice's own format beside the file.  -> its path; no file is overwritten"""
+    base = os.path.splitext(uno.fileUrlToSystemPath(doc.getURL()))[0]
+    path, n = base + ".odt", 1
+    while os.path.exists(path):
+        n += 1
+        path = "%s (%d).odt" % (base, n)
+    doc.storeToURL(uno.systemPathToFileUrl(path), (prop("FilterName", "writer8"),))
+    return path
+
+
 def is_equation(doc, obj):
     return is_picture(obj) or is_math(obj) or is_mathtype(ole_bytes(doc, obj))
 
@@ -273,6 +312,12 @@ def convert_mathtype(ctx, doc):
                 continue
             warnings.update(notes)
             done += 1
+        for obj, data in left_as_pictures(ctx, doc):
+            try:
+                warnings.update(replace_object(ctx, doc, obj, read_equation(data))[1])
+                done += 1
+            except Exception as e:
+                errors.append("%s: %s" % (obj.Name, tr(str(e))))
     return done, sorted(warnings), errors
 
 
@@ -562,7 +607,8 @@ def export_docx(ctx, doc, path):
                                 style["size"])
         shown = typeset(ctx, tree, style["look"], style["size"], style["colour"],
                         style["display"], half_point=True)
-        return docx.Equation(ole, shown.wmf(), shown.width, shown.height, shown.descent)
+        # The picture keeps the equation too, for when Word loses the object.
+        return docx.Equation(ole, add_mtef_to_wmf(shown.wmf(), extract_mtef(ole)), shown.width, shown.height, shown.descent)
     return _export(ctx, doc, path, make)
 
 

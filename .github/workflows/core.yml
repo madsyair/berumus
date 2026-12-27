@@ -40,4 +40,4 @@ jobs:
       - run: EQ_SEED=${{ github.run_number }} python harness/checkers/security.py -v
       - run: |
           for t in fallback docx roundtrip counting pictures; do python libreoffice/tests/test_$t.py; done
-          cd word; npm ci --ignore-scripts; node --import ./test/load.mjs test/package.mjs; node --import ./test/load.mjs test/numbering.mjs
+          cd word; npm ci --ignore-scripts; node --import ./test/load.mjs test/package.mjs; node --import ./test/load.mjs test/pictures.mjs; node --import ./test/load.mjs test/numbering.mjs

@@ -19,6 +19,7 @@ from mtmath.product import NAME
 
 IMPLEMENTATION = "org.mtmath.Commands"
 DOUBLE_CLICK = "org.mtmath.DoubleClick"
+AFTER_SAVING = "org.mtmath.AfterSaving"
 MENU = "/org.openoffice.Office.Addons/AddonUI/OfficeMenuBar/org.mtmath.menu"
 
 
@@ -77,8 +78,9 @@ class Commands(unohelper.Base, XJobExecutor):
     def message(self, text, error=False):
         self.box(ERRORBOX if error else INFOBOX, 1, text)
 
-    def ask(self, text):
-        return self.box(QUERYBOX, 3, text) == 2
+    def ask(self, text, yes=False):
+        """yes: the answer that Enter gives"""
+        return self.box(QUERYBOX, 3 | (0x40000 if yes else 0), text) == 2
 
     def report(self, text, warnings=(), errors=()):
         if warnings:
@@ -491,6 +493,34 @@ class DoubleClick(unohelper.Base, XJob):
             traceback.print_exc()
 
 
+class AfterSaving(unohelper.Base, XJob):
+    """Runs when a document was saved: some formats keep equations as pictures only."""
+    told = set()                    # once for each file
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+
+    def execute(self, arguments):
+        try:
+            environment = next((a.Value for a in arguments if a.Name == "Environment"), ())
+            doc = next((v.Value for v in environment if v.Name == "Model"), None)
+            if doc is None or not doc.supportsService("com.sun.star.text.TextDocument") \
+                    or doc.getURL() in self.told or not doc.getURL().startswith("file:") \
+                    or any(p.Name == "Hidden" and p.Value for p in doc.getArgs()):
+                return
+            from mtmath import office
+            count = office.lost_by_saving(doc)
+            if not count:
+                return
+            self.told.add(doc.getURL())
+            commands = Commands(self.ctx)
+            if commands.ask(tr("In this file format %d equations become pictures that can no longer be "
+                               "edited. Save a copy as .odt too, in which they stay equations?", count), True):
+                commands.message(tr("Saved: %s", office.save_beside(doc)))
+        except Exception:           # never disturb the saving of a document
+            traceback.print_exc()
+
+
 class _Clicks(unohelper.Base, XMouseClickHandler, XCallback):
     def __init__(self, ctx, doc):
         self.ctx, self.doc = ctx, doc
@@ -523,3 +553,4 @@ class _Clicks(unohelper.Base, XMouseClickHandler, XCallback):
 g_ImplementationHelper = unohelper.ImplementationHelper()
 g_ImplementationHelper.addImplementation(Commands, IMPLEMENTATION, (IMPLEMENTATION,))
 g_ImplementationHelper.addImplementation(DoubleClick, DOUBLE_CLICK, (DOUBLE_CLICK,))
+g_ImplementationHelper.addImplementation(AfterSaving, AFTER_SAVING, (AFTER_SAVING,))

@@ -73,15 +73,15 @@ def graphic(ctx, data):
         "com.sun.star.graphic.GraphicProvider", ctx).queryGraphic((p,))
 
 
-def stored(ctx, picture):
-    """XGraphic, or the bytes of an image file -> PNG bytes."""
+def stored(ctx, picture, kind="image/png"):
+    """XGraphic, or the bytes of an image file -> bytes of a file of this kind."""
     if isinstance(picture, bytes):
         picture = graphic(ctx, picture)
     handle, path = tempfile.mkstemp(suffix=".png", prefix="mtmath")
     os.close(handle)
     try:
         values = []
-        for name, value in (("URL", uno.systemPathToFileUrl(path)), ("MimeType", "image/png")):
+        for name, value in (("URL", uno.systemPathToFileUrl(path)), ("MimeType", kind)):
             p = PropertyValue()
             p.Name, p.Value = name, value
             values.append(p)

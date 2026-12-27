@@ -27,6 +27,14 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 - Not for Word on Android or the web. Word on the Mac has a version of its own, see below.
 - On Windows for ARM the same installer is used; it is tested there with the stand-in for Word.
 
+## Equations that became pictures
+
+Word can lose the object behind an equation and keep only its picture, for example after recovering a document. MathType equations have this problem too, and Wiris [advises switching off AutoRecover](https://docs.wiris.com/en_US/equations-have-become-non-editable-pictures-in-microsoft-word). Berumus keeps the equation inside the picture as well:
+
+- **Convert > Pictures back to equations** makes equation objects of all such pictures, in a copy of the document. It also reads original MathType pictures and pictures made by Berumus for LibreOffice.
+- For a single one, select the picture and choose **Edit selected equation**.
+- It does not work for pictures that another program has redrawn, such as screenshots or PNG copies. Word equations have no picture, so this cannot happen to them.
+
 ## Equation numbers and references
 
 - **Refer to equation** (Berumus tab): put the cursor in the text, find the equation by number or LaTeX, and click it.
