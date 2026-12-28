@@ -5,6 +5,8 @@
   <img src="logo/berumus-logo.svg" alt="Berumus" height="72">
 </picture>
 
+[![Downloads of all versions](https://img.shields.io/github/downloads/madsyair/berumus/total?label=downloads&color=blue)](https://github.com/madsyair/berumus/tree/statistics)
+
 [Bahasa Indonesia](README.id.md)
 
 Equation editor for LibreOffice Writer (Linux, Windows and Mac) and Microsoft Word (Windows, and a trial version for the Mac). It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer.

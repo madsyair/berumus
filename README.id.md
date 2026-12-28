@@ -5,6 +5,8 @@
   <img src="logo/berumus-logo.svg" alt="Berumus" height="72">
 </picture>
 
+[![Unduhan semua versi](https://img.shields.io/github/downloads/madsyair/berumus/total?label=unduhan&color=blue)](https://github.com/madsyair/berumus/tree/statistics)
+
 [English](README.md)
 
 Editor persamaan untuk LibreOffice Writer (Linux, Windows, dan Mac) dan Microsoft Word (Windows, serta versi uji coba untuk Mac). Berumus membuka, mengubah, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, memberi nomor persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri.

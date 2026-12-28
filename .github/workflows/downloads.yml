@@ -1,0 +1,38 @@
+# Once a day: writes the download counts of the releases to the branch "statistics", which holds nothing else.
+name: Download counts
+on:
+  schedule:
+    - cron: '23 14 * * *' # 21:23 in Jakarta
+  push:
+    branches: [main]
+    paths: ['tools/downloads.mjs', '.github/workflows/downloads.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: downloads }
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The branch as it is, or a new empty one
+        run: |
+          if git ls-remote --exit-code origin refs/heads/statistics > /dev/null; then
+            git fetch --depth 1 origin statistics
+            git worktree add -B statistics "$RUNNER_TEMP/statistics" FETCH_HEAD
+          else
+            test $? = 2 # 2: no such branch; anything else is an error
+            git worktree add --detach "$RUNNER_TEMP/statistics"
+            cd "$RUNNER_TEMP/statistics"
+            git checkout --orphan statistics
+            git rm -rfq .
+          fi
+      - run: node tools/downloads.mjs "$RUNNER_TEMP/statistics"
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+      - run: |
+          cd "$RUNNER_TEMP/statistics"
+          git add downloads.csv README.md
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Downloads up to $(tail -n 1 downloads.csv | cut -d, -f1)"
+          git push origin statistics
