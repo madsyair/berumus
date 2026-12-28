@@ -135,19 +135,20 @@ static partial class Program
         using (var k = Registry.CurrentUser.CreateSubKey(Resiliency + @"\DoNotDisableAddinList")) k.SetValue(AddInName, 1, RegistryValueKind.DWord);
     }
 
+    /// <summary>What Windows holds on to for a moment is tried again, or the installation would end half done.</summary>
     static void Unregister()
     {
-        EachView(user =>
+        Try(() => EachView(user =>
         {
             foreach (var c in Classes)
             {
                 user.DeleteSubKeyTree(@"Software\Classes\" + c[0], false);
                 user.DeleteSubKeyTree(@"Software\Classes\CLSID\" + c[2], false);
             }
-        });
+        }));
         Registry.CurrentUser.DeleteSubKeyTree(AddInKey, false);
         using (var k = Registry.CurrentUser.OpenSubKey(Resiliency + @"\DoNotDisableAddinList", true)) if (k != null) k.DeleteValue(AddInName, false);
-        File.Delete(Shortcut);
+        Try(() => File.Delete(Shortcut));
     }
 
     /// <summary>The editor is shown by the browser engine that Windows 11 and Microsoft 365 bring along.</summary>
