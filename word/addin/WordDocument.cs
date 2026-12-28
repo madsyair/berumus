@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace Berumus
@@ -184,12 +185,30 @@ namespace Berumus
                 dynamic tail = At(end - 1, end);
                 if (!EndsParagraph(tail) || (bool)tail.Information(WithInTable) != InTable(end)) break;
                 int length = tail.StoryLength;
-                tail.Delete();
+                if (!Remove(tail, end, start, before)) break;
                 int now = At(start, start).StoryLength;
                 if (now >= length) break; // Word keeps this one, as before a table
                 end -= length - now;
             }
             At(end, end).Select();
+        }
+
+        /// <summary>Take out the paragraph mark at the end of inserted markup.  Should Word refuse, an empty line more is
+        /// better than no equation; within a line it would split the text, so there the refusal is passed on.</summary>
+        bool Remove(dynamic mark, int end, int start, int before)
+        {
+            try { mark.Delete(); return true; }
+            catch (COMException refused)
+            {
+                // Where it was, for a report; of the text only the control characters.
+                string near = Regex.Replace((string)At(Math.Max(start, end - 6), end).Text ?? "", "[^\x00-\x1f]", "x").Replace("\r", "P");
+                Log.Write("mark kept: " + refused.Message + " at " + start + "-" + end + ", story " + before + " to " + (int)mark.StoryLength + ", ends " + near);
+                try { mark.Text = ""; return true; }
+                catch (COMException) { }
+                dynamic next = At(end, end).Paragraphs[1].Range;
+                if ((int)next.Start == end && (int)next.End - end <= 1) return false;
+                throw;
+            }
         }
 
         /// <summary>Is the last character the mark of a paragraph?  Word shows the end of a fraction and of other structures

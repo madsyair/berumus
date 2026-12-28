@@ -74,7 +74,7 @@ public class FakeWord
     public string Shown { get { return System.Text.RegularExpressions.Regex.Replace(Text, "\x13[^\x14]*\x14([^\x15]*)\x15", "$1"); } }
     public bool ScreenUpdating = true;
     public FakeOptions Options = new FakeOptions();
-    public FakeUndo UndoRecord; public int RefuseFrom = 99, Inserts; // InsertXML fails from that call on
+    public FakeUndo UndoRecord; public bool KeepsMarks, KeepsText; public int RefuseFrom = 99, Inserts; // InsertXML fails from that call on
     public FakeDocuments Documents;
     public FakeWindow ActiveWindow = new FakeWindow();
     public FakeDocument ActiveDocument;
@@ -297,6 +297,12 @@ public class FakeRange
             string all = string.Concat(word.Story.Skip(Start).Take(End - Start).Select(i => i.C));
             return word.HideCodes ? System.Text.RegularExpressions.Regex.Replace(all, "\x13[^\x14]*(\x14|$)|\x15", "") : all;
         }
+        set
+        {
+            if (word.KeepsText) throw new COMException("Cannot edit Range.");
+            word.Take(Start, End - Start);
+            End = Start;
+        }
     }
     public FakeParagraphs Paragraphs { get { return new FakeParagraphs { Word = word, Start = Start, End = End }; } }
     public FakeMaths OMaths
@@ -320,6 +326,7 @@ public class FakeRange
     {
         Func<int, bool> cuts = at => at < word.Story.Count && word.Story[at].Inner;
         if (cuts(Start) || cuts(Math.Max(End, Start + 1))) throw new COMException("Cannot edit Range.");
+        if (word.KeepsMarks && End == Start + 1 && word.Story[Start].Ends) throw new COMException("Cannot edit Range.");
         int n = Math.Max(1, End - Start); // as in Word, an empty range takes the next character
         if (End >= word.Story.Count) n = word.Story.Count - 1 - Start; // the last paragraph mark stays
         word.Take(Start, n);

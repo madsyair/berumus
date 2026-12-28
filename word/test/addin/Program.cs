@@ -88,6 +88,17 @@ public static class Program
         half("in the middle", "ab\r", 1, "replace", "<w:p>" + Half + "</w:p>", "a∎b¶");
         half("at the end of a paragraph", "ab\rcd\r", 2, "replace", "<w:p>" + Half + "</w:p>", "ab∎¶cd¶");
         half("on its own line", "ab\rcd\r", 1, "block", "<w:p><m:oMathPara>" + Half + "</m:oMathPara></w:p>", "ab¶∎¶cd¶");
+        // Should Word not let go of the paragraph mark either
+        Func<string, int, bool, string> kept = (text, at, stubborn) =>
+        {
+            var w = new FakeWord(text) { KeepsMarks = true, KeepsText = stubborn };
+            w.Select(at, at);
+            try { new WordDocument(w).Do("replace", Q("start", at, "end", at, "xml", Flat("<w:p>" + Half + "</w:p>"))); } catch (COMException e) { return e.Message + " " + w.Text; }
+            return w.Text;
+        };
+        Check("a mark that cannot be deleted is emptied", kept("ab\r", 1, false) == "a∎b¶", kept("ab\r", 1, false));
+        Check("  or stays as an empty line", kept("\r", 0, true) == "∎¶¶", kept("\r", 0, true));
+        Check("  but never splits a line", kept("ab\r", 1, true) == "Cannot edit Range. ab¶", kept("ab\r", 1, true));
         var h = new FakeWord("a\r");
         var whole = new WordDocument(h);
         whole.Do("replace", Q("start", 1, "end", 1, "xml", Flat("<w:p>" + Half + "</w:p>")));
