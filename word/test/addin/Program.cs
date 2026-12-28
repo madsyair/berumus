@@ -452,6 +452,8 @@ public static class Program
         await type("\\sqrt{x^2+1}");
         await Task.Delay(500);
         await picture("editor");
+        Check("equation objects unless chosen otherwise", await js("document.getElementById('f-mathtype').checked") == "true");
+        await js("document.getElementById('f-word').click()");
         await js("document.getElementById('status').innerText='';document.getElementById('insert').click()");
         string said = await status();
         Check("insert a Word equation", word.Text.StartsWith("Nilai ∎ dan"), said + word.Text);

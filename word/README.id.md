@@ -99,6 +99,7 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 
 - Pemasangan, tab, dan panel sudah diuji di Windows dengan tiruan Word. Di Word asli (Microsoft 365), tab, panel, dan penyisipan sudah berjalan, dan MathType 7 membuka objeknya. Bagian lain belum diuji di sana.
 - Pembaca gambar memerlukan beberapa detik (sekitar 4 sampai 15) dan masih sering salah pada matriks, bentuk per kasus, dan aksen. Bandingkan hasilnya dengan gambar.
+- Persamaan baru disimpan sebagai objek persamaan, kecuali Anda memilih **Persamaan Word** pada **Simpan sebagai**.
 - Huruf Cambria Math dan huruf lain milik Anda hanya berlaku untuk persamaan Word. Objek persamaan memakai huruf yang ikut dipasang; simbol yang tidak ada di huruf itu digambar dengan STIX Two.
 - Tidak bisa dipakai di Word untuk Android dan web. Untuk Mac ada versi tersendiri, lihat di bawah.
 - Di Windows ARM dipakai installer yang sama; sudah diuji di sana dengan tiruan Word.
