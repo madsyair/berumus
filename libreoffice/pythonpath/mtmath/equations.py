@@ -134,8 +134,9 @@ def insert_picture(ctx, doc, text, where, tree, style, absorb=False):
     obj.AnchorType = AS_CHARACTER
     names = doc.getGraphicObjects()
     n = names.getCount() + 1
-    while names.hasByName("Equation %d" % n):
-        n += 1
+    if names.hasByName("Equation %d" % n):      # one look at all names; trying them in turn takes a look each
+        found = (re.fullmatch(r"Equation (\d{1,9})", name) for name in names.getElementNames())
+        n = max(int(m[1]) for m in found if m) + 1
     obj.Name = "Equation %d" % n
     for side in ("LeftMargin", "RightMargin", "TopMargin", "BottomMargin"):
         setattr(obj, side, 0)

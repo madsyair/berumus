@@ -318,7 +318,9 @@ impl<'a> Setter<'a> {
                 (Class::Op, out)
             }
             Script { base, sub, sup, pre } => {
-                let (kind, base) = base.as_ref().map_or((Ord, Bx::default()), |b| self.nucleus(b, st));
+                let number = matches!(base.as_ref().map(|b| b.simple()), Some(Text { kind: "num", .. }));
+                let (kind, mut base) = base.as_ref().map_or((Ord, Bx::default()), |b| self.nucleus(b, st));
+                base.single |= number; // TeX's scripts belong to the last digit alone
                 if !pre { return (kind, self.scripts(&base, sub, sup, st, false)); }
                 let mut left = self.scripts(&Bx::new(0.0, base.h, base.d), sub, sup, st, true);
                 left.append(&base);
@@ -391,7 +393,7 @@ impl<'a> Setter<'a> {
         out.place(base, 0.0, 0.0);
         let width = base.w + base.italic;
         let (mut up, mut down) = if base.single { (0.0, 0.0) } else {
-            (base.h - self.c("SuperscriptBaselineDropMax", st.sup()), base.d + self.c("SubscriptBaselineDropMin", st.sub()))
+            (base.h - self.c("SuperscriptBaselineDropMax", st.sup()), base.d + self.c("SubscriptBaselineDropMin", if self.font.modern { st } else { st.sub() }))
         };
         let space = if self.font.modern { 0.5 * self.size / 10.0 } else { self.c("SpaceAfterScript", st) };
         let (top, bottom) = (self.opt(sup, st.sup()), self.opt(sub, st.sub()));
@@ -557,18 +559,16 @@ impl<'a> Setter<'a> {
         let width = w.max(widest(&[&top, &bottom]));
         let mut out = Bx::new(width, 0.0, 0.0);
         out.place(base, (width - w) / 2.0, 0.0);
-        let modern = self.font.modern;
-        let pad = if modern { 0.1 * self.size } else { 0.0 };
         if let Some(t) = top {
-            let (gap, rise) = if modern { (0.111 * self.em(st), 0.2 * self.em(st)) } else { (self.c("UpperLimitGapMin", st), self.c("UpperLimitBaselineRiseMin", st)) };
+            let (gap, rise) = if self.font.modern { (0.2 * self.em(st), 0.2 * self.em(st)) } else { (self.c("UpperLimitGapMin", st), self.c("UpperLimitBaselineRiseMin", st)) };
             let shift = base.h + (gap + t.d).max(rise);
             out.place(&t, (width - t.w) / 2.0 + delta / 2.0, shift);
-            out.h = shift + t.h + pad;
+            out.h = shift + t.h;
         }
         if let Some(b) = bottom {
             let shift = base.d + (self.c("LowerLimitGapMin", st) + b.h).max(self.c("LowerLimitBaselineDropMin", st));
             out.place(&b, (width - b.w) / 2.0 - delta / 2.0, -shift);
-            out.d = shift + b.d + pad;
+            out.d = shift + b.d;
         }
         out
     }
@@ -653,7 +653,6 @@ impl<'a> Setter<'a> {
 
     // -- arrays
     fn table(&mut self, n: &Node, st: St, cases: bool) -> Bx {
-        let em = self.em(st);
         let (rows, align, stack): (Vec<Vec<Node>>, _, _) = match n {
             Stack { rows, align: "=" } => (rows.iter().map(|r| { let (a, b) = split_relation(r); vec![a, b] }).collect(), "=", true),
             Stack { rows, align } => (rows.iter().map(|r| vec![r.clone()]).collect(), *align, true),
@@ -663,7 +662,10 @@ impl<'a> Setter<'a> {
         let grid = if let Matrix { grid: Some(g), .. } = n { Some(&**g) } else { None };
         let (small, pairs) = (grid.is_some_and(|g| g.kind == "small"), grid.is_some_and(|g| g.kind == "aligned"));
         let (aligned, display) = (align == "=", (stack || pairs) && st.level == DISPLAY && !cases);
-        let inner = St { level: if display { DISPLAY } else if small { st.small() } else { st.level.max(TEXT) }, cramped: false, ..st };
+        // LaTeX keeps a table's own size wherever it stands; Word and MathType make it smaller in scripts and small fractions.
+        let own = self.font.modern && (!stack || cases);
+        let em = self.em(if own { St { level: TEXT, ..st } } else { st });
+        let inner = St { level: if display { DISPLAY } else if small { if own { SCRIPT } else { st.small() } } else if own { TEXT } else { st.level.max(TEXT) }, cramped: false, ..st };
         let mut cells: Vec<Vec<Bx>> = vec![];
         for r in &rows {
             cells.push(r.iter().enumerate().map(|(i, x)| {
@@ -681,8 +683,15 @@ impl<'a> Setter<'a> {
         let skip = if small { 0.6 * em } else { 1.2 * em * if cases { 1.2 } else { 1.0 } };
         let gaps: Vec<f64> = (0..columns).map(|i| if i + 1 == columns { 0.0 } else if pairs && i % 2 == 0 { 0.0 } else { gap }).collect();
         let edge = if lined { gap / 2.0 } else { 0.0 };
-        let jot = if display { 0.3 * self.size } else if small { 0.15 * em } else { 0.0 };
-        let heights: Vec<(f64, f64)> = cells.iter().map(|r| (r.iter().map(|b| b.h).fold(0.7 * skip, f64::max), r.iter().map(|b| b.d).fold(0.3 * skip, f64::max))).collect();
+        let tight = small && own; // smallmatrix: lines 0.6 em apart, or 0.15 em between their contents
+        let jot = if display { 0.3 * self.size } else if tight { 0.0 } else if small { 0.15 * em } else { 0.0 };
+        let mut heights: Vec<(f64, f64)> = cells.iter().map(|r| (r.iter().map(|b| b.h).fold(0.7 * skip, f64::max), r.iter().map(|b| b.d).fold(0.3 * skip, f64::max))).collect();
+        if tight {
+            for (i, r) in cells.iter().enumerate() {
+                let h = r.iter().map(|b| b.h).fold(0.0, f64::max);
+                heights[i] = (if i > 0 { (h + 0.15 * em).max(0.6 * em - heights[i - 1].1) } else { h }, r.iter().map(|b| b.d).fold(0.0, f64::max));
+            }
+        }
         let total = heights.iter().map(|(h, d)| h + d).sum::<f64>() + jot * (cells.len().max(1) - 1) as f64;
         let mut y = total / 2.0 + self.axis(st);
         let mut out = Bx::new(widths.iter().sum::<f64>() + gaps.iter().sum::<f64>() + 2.0 * edge, 0.0, 0.0);
@@ -749,13 +758,27 @@ impl<'a> Picture<'a> {
         Picture { font, items: b.items, left: 0.4 - left, size, width: (right - left).max(1.0) + 0.8, height: ascent + descent, ascent, descent, missing: setter.missing.into_iter().collect() }
     }
 
-    pub fn svg(&self, description: &str) -> String {
+    /// shared: write each outline once and refer to it, which LibreOffice draws with a fraction of the memory.
+    /// Not for pictures put into a web page: the names of the outlines would meet there.
+    pub fn svg(&self, description: &str, shared: bool) -> String {
         let mut o = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{0:.3}pt\" height=\"{1:.3}pt\" viewBox=\"0 0 {0:.3} {1:.3}\">", self.width, self.height);
         if !description.is_empty() { o += &format!("<desc>{}</desc>", encode(description)) }
+        let mut known: Vec<u16> = vec![];
+        if shared {
+            o = o.replacen("<svg ", "<svg xmlns:xlink=\"http://www.w3.org/1999/xlink\" ", 1) + "<defs>";
+            for (s, _) in &self.items {
+                let Shape::Glyph { id, .. } = *s else { continue };
+                if known.contains(&id) { continue; }
+                known.push(id);
+                o += &format!("<path id=\"g{id}\" d=\"{}\"/>", svg_path(&self.font.glyph(id).path));
+            }
+            o += "</defs>";
+        }
         for (s, c) in &self.items {
             let [r, g, b] = c.unwrap_or_default();
             let fill = format!("#{r:02X}{g:02X}{b:02X}");
             match *s {
+                Shape::Glyph { x, y, id, s } if shared => o += &format!("<use fill=\"{fill}\" xlink:href=\"#g{id}\" transform=\"matrix({0} 0 0 -{0} {1:.3} {2:.3})\"/>", significant(s), x + self.left, self.ascent - y),
                 Shape::Glyph { x, y, id, s } => {
                     let path = svg_path(&self.font.glyph(id).path);
                     if !path.is_empty() { o += &format!("<path fill=\"{fill}\" transform=\"matrix({0} 0 0 -{0} {1:.3} {2:.3})\" d=\"{path}\"/>", significant(s), x + self.left, self.ascent - y) }

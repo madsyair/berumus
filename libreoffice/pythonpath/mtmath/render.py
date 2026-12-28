@@ -152,6 +152,7 @@ class Style:
 class Typesetter:
     def __init__(self, font="latinmodern", size=12.0):
         self.font, self.size = load(font), float(size)
+        self.modern = font == "latinmodern"
         self.const = dict(self.font.const)
         if font == "latinmodern":
             self.const.update(_COMPUTER_MODERN)
@@ -410,6 +411,8 @@ class Typesetter:
     # -- scripts (rule 18)
     def a_script(self, n, st):
         kind, base = self.nucleus(n.base, st) if n.base is not None else (ORD, HBox())
+        if isinstance(simplify(n.base), Text) and simplify(n.base).kind == "num":
+            base.single = True          # TeX's scripts belong to the last digit alone
         if n.pre:
             left = self.scripts(HBox(0, base.h, base.d), n.sub, n.sup, st, align_right=True)
             left.h, left.d = max(left.h, base.h), max(left.d, base.d)
@@ -427,7 +430,7 @@ class Typesetter:
             up = down = 0.0
         else:
             up = base.h - self.c("SuperscriptBaselineDropMax", st.sup())
-            down = base.d + self.c("SubscriptBaselineDropMin", st.sub())
+            down = base.d + self.c("SubscriptBaselineDropMin", st if self.modern else st.sub())
         space = self.c("SpaceAfterScript", st) if self.font.upem else 0
         space = 0.5 * self.size / 10.0 if "BinomSize" in self.const else space
         top = boxed(self.row(sup, st.sup())) if sup is not None else None
@@ -621,19 +624,17 @@ class Typesetter:
         width = max([w] + [b.w for b in (top, bottom) if b is not None])
         out = HBox(width)
         out.place(base, (width - w) / 2.0)
-        pad = 0.1 * self.size if "BinomSize" in self.const else 0.0
         if top is not None:
-            shift = base.h + max(self.c("UpperLimitGapMin", st) + top.d
-                                 if "BinomSize" not in self.const else 0.111 * self.em(st) + top.d,
-                                 self.c("UpperLimitBaselineRiseMin", st)
-                                 if "BinomSize" not in self.const else 0.2 * self.em(st))
+            gap, rise = [0.2 * self.em(st)] * 2 if self.modern else (
+                self.c("UpperLimitGapMin", st), self.c("UpperLimitBaselineRiseMin", st))
+            shift = base.h + max(gap + top.d, rise)
             out.place(top, (width - top.w) / 2.0 + delta / 2.0, shift)
-            out.h = shift + top.h + pad
+            out.h = shift + top.h
         if bottom is not None:
             shift = base.d + max(self.c("LowerLimitGapMin", st) + bottom.h,
                                  self.c("LowerLimitBaselineDropMin", st))
             out.place(bottom, (width - bottom.w) / 2.0 - delta / 2.0, -shift)
-            out.d = shift + bottom.d + pad
+            out.d = shift + bottom.d
         return out
 
     def a_underover(self, n, st):
@@ -743,10 +744,12 @@ class Typesetter:
 
     # -- arrays
     def table(self, n, st, cases=False):
-        em = self.em(st)
         aligned = isinstance(n, Stack) and n.align == "="
         display = isinstance(n, Stack) and st.level == DISPLAY and not cases
-        inner = Style(DISPLAY if display else max(st.level, TEXT))
+        # LaTeX keeps a table's own size wherever it stands; Word and MathType make it smaller in scripts and small fractions.
+        own = self.modern and (cases or not isinstance(n, Stack))
+        em = self.em(Style(TEXT) if own else st)
+        inner = Style(DISPLAY if display else TEXT if own else max(st.level, TEXT))
         if isinstance(n, Stack):
             rows = [split_relation(as_row(r)) if aligned else (r,) for r in n.rows]
         else:

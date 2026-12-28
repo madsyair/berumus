@@ -105,6 +105,14 @@ def inside(source, core):
     def long(doc, ctx):
         write(doc, "KEEP1 $%s$ KEEP2 $z$" % ("x+" * 40000 + "1"))
 
+    def row(doc, ctx):
+        """More signs in a row than LibreOffice Math reads, and an equation that it does read."""
+        write(doc, "KEEP1 ")
+        office.insert_equation(ctx, doc, end(doc), engine.from_latex("x+" * 1200 + "1"), False)
+        write(doc, " KEEP2 ")
+        office.insert_equation(ctx, doc, end(doc), engine.from_latex("z"), False)
+        write(doc, " KEEP3 $%s$" % ("y+" * 1200 + "1"))
+
     def stored(change):
         """The document with equation objects from the samples, their files changed."""
         def make(folder):
@@ -218,7 +226,7 @@ def inside(source, core):
 
     COMMANDS = ("fromlatex", "latextomath", "tomath", "frommath", "tolatex", "import", "numberall", "numberupdate", "format")
     kinds = {"marked sentences": marked, "odd chapter marks": points, "input field": field, "notes in formulas": notes, "protected part": shut,
-             "deep LaTeX": deep, "deep equation": deep_object, "long LaTeX": long}
+             "deep LaTeX": deep, "deep equation": deep_object, "long LaTeX": long, "long row": row}
     if core:
         kinds = {k: kinds[k] for k in ("marked sentences", "notes in formulas", "deep LaTeX")}
     stay = ("input field", "notes in formulas", "protected part", "deep LaTeX", "long LaTeX")      # LaTeX that must not turn into something else

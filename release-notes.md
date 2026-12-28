@@ -14,9 +14,9 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- **Documents stay whole**: numbering, updating and converting equations leave the text, notes, pictures and bookmarks around them alone. What cannot be converted safely stays as it is, with a message. / **Isi dokumen tetap utuh**: memberi nomor, memperbarui, dan mengonversi persamaan tidak mengubah teks, catatan, gambar, dan bookmark di sekitarnya. Yang tidak aman dikonversi dibiarkan, dengan pesan.
-- **Pictures become equations again**: equations of which only the picture is left can be edited again, and LibreOffice says when equations turn into pictures in .doc and .rtf files. / **Gambar kembali menjadi persamaan**: persamaan yang tinggal gambarnya bisa diedit lagi, dan LibreOffice memberi tahu bila persamaan menjadi gambar dalam berkas .doc dan .rtf.
-- **Security**: equations, pictures and documents from others are read more strictly. Please update. / **Keamanan**: persamaan, gambar, dan dokumen dari orang lain dibaca dengan lebih ketat. Mohon perbarui.
+- **Closer to LaTeX**: in the LaTeX look, matrices and cases keep their size in scripts and small fractions, scripts of numbers such as 10 stand where LaTeX puts them, and so do the limits of sums and operators. Existing equations keep their old picture until you edit or format them. / **Lebih dekat dengan LaTeX**: pada tampilan LaTeX, ukuran matriks dan cases tidak lagi mengecil di dalam pangkat dan pecahan kecil. Letak pangkat pada bilangan seperti 10 serta batas jumlah dan operator juga mengikuti LaTeX. Gambar persamaan lama tetap seperti semula sampai Anda mengedit atau memformatnya.
+- **Faster in long documents (LibreOffice)**: converting, formatting and numbering 1,000 equations took a third to a sixth of the time in our test. / **Lebih cepat pada dokumen panjang (LibreOffice)**: mengonversi, memformat, dan menomori 1.000 persamaan memerlukan sepertiga sampai seperenam waktu semula dalam uji kami.
+- **Very long equations (LibreOffice)**: an equation too long for LibreOffice Math stays as it is, with a message. / **Persamaan yang sangat panjang (LibreOffice)**: persamaan yang terlalu panjang untuk LibreOffice Math dibiarkan apa adanya, dengan pesan.
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.

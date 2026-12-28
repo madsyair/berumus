@@ -38,7 +38,7 @@ def _space(found):
 def formula_for(tree):
     """Tree -> (formula text for LibreOffice Math, warnings)."""
     text, warnings = to_starmath(tree)
-    if _depth(text) > _DEEPEST:
+    if _depth(text) > _DEEPEST or _longest(text) > _LONGEST:
         raise MtefError(tr("formula nested too deeply"))
     if warnings:
         text = with_source(text, to_latex(tree))
@@ -46,6 +46,24 @@ def formula_for(tree):
 
 
 _DEEPEST = 80       # LibreOffice's own reader gives up a little above 100, without an error that Python hears
+
+
+_LONGEST = 1800     # nor more than about 1,000 signs like + in a row
+
+
+def _longest(text):
+    """The most parts that one group of a StarMath formula has; a group within it is one part."""
+    open_groups = [0]
+    longest = 0
+    for part in re.findall(r'"[^"]*"|\\[{}]|[{}]|[^\s{}"\\]+', text):
+        if part == "}" and len(open_groups) > 1:
+            open_groups.pop()
+            continue
+        open_groups[-1] += 1
+        longest = max(longest, open_groups[-1])
+        if part == "{":
+            open_groups.append(0)
+    return longest
 
 
 def _depth(text):
@@ -284,16 +302,20 @@ def replace_object(ctx, doc, obj, tree, style=None):
 
 
 class Undo:
-    """Groups everything into one undo step."""
+    """Groups everything into one undo step.  The pages are laid out once, at the end, not after each change."""
 
     def __init__(self, doc, title):
-        self.manager, self.title = doc.getUndoManager(), title
+        self.doc, self.manager, self.title = doc, doc.getUndoManager(), title
 
     def __enter__(self):
         self.manager.enterUndoContext(self.title)
+        self.doc.lockControllers()
 
     def __exit__(self, *_):
-        self.manager.leaveUndoContext()
+        try:
+            self.doc.unlockControllers()
+        finally:
+            self.manager.leaveUndoContext()
 
 
 # ------------------------------------------------------- whole documents

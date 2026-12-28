@@ -227,11 +227,6 @@
   },
   {
    "kind": "drawing",
-   "item": "([_^]|frac\\{\\\\[dt]?frac)\\{.*\\\\begin\\{(cases|.matrix|matrix)\\}",
-   "why": "a table in a script or in a fraction within a fraction shrinks with it, as in Word; LaTeX keeps it large"
-  },
-  {
-   "kind": "drawing",
    "item": "\\\\(frac|sqrt|int|oint|sum|prod|bigcup|left).*\\\\(under|over)brace",
    "why": "a brace inside a fraction, root or script keeps the size around it; LaTeX goes back to the display size"
   }

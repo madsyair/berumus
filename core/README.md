@@ -31,7 +31,7 @@ The WebAssembly module needs `'wasm-unsafe-eval'` in the page's content security
 | `toAsciimath` | `tree` | text |
 | `setStyle`, `hasStyle` | `tree`, `style`: b i bi up bb cal frak ... | tree / true or false |
 | `dress` | `tree`, `letters`, `sup`, `sub` (factors) | tree |
-| `picture` | `tree`, `font`, `size`, `display`, `colour`, `halfPoint`; wanted: `svg`, `wmf`, `polygons`; `equation`: store the equation in the WMF as MathType does | `{width, height, ascent, descent, missing, svg, wmf, polygons}` in points |
+| `picture` | `tree`, `font`, `size`, `display`, `colour`, `halfPoint`; wanted: `svg`, `wmf`, `polygons`; `shared`: write each outline once in the SVG, not for pictures put into a web page; `equation`: store the equation in the WMF as MathType does | `{width, height, ascent, descent, missing, svg, wmf, polygons}` in points |
 | `splitRelation` | `tree` | `[left, right]` |
 | `alphabet` | `style`, `text` | text |
 | `commands`, `version` | | list / text |

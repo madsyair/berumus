@@ -523,7 +523,7 @@ def number_all(doc, chosen):
             if not is_equation(doc, obj):
                 continue
             anchor = obj.getAnchor()
-            if number_in_paragraph(anchor) is None and is_display(anchor):
+            if is_display(anchor) and number_in_paragraph(anchor) is None:
                 add_number(doc, anchor, chosen)
                 done += 1
         renumber(doc, chosen)

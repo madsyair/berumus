@@ -131,13 +131,14 @@ class Picture:
             _loaded.add(font)
         self._request = {"tree": tree, "font": font, "size": size, "display": display,
                          "colour": colour or "", "halfPoint": half_point}
-        measures = _call("picture", **self._request)
+        measures = _call("picture", svg=True, shared=True, **self._request)
+        self._svg = measures["svg"]
         for name in ("width", "height", "ascent", "descent"):
             setattr(self, name, measures[name])
 
     def svg(self):
         """The picture, with its LaTeX as description."""
-        return _call("picture", svg=True, **self._request)["svg"]
+        return self._svg
 
     def wmf(self):
         return _call("picture", wmf=True, **self._request)["wmf"]

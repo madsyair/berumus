@@ -82,7 +82,7 @@ fn run(j: &J) -> Res<J> {
             let p = Picture::new(&tree, font, num("size"), flag("display"), colour, flag("halfPoint"));
             let mut out = vec![("width", J::Num(p.width)), ("height", J::Num(p.height)), ("ascent", J::Num(p.ascent)), ("descent", J::Num(p.descent)),
                 ("missing", J::Str(p.missing.iter().collect()))];
-            if flag("svg") { out.push(("svg", J::Str(p.svg(&latex::to_latex(&tree))))) }
+            if flag("svg") { out.push(("svg", J::Str(p.svg(&latex::to_latex(&tree), flag("shared"))))) }
             if flag("wmf") { out.push(("wmf", J::Str(base64(&p.wmf(Some(&tree).filter(|_| flag("equation")))?)))) }
             if flag("polygons") {
                 let r = |v: f64| J::Num((v * 1000.0).round() / 1000.0);
