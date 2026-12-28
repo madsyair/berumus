@@ -74,6 +74,29 @@ public static class Program
         inline("in an empty document", "\r", 0, 0, "∎¶", 1);
         inline("instead of words", "a $x$ b\r", 2, 5, "a ∎ b¶", 3);
 
+        // Word shows the end of a structure as \r too; that one is part of the equation.
+        const string Half = "<m:oMath><m:f><m:num><m:r><m:t>1</m:t></m:r></m:num><m:den><m:r><m:t>2</m:t></m:r></m:den></m:f></m:oMath>";
+        Action<string, string, int, string, string, string> half = (name, text, at, op, body, expected) =>
+        {
+            var w = new FakeWord(text);
+            w.Select(at, at);
+            string seen = "";
+            try { new WordDocument(w).Do(op, Q("start", at, "end", at, "xml", Flat(body), "centred", false)); } catch (COMException e) { seen = e.Message + " "; }
+            Check("a fraction " + name, seen == "" && w.Text == expected && w.Story.Count(i => i.Inner) == 1, seen + w.Text);
+        };
+        half("in an empty document", "\r", 0, "replace", "<w:p>" + Half + "</w:p>", "∎¶");
+        half("in the middle", "ab\r", 1, "replace", "<w:p>" + Half + "</w:p>", "a∎b¶");
+        half("at the end of a paragraph", "ab\rcd\r", 2, "replace", "<w:p>" + Half + "</w:p>", "ab∎¶cd¶");
+        half("on its own line", "ab\rcd\r", 1, "block", "<w:p><m:oMathPara>" + Half + "</m:oMathPara></w:p>", "ab¶∎¶cd¶");
+        var h = new FakeWord("a\r");
+        var whole = new WordDocument(h);
+        whole.Do("replace", Q("start", 1, "end", 1, "xml", Flat("<w:p>" + Half + "</w:p>")));
+        h.Select(1, 3);
+        var chosen = (Dictionary<string, object>)whole.Do("selection", Q());
+        Check("a selected fraction is whole", (int)chosen["start"] == 1 && (int)chosen["end"] == 3, chosen["end"]);
+        whole.Do("replace", Q("start", 1, "end", 3, "xml", Flat("<w:p>" + Math + "</w:p>")));
+        Check("and is replaced as a whole", h.Text == "a∎¶" && h.Story.Count == 3, h.Text);
+
         Action<string, string, int, string, string> block = (name, text, at, body, expected) =>
         {
             var w = new FakeWord(text);
@@ -436,14 +459,15 @@ public static class Program
         await js("document.getElementById('status').innerText='';document.getElementById('insert').click()");
         said = await status();
         Check("insert a MathType object", word.Text.StartsWith("Nilai ∎∎ dan"), said + word.Text);
-        word.Select(7, 8);
+        int second = word.Story.FindLastIndex(i => i.Xml != null);
+        word.Select(second, second + 1);
         await type("");
         addIn.OnButton(new Control { Id = "load" });
         await Task.Delay(300);
         said = await status();
         Check("edit the MathType object", (await js("document.getElementById('latex').value")).Contains("sqrt"), said + await js("document.getElementById('latex').value"));
         await picture("edit");
-        int from = word.Text.IndexOf('$'), to = word.Text.LastIndexOf('$') + 1;
+        int from = word.Story.FindIndex(i => i.C == '$'), to = word.Story.FindLastIndex(i => i.C == '$') + 1;
         word.Select(from, to);
         addIn.OnButton(new Control { Id = "toggle" });
         await Task.Delay(500);

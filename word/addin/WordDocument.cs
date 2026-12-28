@@ -87,7 +87,7 @@ namespace Berumus
                 if (math.Start <= range.Start && math.End >= range.End) range = math;
             }
             string text = range.Text ?? "";
-            if (text.Length > 1 && text.EndsWith("\r", StringComparison.Ordinal)) { range.MoveEnd(1, -1); text = range.Text ?? ""; }
+            if (range.End - range.Start > 1 && EndsParagraph(range)) { range.MoveEnd(1, -1); text = range.Text ?? ""; }
             dynamic para = range.Paragraphs[1].Range;
             float size = range.Font.Size;
             return new Dictionary<string, object>
@@ -182,7 +182,7 @@ namespace Berumus
             for (int i = 0; i < 2 && end > start; i++)
             {
                 dynamic tail = At(end - 1, end);
-                if ((string)tail.Text != "\r" || (bool)tail.Information(WithInTable) != InTable(end)) break;
+                if (!EndsParagraph(tail) || (bool)tail.Information(WithInTable) != InTable(end)) break;
                 int length = tail.StoryLength;
                 tail.Delete();
                 int now = At(start, start).StoryLength;
@@ -190,6 +190,14 @@ namespace Berumus
                 end -= length - now;
             }
             At(end, end).Select();
+        }
+
+        /// <summary>Is the last character the mark of a paragraph?  Word shows the end of a fraction and of other structures
+        /// in an equation as \r too, and refuses to delete it alone ("Cannot edit Range").</summary>
+        static bool EndsParagraph(dynamic range)
+        {
+            string text = range.Text ?? "";
+            return text.EndsWith("\r", StringComparison.Ordinal) && (int)range.Paragraphs.Last.Range.End == (int)range.End;
         }
 
         bool InTable(int position) { return (bool)At(position, position).Information(WithInTable); }

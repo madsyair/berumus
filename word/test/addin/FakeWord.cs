@@ -1,5 +1,6 @@
 // As much of Word's object model as the add-in uses, on a list of characters.  An equation is one character with its
-// markup.  Like Word, InsertXML ends what it inserts with a paragraph mark.
+// markup; one that ends in a structure, such as a fraction, has a \r of its own there, as in Word, which is no paragraph
+// mark and cannot be deleted alone.  Like Word, InsertXML ends what it inserts with a paragraph mark.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -9,7 +10,7 @@ using System.Xml.Linq;
 
 [ComVisible(true)]
 public class FakeKey { public int KeyCategory; }
-public class Item { public char C; public XElement Xml; public bool Table; public int Heading; }
+public class Item { public char C; public XElement Xml; public bool Table, Inner; public int Heading; public bool Ends { get { return C == '\r' && !Inner; } } }
 [ComVisible(true)]
 public class FakeBookmark
 {
@@ -94,7 +95,7 @@ public class FakeWord
 
     public void Select(int start, int end) { Selection.Start = start; Selection.End = end; }
     /// <summary>The text; ∎ stands for an equation, ▦ for a table.</summary>
-    public string Text { get { return string.Concat(Story.Select(i => i.C)).Replace("\r", "¶"); } }
+    public string Text { get { return string.Concat(Story.Where(i => !i.Inner).Select(i => i.C)).Replace("\r", "¶"); } }
 }
 
 [ComVisible(true)] public class FakeOptions { public bool SmartCutPaste = true; }
@@ -225,7 +226,7 @@ public class FakeFind
         {
             if (Word.Story[i].Heading != Style) continue;
             int end = i;
-            while (Word.Story[end].C != '\r') end++;
+            while (!Word.Story[end].Ends) end++;
             Range.Start = i; Range.End = end + 1; used = true;
             return true;
         }
@@ -263,8 +264,8 @@ public class FakeParagraph
     {
         word = w;
         start = end = Math.Min(at, w.Story.Count - 1);
-        while (start > 0 && w.Story[start - 1].C != '\r' && !w.Story[start - 1].Table) start--;
-        while (w.Story[end].C != '\r') end++;
+        while (start > 0 && !w.Story[start - 1].Ends && !w.Story[start - 1].Table) start--;
+        while (!w.Story[end].Ends) end++;
         end++;
     }
     public FakeRange Range { get { return new FakeRange(word, start, end); } }
@@ -304,7 +305,7 @@ public class FakeRange
         {
             int to = Math.Max(End, Start + 1); // the cursor just before an equation counts as in it
             return new FakeMaths { All = Enumerable.Range(Start, Math.Max(0, Math.Min(to, word.Story.Count) - Start)).Where(i => word.Story[i].Xml != null && word.Story[i].Xml.Name.LocalName.StartsWith("oMath"))
-                .Select(i => new FakeMath { Range = new FakeRange(word, i, i + 1) }).ToList() };
+                .Select(i => new FakeMath { Range = new FakeRange(word, i, i + (i + 1 < word.Story.Count && word.Story[i + 1].Inner ? 2 : 1)) }).ToList() };
         }
     }
     public void SetRange(int s, int e)
@@ -317,6 +318,8 @@ public class FakeRange
     public bool Information(int what) { return false; }
     public void Delete()
     {
+        Func<int, bool> cuts = at => at < word.Story.Count && word.Story[at].Inner;
+        if (cuts(Start) || cuts(Math.Max(End, Start + 1))) throw new COMException("Cannot edit Range.");
         int n = Math.Max(1, End - Start); // as in Word, an empty range takes the next character
         if (End >= word.Story.Count) n = word.Story.Count - 1 - Start; // the last paragraph mark stays
         word.Take(Start, n);
@@ -335,7 +338,12 @@ public class FakeRange
             if (e.Name == FakeWord.W + "tbl") { made.Add(new Item { C = '▦', Xml = e, Table = true }); continue; }
             foreach (var k in e.Elements().Where(k => k.Name != FakeWord.W + "pPr"))
             {
-                if (k.Name.Namespace == FakeWord.M) made.Add(new Item { C = '∎', Xml = k });
+                if (k.Name.Namespace == FakeWord.M)
+                {
+                    made.Add(new Item { C = '∎', Xml = k });
+                    var last = k.DescendantsAndSelf(FakeWord.M + "oMath").Last().Elements().LastOrDefault();
+                    if (last != null && last.Name != FakeWord.M + "r") made.Add(new Item { C = '\r', Inner = true });
+                }
                 else if (k.Descendants(FakeWord.W + "object").Any()) made.Add(new Item { C = '∎', Xml = k.Descendants(FakeWord.W + "object").First() });
                 else foreach (var t in k.Descendants(FakeWord.W + "t")) made.AddRange(t.Value.Select(c => new Item { C = c }));
             }
@@ -352,6 +360,7 @@ public class FakeRange
             var p = new XElement(FakeWord.W + "p");
             foreach (var i in word.Story.Skip(Start).Take(End - Start))
             {
+                if (i.Inner) continue;
                 if (i.C == '\r') { body.Add(p); p = new XElement(FakeWord.W + "p"); }
                 else if (i.Table) body.Add(i.Xml);
                 else if (i.Xml != null) p.Add(i.Xml.Name.Namespace == FakeWord.M ? i.Xml : new XElement(FakeWord.W + "r", i.Xml));
