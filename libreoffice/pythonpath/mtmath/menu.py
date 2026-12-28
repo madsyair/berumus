@@ -43,7 +43,7 @@ MENU = [
         ("B06", "LaTeX ($…$) to LibreOffice Math", "latextomath"),
     ]),
     ("B1", "Save", [
-        ("B10", "DOCX copy with MathType equations…", "export"),
+        ("B10", "DOCX copy with equation objects…", "export"),
         ("B11", "DOCX copy with Word equations…", "exportword"),
         ("B12", "Equations as picture or LaTeX files…", "exportfiles"),
     ]),

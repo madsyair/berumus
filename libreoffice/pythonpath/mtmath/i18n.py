@@ -44,7 +44,7 @@ INDONESIAN = {
         "Persamaan jenis lain tidak diubah. Persamaan yang Anda pilih selalu bisa diubah ke "
         "LaTeX, apa pun jenisnya.",
     "Save": "Simpan",
-    "DOCX copy with MathType equations…": "Salinan DOCX dengan persamaan MathType…",
+    "DOCX copy with equation objects…": "Salinan DOCX dengan objek persamaan…",
     "DOCX copy with Word equations…": "Salinan DOCX dengan persamaan Word…",
     "Equations as picture or LaTeX files…": "Persamaan sebagai berkas gambar atau LaTeX…",
     "Number this equation": "Beri nomor persamaan ini",
@@ -52,10 +52,10 @@ INDONESIAN = {
     "Insert equation reference…": "Sisipkan rujukan persamaan…",
     "About Berumus…": "Tentang Berumus…",
     "About Berumus": "Tentang Berumus",
-    "Equation editor for Word and LibreOffice. It opens and writes MathType equations, "
+    "Equation editor for Word and LibreOffice. It opens and writes equation objects, "
     "converts from and to LaTeX, and numbers equations.":
-        "Editor persamaan untuk Word dan LibreOffice. Berumus membuka dan menulis persamaan "
-        "MathType, mengonversi dari dan ke LaTeX, serta memberi nomor persamaan.",
+        "Editor persamaan untuk Word dan LibreOffice. Berumus membuka dan menulis objek "
+        "persamaan, mengonversi dari dan ke LaTeX, serta memberi nomor persamaan.",
     "Download and new versions: github.com/madsyair/berumus":
         "Unduhan dan versi baru: github.com/madsyair/berumus",
     "Guide, help and source code": "Petunjuk, bantuan, dan kode sumber",
@@ -74,9 +74,9 @@ INDONESIAN = {
     "Differences in appearance:": "Perbedaan tampilan:",
     "%d could not be converted and were left as they are:":
         "%d tidak dapat dikonversi dan dibiarkan:",
-    "There are no MathType equations in this document.":
-        "Tidak ada persamaan MathType di dokumen ini.",
-    "MathType equations converted: %d.": "%d persamaan MathType dikonversi.",
+    "There are no equation objects in this document.":
+        "Tidak ada objek persamaan di dokumen ini.",
+    "Equation objects converted: %d.": "%d objek persamaan dikonversi.",
     "document": "dokumen",
     "Choose another name; the open document will not be overwritten.":
         "Pilih nama lain; dokumen yang sedang dibuka tidak ditimpa.",
@@ -114,7 +114,7 @@ INDONESIAN = {
     "Number equations": "Beri nomor persamaan",
     "Equation reference": "Rujukan persamaan",
     "Equation": "Persamaan",
-    "Convert MathType": "Konversi MathType",
+    "Convert equation objects": "Konversi objek persamaan",
     "In this file format %d equations become pictures that can no longer be edited. Save a copy as .odt too, in which they stay equations?":
         "Dalam format berkas ini %d persamaan menjadi gambar yang tidak bisa diedit lagi. Simpan juga salinan .odt, yang persamaannya tetap bisa diedit?",
     "In this file format %d equations become pictures that can no longer be edited.":
@@ -137,7 +137,7 @@ INDONESIAN = {
     "Note: %s": "Perhatian: %s",
     "Fix the formula first: %s": "Perbaiki rumus dulu: %s",
     "MathType picture (*.wmf)": "Gambar MathType (*.wmf)",
-    "MathType equation (*.wmf, *.bin)": "Persamaan MathType (*.wmf, *.bin)",
+    "Equation object (*.wmf, *.bin)": "Objek persamaan (*.wmf, *.bin)",
     "equation.wmf": "persamaan.wmf",
     "The file cannot be read: %s": "Berkas tidak dapat dibaca: %s",
     "Cannot save: %s": "Tidak dapat disimpan: %s",
@@ -331,7 +331,7 @@ INDONESIAN = {
     # file errors
     "%d of %d equations could not be placed": "%d dari %d persamaan tidak dapat ditempatkan",
     "not an OLE compound file": "bukan berkas objek OLE",
-    "no MathType equation in this file": "tidak ada persamaan MathType di berkas ini",
+    "no equation object in this file": "tidak ada objek persamaan di berkas ini",
     "damaged MathType data": "data MathType rusak",
     "the equation data is damaged": "data persamaan rusak",
     "the equation cannot be handled": "persamaan ini tidak dapat diolah",

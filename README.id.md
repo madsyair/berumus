@@ -9,7 +9,7 @@
 
 [English](README.md)
 
-Editor persamaan untuk LibreOffice Writer (Linux, Windows, dan Mac) dan Microsoft Word (Windows, serta versi uji coba untuk Mac). Berumus membuka, mengubah, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, memberi nomor persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri.
+Editor persamaan untuk LibreOffice Writer (Linux, Windows, dan Mac) dan Microsoft Word (Windows, serta versi uji coba untuk Mac). Berumus membuka, mengubah, dan menulis objek persamaan, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, memberi nomor persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri.
 
 ## Berkas mana yang perlu dipasang?
 
@@ -102,7 +102,7 @@ Untuk mengompilasi dan memasang Berumus sendiri, termasuk inti Rust, ikuti [BUIL
 
 Tidak disertakan di repositori: model pembaca gambar add-in Word (90 MB); `word/setup/get-models.sh` mengambilnya. GitHub membangun dan menguji semua installer dari kode sumber ini (`.github/workflows/installers.yml`), lalu menerbitkannya sebagai [rilis](https://github.com/madsyair/berumus/releases).
 
-Setiap ada perubahan, add-in Word dipasang dan dijalankan di Windows (Intel/AMD dan ARM) dengan tiruan Word, sedangkan ekstensi LibreOffice dijalankan di LibreOffice asli di Ubuntu dan Windows (Intel/AMD dan ARM) serta Mac (Apple Silicon dan Intel). Versi 1.4.0 juga sudah berjalan di Word asli (Microsoft 365). MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.
+Setiap ada perubahan, add-in Word dipasang dan dijalankan di Windows (Intel/AMD dan ARM) dengan tiruan Word, sedangkan ekstensi LibreOffice dijalankan di LibreOffice asli di Ubuntu dan Windows (Intel/AMD dan ARM) serta Mac (Apple Silicon dan Intel). Versi 1.4.0 juga sudah berjalan di Word asli (Microsoft 365). Objek persamaan memakai format MathType, jadi bisa dibuka di MathType. MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.
 
 ## Lisensi
 

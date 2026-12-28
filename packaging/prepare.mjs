@@ -40,14 +40,14 @@ const packages = [
   {
     id: 'madsyair.Berumus', version: word, file: 'Berumus-Word.msi', architecture: 'x86', dependency: 'Microsoft.EdgeWebView2Runtime',
     name: 'Berumus', moniker: 'berumus', tags: ['equation', 'latex', 'math', 'mathml', 'mathtype', 'microsoft-word', 'word-add-in'],
-    en: ['Equation editor for Microsoft Word', 'Berumus adds a tab with an equation editor to Word 2019 and Microsoft 365. It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer. Close Word before installing.'],
-    id_: ['Editor persamaan untuk Microsoft Word', 'Berumus menambahkan tab dengan editor persamaan ke Word 2019 dan Microsoft 365. Berumus membuka, menyunting, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, menomori persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri. Tutup Word sebelum memasang.'],
+    en: ['Equation editor for Microsoft Word', 'Berumus adds a tab with an equation editor to Word 2019 and Microsoft 365. It opens, edits and writes equation objects, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer. Close Word before installing.'],
+    id_: ['Editor persamaan untuk Microsoft Word', 'Berumus menambahkan tab dengan editor persamaan ke Word 2019 dan Microsoft 365. Berumus membuka, menyunting, dan menulis objek persamaan, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, menomori persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri. Tutup Word sebelum memasang.'],
   },
   {
     id: 'madsyair.Berumus.LibreOffice', version: libreoffice, file: 'Berumus-LibreOffice.msi', architecture: 'x64', dependency: 'TheDocumentFoundation.LibreOffice',
     name: 'Berumus for LibreOffice', moniker: 'berumus-libreoffice', tags: ['equation', 'latex', 'libreoffice', 'libreoffice-extension', 'math', 'mathml', 'mathtype'],
-    en: ['Equation editor for LibreOffice Writer', 'Berumus adds a menu with an equation editor to LibreOffice Writer 7.4 or later. It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer. Close LibreOffice before installing.'],
-    id_: ['Editor persamaan untuk LibreOffice Writer', 'Berumus menambahkan menu dengan editor persamaan ke LibreOffice Writer 7.4 atau yang lebih baru. Berumus membuka, menyunting, dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, menomori persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri. Tutup LibreOffice sebelum memasang.'],
+    en: ['Equation editor for LibreOffice Writer', 'Berumus adds a menu with an equation editor to LibreOffice Writer 7.4 or later. It opens, edits and writes equation objects, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer. Close LibreOffice before installing.'],
+    id_: ['Editor persamaan untuk LibreOffice Writer', 'Berumus menambahkan menu dengan editor persamaan ke LibreOffice Writer 7.4 atau yang lebih baru. Berumus membuka, menyunting, dan menulis objek persamaan, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, menomori persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri. Tutup LibreOffice sebelum memasang.'],
   },
 ];
 

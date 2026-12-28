@@ -33,7 +33,7 @@ Depends: libreoffice-writer (>= 1:7.4), libreoffice-math (>= 1:7.4), python3-uno
 Conflicts: mathtype-libreoffice, rumuspad-libreoffice, formulaink-libreoffice
 Replaces: mathtype-libreoffice, rumuspad-libreoffice, formulaink-libreoffice
 Description: equation editor for LibreOffice Writer
- Opens and edits MathType equations, inserts equations with the look of LaTeX,
+ Opens and edits equation objects, inserts equations with the look of LaTeX,
  Times or Word, numbers them and refers to them, converts from and to LaTeX,
  MathML and Word, and reads equations from pictures on this computer.
 EOF

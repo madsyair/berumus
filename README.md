@@ -9,7 +9,7 @@
 
 [Bahasa Indonesia](README.id.md)
 
-Equation editor for LibreOffice Writer (Linux, Windows and Mac) and Microsoft Word (Windows, and a trial version for the Mac). It opens, edits and writes MathType equations, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer.
+Equation editor for LibreOffice Writer (Linux, Windows and Mac) and Microsoft Word (Windows, and a trial version for the Mac). It opens, edits and writes equation objects, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer.
 
 ## Which file do I install?
 
@@ -102,7 +102,7 @@ To build and install Berumus yourself, including the Rust core, follow [BUILDING
 
 Not in the repository: the models of the Word add-in's picture reader (90 MB); `word/setup/get-models.sh` fetches them. GitHub builds and tests all installers from this source (`.github/workflows/installers.yml`) and publishes them as a [release](https://github.com/madsyair/berumus/releases).
 
-The Word add-in is installed and run on Windows with a stand-in for Word at each change, on Intel/AMD and on ARM. The LibreOffice extension runs in real LibreOffice on Ubuntu and Windows (Intel/AMD and ARM) and on the Mac (Apple silicon and Intel) at each change. Version 1.4.0 also ran in real Word (Microsoft 365). MathType is a trademark of Wiris; the name only describes format compatibility.
+The Word add-in is installed and run on Windows with a stand-in for Word at each change, on Intel/AMD and on ARM. The LibreOffice extension runs in real LibreOffice on Ubuntu and Windows (Intel/AMD and ARM) and on the Mac (Apple silicon and Intel) at each change. Version 1.4.0 also ran in real Word (Microsoft 365). Equation objects use the format of MathType, so MathType can open them. MathType is a trademark of Wiris; the name only describes format compatibility.
 
 ## Licence
 

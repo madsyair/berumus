@@ -33,7 +33,7 @@ def extract_mtef(data):
         out += data[start:start + size]
         pos = start + size
     if not out:
-        raise MtefError("no MathType equation in this file")
+        raise MtefError("no equation object in this file")
     return out[:total]
 
 

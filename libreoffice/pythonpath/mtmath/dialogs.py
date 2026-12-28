@@ -58,7 +58,7 @@ class AboutDialog(Dialog):
                                     "" if CORE == "rust" else " (Python)"),
                  HelpText=WHY)
         self.add("FixedText", "what", 6, 21, 238, 28, MultiLine=True, Label=tr(
-            "Equation editor for Word and LibreOffice. It opens and writes MathType equations, "
+            "Equation editor for Word and LibreOffice. It opens and writes equation objects, "
             "converts from and to LaTeX, and numbers equations."))
         self.link("get", 51, tr("Download and new versions: github.com/madsyair/berumus"),
                   product.SITE + "/releases/latest")

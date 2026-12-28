@@ -323,7 +323,7 @@ class Undo:
 def convert_mathtype(ctx, doc):
     """MathType objects -> editable equations.  -> (count, warnings, errors)"""
     done, warnings, errors = 0, set(), []
-    with MathEngine(ctx) as engine, Undo(doc, tr("Convert MathType")):
+    with MathEngine(ctx) as engine, Undo(doc, tr("Convert equation objects")):
         for obj in objects(doc):
             if is_picture(obj) or is_math(obj) or not is_mathtype(ole_bytes(doc, obj)):
                 continue

@@ -23,11 +23,11 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 
 - **Editor**: rumus diketik dan diubah langsung di tampilannya, dan kode LaTeX di bawahnya selalu ikut berubah. Ketik `/` untuk pecahan, `^` untuk pangkat, `_` untuk indeks, dan `Tab` untuk pindah kotak. Semuanya juga bisa dengan klik: 14 tombol kelompok (pecahan dan akar, kurung, jumlah dan integral, matriks, aksen, Yunani, dan lain-lain) membuka simbol dan bentuknya, seperti di MathType. Hasilnya bisa berupa persamaan Word atau objek persamaan (Equation object).
 - **B, I, A, Huruf, Ukuran**: pilih bagian rumus, lalu jadikan tebal, miring, tegak, ℝ, skrip, atau fraktur, atau ubah ukurannya (normal, pangkat/indeks, kecil, besar).
-- **Edit selected equation**: membuka persamaan MathType, Equation Editor 3.0, atau Word yang dipilih.
+- **Edit selected equation**: membuka objek persamaan, objek Equation Editor 3.0, atau persamaan Word yang dipilih.
 - **From picture**: membaca rumus cetak dari berkas gambar, tangkapan layar (Ctrl+V), atau gambar di dokumen.
 - **Copy**: LaTeX, `$…$`, `\[…\]`, `[tex]…[/tex]`, MathML, dan AsciiMath.
 - **Numbers**: mengatur nomor persamaan dan merujuk ke persamaan tertentu (lihat di bawah).
-- **Convert**: seluruh dokumen MathType, Word, atau LaTeX. Hasilnya selalu salinan baru.
+- **Convert**: seluruh dokumen berisi objek persamaan, persamaan Word, atau LaTeX. Hasilnya selalu salinan baru.
 - **Settings**: huruf (Cambria Math, Latin Modern, STIX Two, Termes, Pagella, Schola, Bonum, atau nama lain), ukuran, warna, gaya huruf, serta ukuran pangkat dan indeks.
 
 ## Nomor persamaan dan rujukannya
@@ -81,7 +81,7 @@ Rumus selalu berupa objek yang bisa dibuka lagi: persamaan Word, atau objek pers
 
 ## Persamaan yang berubah menjadi gambar
 
-Word bisa kehilangan objek di balik sebuah persamaan sehingga yang tersisa hanya gambarnya, misalnya setelah dokumen dipulihkan. Persamaan MathType juga mengalaminya, dan Wiris [menyarankan agar AutoRecover dimatikan](https://docs.wiris.com/en_US/equations-have-become-non-editable-pictures-in-microsoft-word). Berumus menyimpan persamaannya di dalam gambar juga:
+Word bisa kehilangan objek di balik sebuah persamaan sehingga yang tersisa hanya gambarnya, misalnya setelah dokumen dipulihkan. Objek persamaan buatan MathType juga mengalaminya, dan Wiris [menyarankan agar AutoRecover dimatikan](https://docs.wiris.com/en_US/equations-have-become-non-editable-pictures-in-microsoft-word). Berumus menyimpan persamaannya di dalam gambar juga:
 
 - **Convert > Pictures back to equations** mengubah semua gambar seperti itu menjadi objek persamaan, di salinan dokumen. Gambar asli MathType dan gambar buatan Berumus untuk LibreOffice juga terbaca.
 - Untuk satu persamaan, pilih gambarnya lalu klik **Edit selected equation**.
@@ -93,7 +93,7 @@ Buka tab **Convert**, bagian **Change LaTeX marks**.
 
 - Untuk satu dokumen, pilih `[tex]…[/tex]`, lalu **In the document**.
 - Untuk potongan teks, tempel di kotaknya, lalu **Change and copy**.
-- Jika dokumennya masih berisi persamaan Word atau MathType, pilih `[tex]…[/tex]` di **Settings > Write LaTeX as**, lalu **Convert > Equations to LaTeX**.
+- Jika dokumennya masih berisi persamaan Word atau objek persamaan, pilih `[tex]…[/tex]` di **Settings > Write LaTeX as**, lalu **Convert > Equations to LaTeX**.
 
 ## Batasan
 

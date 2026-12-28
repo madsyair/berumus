@@ -6,8 +6,8 @@
   <ProviderName>Achmad Syahrul Choir</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Berumus"/>
-  <Description DefaultValue="Equation editor for Word: LaTeX, MathType equations, numbers and references.">
-    <Override Locale="id-ID" Value="Editor persamaan untuk Word: LaTeX, persamaan MathType, penomoran, dan rujukan."/>
+  <Description DefaultValue="Equation editor for Word: LaTeX, equation objects, numbers and references.">
+    <Override Locale="id-ID" Value="Editor persamaan untuk Word: LaTeX, objek persamaan, penomoran, dan rujukan."/>
   </Description>
   <IconUrl DefaultValue="https://madsyair.github.io/berumus/word-mac/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://madsyair.github.io/berumus/word-mac/assets/icon-64.png"/>
@@ -192,7 +192,7 @@
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="new.Tip" DefaultValue="Open the editor with an empty equation."><bt:Override Locale="id-ID" Value="Membuka editor dengan persamaan kosong."/></bt:String>
-        <bt:String id="load.Tip" DefaultValue="Open the selected Word or MathType equation in the editor."><bt:Override Locale="id-ID" Value="Membuka persamaan Word atau MathType yang dipilih di editor."/></bt:String>
+        <bt:String id="load.Tip" DefaultValue="Open the selected Word equation or equation object in the editor."><bt:Override Locale="id-ID" Value="Membuka persamaan Word atau objek persamaan yang dipilih di editor."/></bt:String>
         <bt:String id="toggle.Tip" DefaultValue="Turn LaTeX at the cursor or in the selection into equations, or the selected equation into LaTeX."><bt:Override Locale="id-ID" Value="Mengubah LaTeX di kursor atau di bagian yang dipilih menjadi persamaan, atau sebaliknya."/></bt:String>
         <bt:String id="fromlatex.Tip" DefaultValue="Turn all LaTeX in this document, or in the selection, back into equations."><bt:Override Locale="id-ID" Value="Mengembalikan semua LaTeX di dokumen ini, atau di bagian yang dipilih, menjadi persamaan."/></bt:String>
         <bt:String id="number.Tip" DefaultValue="Choose a numbered equation and insert a reference to it at the cursor."><bt:Override Locale="id-ID" Value="Memilih persamaan bernomor dan menyisipkan rujukannya di posisi kursor."/></bt:String>
@@ -200,7 +200,7 @@
         <bt:String id="renew.Tip" DefaultValue="Count the equations again and update the references."><bt:Override Locale="id-ID" Value="Menghitung ulang nomor persamaan dan memperbarui rujukannya."/></bt:String>
         <bt:String id="previous.Tip" DefaultValue="Go to the equation before the cursor."><bt:Override Locale="id-ID" Value="Pergi ke persamaan sebelum kursor."/></bt:String>
         <bt:String id="following.Tip" DefaultValue="Go to the equation after the cursor."><bt:Override Locale="id-ID" Value="Pergi ke persamaan setelah kursor."/></bt:String>
-        <bt:String id="convert.Tip" DefaultValue="Convert all equations of a document between Word, MathType and LaTeX, also to [tex]…[/tex]."><bt:Override Locale="id-ID" Value="Mengonversi semua persamaan antara Word, MathType, dan LaTeX, juga ke [tex]…[/tex]."/></bt:String>
+        <bt:String id="convert.Tip" DefaultValue="Convert all equations of a document between Word equations, equation objects and LaTeX, also to [tex]…[/tex]."><bt:Override Locale="id-ID" Value="Mengonversi semua persamaan antara persamaan Word, objek persamaan, dan LaTeX, juga ke [tex]…[/tex]."/></bt:String>
         <bt:String id="settings.Tip" DefaultValue="Font, size and colour."><bt:Override Locale="id-ID" Value="Huruf, ukuran, dan warna."/></bt:String>
         <bt:String id="about.Tip" DefaultValue="Version, download address and licence."><bt:Override Locale="id-ID" Value="Versi, alamat unduhan, dan lisensi."/></bt:String>
         <bt:String id="pane.Tip" DefaultValue="Show the equation editor beside the document."><bt:Override Locale="id-ID" Value="Menampilkan editor persamaan di samping dokumen."/></bt:String>

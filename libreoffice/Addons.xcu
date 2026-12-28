@@ -182,7 +182,7 @@
 <node oor:name="Submenu">
 <node oor:name="B10" oor:op="replace">
 <prop oor:name="URL" oor:type="xs:string"><value>service:org.mtmath.Commands?export</value></prop>
-<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">DOCX copy with MathType equations…</value></prop>
+<prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">DOCX copy with equation objects…</value></prop>
 <prop oor:name="Target" oor:type="xs:string"><value>_self</value></prop>
 </node>
 <node oor:name="B11" oor:op="replace">

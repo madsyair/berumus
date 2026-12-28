@@ -29,7 +29,7 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 
 ## Equations that became pictures
 
-Word can lose the object behind an equation and keep only its picture, for example after recovering a document. MathType equations have this problem too, and Wiris [advises switching off AutoRecover](https://docs.wiris.com/en_US/equations-have-become-non-editable-pictures-in-microsoft-word). Berumus keeps the equation inside the picture as well:
+Word can lose the object behind an equation and keep only its picture, for example after recovering a document. Equation objects made by MathType have this problem too, and Wiris [advises switching off AutoRecover](https://docs.wiris.com/en_US/equations-have-become-non-editable-pictures-in-microsoft-word). Berumus keeps the equation inside the picture as well:
 
 - **Convert > Pictures back to equations** makes equation objects of all such pictures, in a copy of the document. It also reads original MathType pictures and pictures made by Berumus for LibreOffice.
 - For a single one, select the picture and choose **Edit selected equation**.

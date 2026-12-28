@@ -435,7 +435,7 @@ class Editor(Dialog):
             picker.appendFilter(tr("MathType picture (*.wmf)"), "*.wmf")
             picker.setDefaultName(tr("equation.wmf"))
         else:
-            picker.appendFilter(tr("MathType equation (*.wmf, *.bin)"), "*.wmf;*.bin")
+            picker.appendFilter(tr("Equation object (*.wmf, *.bin)"), "*.wmf;*.bin")
         if picker.execute() != 1:
             return None
         return uno.fileUrlToSystemPath(picker.getSelectedFiles()[0])

@@ -581,7 +581,7 @@ function restored(result) {
     return;
   }
   report(result);
-  status((result.done ? tr('restored', result.done) + ' ' : '') + tr('notRestored', n, result.failed[0].what.slice(0, 60), explain(result.failed[0].error)), 'error');
+  status((result.done ? tr('restored', result.done) + ' ' : '') + tr('notRestored', n, named(result.failed[0].what.slice(0, 60)), explain(result.failed[0].error)), 'error');
 }
 
 /** Give the browser time to show a message before long work. */
@@ -640,6 +640,9 @@ function exportPictures(pkg) {
   return null;
 }
 
+/** What could not be converted: an equation object, or a formula that is shown itself. */
+const named = (what) => (what === 'MathType' ? tr('format.mathtype') : what);
+
 function report(result) {
   const box = $('failures');
   clear(box);
@@ -648,7 +651,7 @@ function report(result) {
   if (!result.failed.length) return;
   box.appendChild(make('p', '', tr('failed', result.failed.length)));
   const ul = make('ul');
-  result.failed.slice(0, 20).forEach((f) => ul.appendChild(make('li', '', f.what + ' : ' + explain(f.error))));
+  result.failed.slice(0, 20).forEach((f) => ul.appendChild(make('li', '', named(f.what) + ' : ' + explain(f.error))));
   box.appendChild(ul);
 }
 

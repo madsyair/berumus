@@ -1,6 +1,6 @@
 # Berumus
 
-Equation editor for Microsoft Word (Windows, and a trial version for the Mac) and LibreOffice Writer (Windows, Linux and Mac). It opens, edits and writes MathType equations, and converts from and to LaTeX, MathML and Word equations.
+Equation editor for Microsoft Word (Windows, and a trial version for the Mac) and LibreOffice Writer (Windows, Linux and Mac). It opens, edits and writes equation objects, and converts from and to LaTeX, MathML and Word equations.
 
 This package is a small command that downloads the installer from the [GitHub releases](https://github.com/madsyair/berumus/releases), checks its SHA-256 and runs it. It needs Node.js 18 or later. Close Word or LibreOffice first.
 
@@ -17,4 +17,4 @@ Editor persamaan untuk Microsoft Word dan LibreOffice Writer. Paket ini mengundu
 
 [Petunjuk lengkap](https://github.com/madsyair/berumus/blob/main/README.id.md)
 
-MIT licence. MathType is a trademark of Wiris; the name only describes format compatibility.
+MIT licence. Equation objects use the format of MathType, so MathType can open them. MathType is a trademark of Wiris; the name only describes format compatibility.

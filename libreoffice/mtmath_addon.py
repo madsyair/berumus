@@ -334,9 +334,9 @@ class Commands(unohelper.Base, XJobExecutor):
         from mtmath import office
         done, warnings, errors = office.convert_mathtype(self.ctx, doc)
         if not done and not errors:
-            self.message(tr("There are no MathType equations in this document."))
+            self.message(tr("There are no equation objects in this document."))
         else:
-            self.report(tr("MathType equations converted: %d.", done), warnings, errors)
+            self.report(tr("Equation objects converted: %d.", done), warnings, errors)
 
     def do_export(self, doc):
         from mtmath import office

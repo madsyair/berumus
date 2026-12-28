@@ -31,7 +31,8 @@ _loaded = set()
 
 
 def _message(e):
-    return tr(e.message, e.arg) if e.arg is not None else tr(e.message)
+    text = e.message.replace("MathType equation", "equation object")    # our word for it; the library says it the old way
+    return tr(text, e.arg) if e.arg is not None else tr(text)
 
 
 def _call(op, **request):

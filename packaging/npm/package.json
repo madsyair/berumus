@@ -1,7 +1,7 @@
 {
   "name": "berumus",
   "version": "1.0.0",
-  "description": "Installs Berumus, the equation editor for Microsoft Word and LibreOffice (MathType equations, LaTeX, MathML)",
+  "description": "Installs Berumus, the equation editor for Microsoft Word and LibreOffice (equation objects, LaTeX, MathML)",
   "keywords": ["equation", "equation-editor", "latex", "mathml", "mathtype", "word", "libreoffice"],
   "homepage": "https://github.com/madsyair/berumus#readme",
   "bugs": "https://github.com/madsyair/berumus/issues",
