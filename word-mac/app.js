@@ -4324,7 +4324,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       e.setAttribute("aria-label", e.placeholder);
     });
     document.title = tr("title");
-    $("version").textContent = tr("about.version", "1.12.1");
+    $("version").textContent = tr("about.version", "1.12.2");
     Array.prototype.forEach.call($("groups").children, function (b) {
       b.title = tr("p." + b.value);
       b.setAttribute("aria-label", b.title);
