@@ -36,7 +36,7 @@ public static class Program
         };
         if (System.Diagnostics.Process.GetCurrentProcess().ProcessName.Equals("WINWORD", StringComparison.OrdinalIgnoreCase)) { Activate.Word(args.Length > 0); return 0; }
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-        if (args[0] == "document") { Document(); Numbers(); Latex(); }
+        if (args[0] == "document") { Document(); Numbers(); Latex(); SecondPane(); }
         if (args[0] == "com") Com();
         if (args[0] == "activate") Activate.Run((what, good, more) => Check(what, good, more));
         if (args[0] == "pane") PaneAtWork(args[1]);
@@ -414,6 +414,26 @@ public static class Program
         form.Close();
     }
 
+    static bool IsReady(object pane) { return (bool)pane.GetType().GetField("ready", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(pane); }
+
+    /// <summary>What WebView2 says to the second pane of a process, without needing a browser.</summary>
+    static void SecondPane()
+    {
+        var loaded = typeof(Microsoft.Web.WebView2.Core.CoreWebView2Environment).GetField("webView2LoaderLoaded", BindingFlags.NonPublic | BindingFlags.Static);
+        var find = typeof(Berumus.Pane).GetMethod("FindLoader", BindingFlags.NonPublic | BindingFlags.Static);
+        object before = loaded.GetValue(null);
+        string wrong = null;
+        try
+        {
+            find.Invoke(null, null);
+            loaded.SetValue(null, true); // as after the first pane
+            find.Invoke(null, null);
+        }
+        catch (TargetInvocationException e) { wrong = e.InnerException.Message; }
+        finally { loaded.SetValue(null, before); }
+        Check("a second pane in the same Word", wrong == null, wrong);
+    }
+
     static async Task Work(string folder)
     {
         var word = new FakeWord("Nilai  dan $\\frac{1}{2}$ selesai.\rBaris kedua.\r");
@@ -435,7 +455,7 @@ public static class Program
         {
             await Task.Delay(100);
             view = pane.Controls.OfType<WebView2>().FirstOrDefault();
-            if ((bool)pane.GetType().GetField("ready", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(pane)) break;
+            if (IsReady(pane)) break;
         }
         Check("the editor opens", view != null && view.CoreWebView2 != null, pane.Controls.Count > 0 ? pane.Controls[0].Text : "empty");
         if (view == null || view.CoreWebView2 == null) return;
@@ -507,6 +527,18 @@ public static class Program
         await Task.Delay(500);
         await picture("about");
         await Keys(word, addIn, js, view);
+
+        // A second document: Word gives it a window of its own, in the same process, and that window gets its own pane.
+        word.ActiveWindow.Hwnd = 5678;
+        addIn.OnButton(new Control { Id = "convert" });
+        var other = factory.Window.Controls[0];
+        Check("another pane for another window", other != pane);
+        for (int i = 0; i < 300 && !IsReady(other) && other.Controls.OfType<WebView2>().Any(); i++) await Task.Delay(100);
+        Check("the pane of the second window opens", IsReady(other), other.Controls.Count > 0 ? other.Controls[0].Text : "empty");
+        word.ActiveWindow.Hwnd = 1234;
+        addIn.OnButton(new Control { Id = "settings" });
+        await Task.Delay(300);
+        Check("the first pane still works", await js("document.querySelector('[role=tab][aria-selected=true]').id") == "\"tab-settings\"");
         ((IDTExtensibility2)addIn).OnDisconnection(0, ref none);
     }
 }

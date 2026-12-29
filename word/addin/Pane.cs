@@ -67,8 +67,7 @@ namespace Berumus
                 Controls.Clear();
                 view = new WebView2 { Dock = DockStyle.Fill };
                 Controls.Add(view);
-                string cpu = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : Environment.Is64BitProcess ? "x64" : "x86";
-                CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(Log.Home, "runtimes", "win-" + cpu, "native"));
+                FindLoader();
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Log.Data, "WebView2"));
                 await view.EnsureCoreWebView2Async(environment);
                 var core = view.CoreWebView2;
@@ -100,6 +99,15 @@ namespace Berumus
                 Log.Write(e.ToString());
                 Apologise(Texts.Get("failed", 0) + " " + e.Message, null);
             }
+        }
+
+        /// <summary>Tells WebView2 where its loader is.  Word has a pane per window, all in one process, and WebView2 refuses
+        /// to be told again once the first pane has loaded it; the loader is there then, which is all that is needed.</summary>
+        static void FindLoader()
+        {
+            string cpu = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : Environment.Is64BitProcess ? "x64" : "x86";
+            try { CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(Log.Home, "runtimes", "win-" + cpu, "native")); }
+            catch (InvalidOperationException) { }
         }
 
         static bool Ours(string address) { return address.StartsWith("https://" + Address + "/", StringComparison.Ordinal); }
