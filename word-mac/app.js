@@ -2949,7 +2949,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     language: ["Language", "Bahasa"],
     about: ["About Berumus", "Tentang Berumus"],
     "about.version": ["version {0}", "versi {0}"],
-    "about.what": ["Equation editor for Word and LibreOffice. It opens and writes MathType equations, converts from and to LaTeX, and numbers equations.", "Editor persamaan untuk Word dan LibreOffice. Berumus membuka dan menulis persamaan MathType, mengonversi dari dan ke LaTeX, serta memberi nomor persamaan."],
+    "about.what": ["Equation editor for Word and LibreOffice. It opens and writes equation objects, converts from and to LaTeX, and numbers equations.", "Editor persamaan untuk Word dan LibreOffice. Berumus membuka dan menulis objek persamaan, mengonversi dari dan ke LaTeX, serta memberi nomor persamaan."],
     "about.get": ["Download and new versions: github.com/madsyair/berumus", "Unduhan dan versi baru: github.com/madsyair/berumus"],
     "about.source": ["Guide, help and source code", "Petunjuk, bantuan, dan kode sumber"],
     "about.licence": ["Free software under the MIT licence: you may use, change and share it.", "Perangkat lunak bebas berlisensi MIT: boleh dipakai, diubah, dan dibagikan."],
@@ -3077,9 +3077,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "source.this": ["The open document", "Dokumen yang terbuka"],
     "source.file": ["A .docx file", "Berkas .docx"],
     choose: ["Choose file…", "Pilih berkas…"],
-    "c.mathtype": ["MathType to Word equations", "MathType ke persamaan Word"],
+    "c.mathtype": ["Equation objects to Word equations", "Objek persamaan ke persamaan Word"],
     "c.mathtypeHint": ["Also reads Equation Editor 3.0 objects.", "Juga membaca objek Equation Editor 3.0."],
-    "c.word": ["Word equations to MathType", "Persamaan Word ke MathType"],
+    "c.word": ["Word equations to equation objects", "Persamaan Word ke objek persamaan"],
     "c.wordHint": ["For people who edit in MathType.", "Untuk penerima yang mengedit dengan MathType."],
     "c.pictures": ["Pictures back to equations", "Gambar kembali ke persamaan"],
     "c.picturesHint": ["For equations that Word turned into pictures.", "Untuk persamaan yang diubah Word menjadi gambar."],
@@ -3194,7 +3194,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     "err.damaged": ["The equation data is damaged or not recognised.", "Data persamaan rusak atau tidak dikenali."],
     "err.version": ["MathType format version {0} is not supported.", "Format MathType versi {0} tidak didukung."],
     "err.template": ["MathType template {0} is not supported.", "Templat MathType {0} tidak didukung."],
-    "err.noequation": ["There is no MathType equation in this file.", "Tidak ada persamaan MathType di berkas ini."],
+    "err.noequation": ["There is no equation object in this file.", "Tidak ada objek persamaan di berkas ini."],
     "err.toolarge": ["The equation is too large.", "Persamaan terlalu besar."],
     "err.deep": ["The formula is nested too deeply.", "Rumus terlalu dalam bersarang."],
     "err.incomplete": ["The formula is not complete.", "Rumus belum lengkap."],
@@ -4324,7 +4324,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       e.setAttribute("aria-label", e.placeholder);
     });
     document.title = tr("title");
-    $("version").textContent = tr("about.version", "1.12.0");
+    $("version").textContent = tr("about.version", "1.12.1");
     Array.prototype.forEach.call($("groups").children, function (b) {
       b.title = tr("p." + b.value);
       b.setAttribute("aria-label", b.title);
@@ -4977,7 +4977,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
       return;
     }
     report(result);
-    status((result.done ? tr("restored", result.done) + " " : "") + tr("notRestored", n, result.failed[0].what.slice(0, 60), explain(result.failed[0].error)), "error");
+    status((result.done ? tr("restored", result.done) + " " : "") + tr("notRestored", n, named(result.failed[0].what.slice(0, 60)), explain(result.failed[0].error)), "error");
   }
   var pause = function pause() {
     return new Promise(function (resolve) {
@@ -5048,6 +5048,9 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     status(tr("converted", all.length), "good");
     return null;
   }
+  var named = function named(what) {
+    return what === "MathType" ? tr("format.mathtype") : what;
+  };
   function report(result) {
     var box = $("failures");
     clear(box);
@@ -5057,7 +5060,7 @@ function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? O
     box.appendChild(make("p", "", tr("failed", result.failed.length)));
     var ul = make("ul");
     result.failed.slice(0, 20).forEach(function (f) {
-      return ul.appendChild(make("li", "", f.what + " : " + explain(f.error)));
+      return ul.appendChild(make("li", "", named(f.what) + " : " + explain(f.error)));
     });
     box.appendChild(ul);
   }
