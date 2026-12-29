@@ -11,6 +11,23 @@
 
 Equation editor for LibreOffice Writer (Linux, Windows and Mac) and Microsoft Word (Windows, and a trial version for the Mac). It opens, edits and writes equation objects, converts from and to LaTeX, MathML and Word equations, numbers equations, and reads them from pictures on your own computer.
 
+**[Download and install](#which-file-do-i-install)** · Free, MIT licence · In English and Indonesian
+
+<img src="docs/images/latex-en.png" alt="A document before and after: LaTeX in the text has become equations, and the displayed ones are numbered" width="560">
+
+## What you can do with it
+
+- **Open old equations**: edit equation objects made by MathType or Equation Editor 3.0 without having those programs.
+- **Use LaTeX in Word and Writer**: turn `$x^2$` into an equation and back, one formula or the whole document, also for `[tex]…[/tex]`.
+- **Number equations**: continuous, by chapter or by section, with references. After moving equations, one button updates them all.
+- **Convert whole documents** between Word equations, equation objects and LaTeX.
+- **Click or type**: buttons for structures and symbols beside a LaTeX field with a preview.
+- **Read equations from pictures** on your own computer, without sending them anywhere. Check the result; matrices, cases and accents are still often wrong.
+
+| Word | LibreOffice |
+|---|---|
+| <img src="docs/images/word-en.png" alt="The Berumus pane for Word: the editor and the Convert tab" width="440"> | <img src="docs/images/libreoffice-en.png" alt="The Berumus equation editor in LibreOffice" width="400"> |
+
 ## Which file do I install?
 
 Install one file for each program you use.
@@ -102,7 +119,7 @@ To build and install Berumus yourself, including the Rust core, follow [BUILDING
 
 Not in the repository: the models of the Word add-in's picture reader (90 MB); `word/setup/get-models.sh` fetches them. GitHub builds and tests all installers from this source (`.github/workflows/installers.yml`) and publishes them as a [release](https://github.com/madsyair/berumus/releases).
 
-The Word add-in is installed and run on Windows with a stand-in for Word at each change, on Intel/AMD and on ARM. The LibreOffice extension runs in real LibreOffice on Ubuntu and Windows (Intel/AMD and ARM) and on the Mac (Apple silicon and Intel) at each change. Version 1.4.0 also ran in real Word (Microsoft 365). Equation objects use the format of MathType, so MathType can open them. MathType is a trademark of Wiris; the name only describes format compatibility.
+The Word add-in is installed and run on Windows with a stand-in for Word at each change, on Intel/AMD and on ARM. The LibreOffice extension runs in real LibreOffice on Ubuntu and Windows (Intel/AMD and ARM) and on the Mac (Apple silicon and Intel) at each change. The author also uses it in real Word (Microsoft 365 on Windows). Equation objects use the format of MathType, so MathType can open them. MathType is a trademark of Wiris; the name only describes format compatibility.
 
 ## Licence
 

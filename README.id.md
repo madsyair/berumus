@@ -11,6 +11,23 @@
 
 Editor persamaan untuk LibreOffice Writer (Linux, Windows, dan Mac) dan Microsoft Word (Windows, serta versi uji coba untuk Mac). Berumus membuka, mengubah, dan menulis objek persamaan, mengonversi dari dan ke LaTeX, MathML, dan persamaan Word, memberi nomor persamaan, serta membaca persamaan dari gambar di komputer Anda sendiri.
 
+**[Unduh dan pasang](#berkas-mana-yang-perlu-dipasang)** · Gratis, lisensi MIT · Berbahasa Indonesia dan Inggris
+
+<img src="docs/images/latex-id.png" alt="Dokumen sebelum dan sesudah: LaTeX di dalam teks menjadi persamaan, dan persamaan di baris sendiri diberi nomor" width="560">
+
+## Yang bisa dilakukan
+
+- **Membuka persamaan lama**: objek persamaan buatan MathType atau Equation Editor 3.0 bisa diedit tanpa memiliki kedua program itu.
+- **Memakai LaTeX di Word dan Writer**: ubah `$x^2$` menjadi persamaan dan sebaliknya, satu rumus atau seluruh dokumen, termasuk `[tex]…[/tex]`.
+- **Memberi nomor persamaan**: berlanjut, per bab, atau per subbab, lengkap dengan rujukannya. Setelah persamaan dipindah, satu tombol memperbarui semuanya.
+- **Mengonversi seluruh dokumen** antara persamaan Word, objek persamaan, dan LaTeX.
+- **Mengeklik atau mengetik**: tombol struktur dan simbol tersedia di samping kolom LaTeX dengan pratinjau.
+- **Membaca persamaan dari gambar** di komputer Anda sendiri, tanpa mengirimnya ke mana pun. Periksa hasilnya, karena matriks, cases, dan aksen masih sering keliru.
+
+| Word | LibreOffice |
+|---|---|
+| <img src="docs/images/word-id.png" alt="Panel Berumus untuk Word: editor dan tab Konversi" width="440"> | <img src="docs/images/libreoffice-id.png" alt="Editor persamaan Berumus di LibreOffice" width="400"> |
+
 ## Berkas mana yang perlu dipasang?
 
 Pasang satu berkas saja untuk setiap program yang Anda pakai.
@@ -102,7 +119,7 @@ Untuk mengompilasi dan memasang Berumus sendiri, termasuk inti Rust, ikuti [BUIL
 
 Tidak disertakan di repositori: model pembaca gambar add-in Word (90 MB); `word/setup/get-models.sh` mengambilnya. GitHub membangun dan menguji semua installer dari kode sumber ini (`.github/workflows/installers.yml`), lalu menerbitkannya sebagai [rilis](https://github.com/madsyair/berumus/releases).
 
-Setiap ada perubahan, add-in Word dipasang dan dijalankan di Windows (Intel/AMD dan ARM) dengan tiruan Word, sedangkan ekstensi LibreOffice dijalankan di LibreOffice asli di Ubuntu dan Windows (Intel/AMD dan ARM) serta Mac (Apple Silicon dan Intel). Versi 1.4.0 juga sudah berjalan di Word asli (Microsoft 365). Objek persamaan memakai format MathType, jadi bisa dibuka di MathType. MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.
+Setiap ada perubahan, add-in Word dipasang dan dijalankan di Windows (Intel/AMD dan ARM) dengan tiruan Word, sedangkan ekstensi LibreOffice dijalankan di LibreOffice asli di Ubuntu dan Windows (Intel/AMD dan ARM) serta Mac (Apple Silicon dan Intel). Pembuatnya juga memakainya di Word asli (Microsoft 365 di Windows). Objek persamaan memakai format MathType, jadi bisa dibuka di MathType. MathType adalah merek dagang Wiris; namanya hanya dipakai untuk menjelaskan kecocokan format.
 
 ## Lisensi
 
