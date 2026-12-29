@@ -441,7 +441,7 @@ namespace Berumus
             if (kind != "mathtype") foreach (dynamic m in doc.OMaths) found.Add(m.Range);
             if (kind != "word")
                 foreach (dynamic s in doc.InlineShapes)
-                    if (s.Type == EmbeddedObject && Regex.IsMatch((string)s.OLEFormat.ProgID ?? "", "^(Equation|MathType)", RegexOptions.IgnoreCase)) found.Add(s.Range);
+                    if (s.Type == EmbeddedObject && DoubleClick.IsEquation((string)s.OLEFormat.ProgID ?? "")) found.Add(s.Range);
             return found;
         }
 

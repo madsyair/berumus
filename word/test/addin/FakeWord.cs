@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using System.Xml.Linq;
 
 [ComVisible(true)]
@@ -32,8 +33,25 @@ public class FakeBookmarks : IEnumerable
 }
 
 [ComVisible(true)]
-public class FakeWord
+public class FakeWord : IConnectionPointContainer, IConnectionPoint
 {
+    // Word's events: one listener.
+    public object Listener;
+    public void EnumConnectionPoints(out IEnumConnectionPoints all) { all = null; }
+    public void FindConnectionPoint(ref Guid id, out IConnectionPoint point) { point = id == new Guid("00020A01-0000-0000-C000-000000000046") ? this : null; }
+    public void GetConnectionInterface(out Guid id) { id = new Guid("00020A01-0000-0000-C000-000000000046"); }
+    public void GetConnectionPointContainer(out IConnectionPointContainer container) { container = this; }
+    public void Advise(object sink, out int cookie) { Listener = sink; cookie = 1; }
+    public void Unadvise(int cookie) { Listener = null; }
+    public void EnumConnections(out IEnumConnections all) { all = null; }
+    /// <summary>The user clicks twice.  True: the add-in has taken it, and Word does nothing.</summary>
+    public bool DoubleClicked()
+    {
+        var args = new object[] { Selection, false };
+        Listener.GetType().GetMethod("WindowBeforeDoubleClick").Invoke(Listener, args);
+        return (bool)args[1];
+    }
+
     public static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main", M = "http://schemas.openxmlformats.org/officeDocument/2006/math",
         O = "urn:schemas-microsoft-com:office:office", P = "http://schemas.microsoft.com/office/2006/xmlPackage", R = "http://schemas.openxmlformats.org/package/2006/relationships";
     public List<Item> Story = new List<Item>();
@@ -136,7 +154,7 @@ public class FakeDocument
     }
 }
 [ComVisible(true)] public class FakeShape { public int Type = 1; public FakeOle OLEFormat = new FakeOle(); public FakeRange Range; }
-[ComVisible(true)] public class FakeOle { public string ProgID = "Equation.DSMT4"; }
+[ComVisible(true)] public class FakeOle { public static string Kind = "Equation.DSMT4", Refuses; public string ProgID { get { if (Refuses != null) throw new COMException(Refuses); return Kind; } } }
 [ComVisible(true)]
 public class FakeFields : IEnumerable
 {
@@ -233,7 +251,15 @@ public class FakeFind
         return false;
     }
 }
-[ComVisible(true)] public class FakeSelection { public FakeWord Word; public int Start, End; public FakeRange Range { get { return new FakeRange(Word, Start, End); } } }
+[ComVisible(true)] public class FakeSelection
+{
+    public FakeWord Word; public int Start, End;
+    /// <summary>7: an object is selected, 1: only the cursor, 2: text.</summary>
+    public int Type { get { return InlineShapes.Count == 1 && End - Start == 1 ? 7 : Start == End ? 1 : 2; } }
+    public FakeShapes InlineShapes { get { return new FakeShapes { All = Word.ActiveDocument.InlineShapes.Cast<FakeShape>().Where(s => s.Range.Start >= Start && s.Range.End <= End).ToList() }; } }
+    public FakeRange Range { get { return new FakeRange(Word, Start, End); } }
+}
+[ComVisible(true)] public class FakeShapes { public List<FakeShape> All; public int Count { get { return All.Count; } } public FakeShape this[int i] { get { return All[i - 1]; } } }
 [ComVisible(true)] public class FakeFont { public float Size = 11; }
 [ComVisible(true)] public class FakeMath { public FakeRange Range; }
 [ComVisible(true)]

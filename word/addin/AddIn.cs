@@ -15,6 +15,7 @@ namespace Berumus
     {
         dynamic word, factory, ribbon;
         Shortcuts keys;
+        DoubleClick clicks;
         /// <summary>Word has a window per document, and a task pane belongs to one window.</summary>
         readonly Dictionary<int, dynamic> panes = new Dictionary<int, dynamic>();
 
@@ -43,12 +44,15 @@ namespace Berumus
             });
             Log.Try("connect", () => Log.Write("started in Word " + word.Version + " " + RuntimeInformation.ProcessArchitecture));
             Log.Try("shortcuts", () => keys = new Shortcuts(application, Press));
+            Log.Try("double click", () => clicks = new DoubleClick(application, () => Press("load")));
         }
 
         public void OnDisconnection(int mode, ref Array custom)
         {
             if (keys != null) keys.Dispose();
             keys = null;
+            if (clicks != null) clicks.Dispose();
+            clicks = null;
             panes.Clear();
             ribbon = factory = word = null;
             GC.Collect();

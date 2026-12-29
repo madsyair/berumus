@@ -23,6 +23,7 @@ MathType is a trademark of Wiris, Word of Microsoft. Berumus is not made or endo
 
 - Installation, the tab and the pane are tested on Windows with a stand-in for Word (`.github/workflows/word-addin.yml`). In real Word (Microsoft 365) the tab, the pane and inserting work; MathType 7 opens the objects. The rest is not yet tested there.
 - The picture reader takes some seconds (about 4 to 15) and is still often wrong on matrices, cases and accents. Compare its result with the picture.
+- Double-clicking an equation object opens it in Berumus if MathType is not installed (Windows). If it is, MathType opens it; **Edit equation** always uses Berumus.
 - New equations are saved as equation objects unless you choose **Word equation** under **Save as**.
 - Cambria Math and other fonts of your own apply to Word equations only. Equation objects use the fonts that come with the add-in; symbols missing there are drawn with STIX Two.
 - Not for Word on Android or the web. Word on the Mac has a version of its own, see below.

@@ -24,6 +24,7 @@ MathType adalah merek dagang Wiris, Word merek dagang Microsoft. Berumus bukan p
 - **Editor**: rumus diketik dan diubah langsung di tampilannya, dan kode LaTeX di bawahnya selalu ikut berubah. Ketik `/` untuk pecahan, `^` untuk pangkat, `_` untuk indeks, dan `Tab` untuk pindah kotak. Semuanya juga bisa dengan klik: 14 tombol kelompok (pecahan dan akar, kurung, jumlah dan integral, matriks, aksen, Yunani, dan lain-lain) membuka simbol dan bentuknya, seperti di MathType. Hasilnya bisa berupa persamaan Word atau objek persamaan (Equation object).
 - **B, I, A, Huruf, Ukuran**: pilih bagian rumus, lalu jadikan tebal, miring, tegak, ℝ, skrip, atau fraktur, atau ubah ukurannya (normal, pangkat/indeks, kecil, besar).
 - **Edit selected equation**: membuka objek persamaan, objek Equation Editor 3.0, atau persamaan Word yang dipilih.
+- **Klik ganda pada objek persamaan** membukanya di Berumus jika MathType tidak terpasang (Windows). Jika terpasang, MathType yang terbuka; tombol **Edit equation** selalu memakai Berumus.
 - **From picture**: membaca rumus cetak dari berkas gambar, tangkapan layar (Ctrl+V), atau gambar di dokumen.
 - **Copy**: LaTeX, `$…$`, `\[…\]`, `[tex]…[/tex]`, MathML, dan AsciiMath.
 - **Numbers**: mengatur nomor persamaan dan merujuk ke persamaan tertentu (lihat di bawah).

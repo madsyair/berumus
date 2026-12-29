@@ -36,7 +36,7 @@ public static class Program
         };
         if (System.Diagnostics.Process.GetCurrentProcess().ProcessName.Equals("WINWORD", StringComparison.OrdinalIgnoreCase)) { Activate.Word(args.Length > 0); return 0; }
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-        if (args[0] == "document") { Document(); Numbers(); Latex(); SecondPane(); }
+        if (args[0] == "document") { Document(); Numbers(); Latex(); SecondPane(); Clicks(); }
         if (args[0] == "com") Com();
         if (args[0] == "activate") Activate.Run((what, good, more) => Check(what, good, more));
         if (args[0] == "pane") PaneAtWork(args[1]);
@@ -414,6 +414,70 @@ public static class Program
         form.Close();
     }
 
+    /// <summary>Double clicks, with and without a program for the equation.</summary>
+    static void Clicks()
+    {
+        bool windows = Environment.OSVersion.Platform == PlatformID.Win32NT;
+        var word = new FakeWord("a b\r");
+        new WordDocument(word).Do("replace", Q("start", 2, "end", 2, "xml", Flat("<w:p><w:r><w:object><o:OLEObject xmlns:o='urn:schemas-microsoft-com:office:office' Type='Embed' ProgID='Equation.BerumusTest'/></w:object></w:r></w:p>")));
+        int at = word.Story.FindIndex(i => i.Xml != null), opened = 0;
+        Func<int> count = () => { for (int i = 0; i < 20; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(5); } int n = opened; opened = 0; return n; };
+        const string Kind = "Equation.BerumusTest", Id = "{5B0B6F0E-61B5-4C8E-9C0B-7A2B1D0C4E11}";
+        var root = windows ? Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes") : Microsoft.Win32.Registry.ClassesRoot;
+        string program = typeof(FakeWord).Assembly.Location;
+        var clicks = new DoubleClick(word, () => opened++);
+        try
+        {
+            FakeOle.Kind = Kind;
+            word.Select(at, at + 1);
+            Check("double click opens Berumus without MathType", word.DoubleClicked() && count() == 1);
+            FakeOle.Refuses = "no program";
+            Check("  also when Word does not name the kind", word.DoubleClicked() && count() == 1);
+            FakeOle.Refuses = null;
+            word.Select(0, 1);
+            Check("  on a word it is Word's", !word.DoubleClicked() && count() == 0);
+            word.Select(at, at + 1);
+            FakeOle.Kind = "Excel.Sheet.12";
+            Check("  on another object too", !word.DoubleClicked() && count() == 0);
+            FakeOle.Kind = Kind;
+            using (var k = root.CreateSubKey(Kind + @"\CLSID")) k.SetValue(null, Id);
+            using (var k = root.CreateSubKey(@"CLSID\" + Id + @"\LocalServer32")) k.SetValue(null, program + ".gone.exe /x");
+            Check("  an entry without its program does not count", word.DoubleClicked() && count() == 1);
+            foreach (string command in new[] { program, "\"" + program + "\" -Embedding", program + " -Embedding" })
+            {
+                using (var k = root.CreateSubKey(@"CLSID\" + Id + @"\LocalServer32")) k.SetValue(null, command);
+                Check("  with its program it is Word's", !word.DoubleClicked() && count() == 0, command);
+            }
+            if (windows)
+            {
+                root.DeleteSubKeyTree(Kind);
+                var c = new WindowClass { Module = GetModuleHandleW(null), Name = "_WwG", Proc = GetProcAddress(GetModuleHandleW("user32.dll"), "DefWindowProcW") };
+                RegisterClassW(ref c);
+                IntPtr text = CreateWindowExW(0, "_WwG", "", 0, 0, 0, 200, 50, IntPtr.Zero, IntPtr.Zero, c.Module, IntPtr.Zero), more = Marshal.AllocHGlobal(64);
+                for (int i = 0; i < 64; i++) Marshal.WriteByte(more, i, 0);
+                Marshal.WriteIntPtr(more, 8, text);
+                var onMouse = typeof(DoubleClick).GetMethod("OnMouse", BindingFlags.NonPublic | BindingFlags.Instance);
+                Func<int, bool> mouse = what => (IntPtr)onMouse.Invoke(clicks, new object[] { 0, new IntPtr(what), more }) == new IntPtr(1);
+                Check("the add-in listens to the mouse", (IntPtr)typeof(DoubleClick).GetField("hook", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(clicks) != IntPtr.Zero);
+                Check("  a double click", text != IntPtr.Zero && mouse(0x203) && count() == 1);
+                Check("  a single click is Word's", !mouse(0x201) && count() == 0);
+                Marshal.WriteIntPtr(more, 8, IntPtr.Zero);
+                Check("  and so is one outside the text", !mouse(0x203) && count() == 0);
+                DestroyWindow(text);
+                Marshal.FreeHGlobal(more);
+            }
+        }
+        finally
+        {
+            FakeOle.Kind = "Equation.DSMT4";
+            FakeOle.Refuses = null;
+            root.DeleteSubKeyTree(Kind, false);
+            root.DeleteSubKeyTree(@"CLSID\" + Id, false);
+            clicks.Dispose();
+        }
+        Check("  the add-in lets go at the end", word.Listener == null);
+    }
+
     static bool IsReady(object pane) { return (bool)pane.GetType().GetField("ready", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(pane); }
 
     /// <summary>What WebView2 says to the second pane of a process, without needing a browser.</summary>
@@ -500,6 +564,12 @@ public static class Program
         said = await status();
         Check("edit the MathType object", (await js("document.getElementById('latex').value")).Contains("sqrt"), said + await js("document.getElementById('latex').value"));
         await picture("edit");
+        await type("");
+        await js("document.getElementById('status').innerText=''");
+        Check("a double click is taken", word.DoubleClicked());
+        await Task.Delay(300);
+        said = await status();
+        Check("  and opens the equation", (await js("document.getElementById('latex').value")).Contains("sqrt"), said);
         int from = word.Story.FindIndex(i => i.C == '$'), to = word.Story.FindLastIndex(i => i.C == '$') + 1;
         word.Select(from, to);
         addIn.OnButton(new Control { Id = "toggle" });

@@ -15,6 +15,7 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 **New / Baru**
 
 - **The Berumus pane opens in every Word window**: with a second document open, for example after Convert document, it stopped with an error about `CoreWebView2Environment`. / **Panel Berumus terbuka di setiap jendela Word**: di dokumen kedua, misalnya setelah Konversi dokumen, panel sebelumnya gagal dengan pesan tentang `CoreWebView2Environment`.
+- **Double-click an equation object** to open it in Berumus when MathType is not installed, instead of the message "Convert Equation to Office Math". / **Klik ganda objek persamaan** untuk membukanya di Berumus jika MathType tidak terpasang, sehingga pesan "Convert Equation to Office Math" tidak muncul lagi.
 - LibreOffice is unchanged (0.14.1). / LibreOffice tidak berubah (0.14.1).
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
