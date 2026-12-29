@@ -1,7 +1,7 @@
 20af6f1198bfcf4721c04b10cbe01cc848b940f08aef9cd8f23d8c4da29238fa  Berumus-LibreOffice-Setup.exe
 72312d322825d291c15bff2c521beeb16a7d9bc62a4e1aa2d8e8472f2a966b9d  Berumus-LibreOffice.msi
-eaf57eb42102fe2c59cede82b52e02a916d738c57d4ed5f91b82605583ea7a24  Berumus-Word-Setup.exe
-02e1159bd9d1b0a1c91defb992a57d6a655add9dcda94abd2a1eba9cec530e37  Berumus-Word.msi
+b307b89f3090b2778dfd07c53626ea12f26dabc74f87e39880f3b5a549c92b8e  Berumus-Word-Setup.exe
+e4351c394a1b9dc0e180ab842a27af4803fd9f7ea92952c6983243e272f74e6d  Berumus-Word.msi
 bc8c9f69c25a679dc2aff2f935400d8875257e190fe00af547962d9184672baf  berumus-libreoffice.oxt
 3e1ffcea2628df636ed51cf51891b78a0b0a52f96ee41c36faa0ceb0458dc75d  berumus-libreoffice_0.14.1_all.deb
 98bb8c437e37b3b3b8e7b0aefef898d344ef192d878f89a061cc2dd21522b19a  versi-lama/libreoffice-0.10.0/Berumus-LibreOffice-Setup.exe
@@ -49,6 +49,8 @@ b857e094c2f96c103092308355141902a7edd8143d4ebede97f5449d1f84d8f5  versi-lama/wor
 96bc67f5907d87517982be6dd3384e2be18199f07feb350fd30bf6fc6b0b27a7  versi-lama/word-1.11.0/Berumus-Word.msi
 a292fa614bb3c93a6b9e167e6c6efff0e05b947c31fe2c9da701820e643f931a  versi-lama/word-1.12.0/Berumus-Word-Setup.exe
 4def2db49ae8047d062f1f20e88f00af51731475d5f4c5b3f302ab68d61fc6fe  versi-lama/word-1.12.0/Berumus-Word.msi
+eaf57eb42102fe2c59cede82b52e02a916d738c57d4ed5f91b82605583ea7a24  versi-lama/word-1.12.1/Berumus-Word-Setup.exe
+02e1159bd9d1b0a1c91defb992a57d6a655add9dcda94abd2a1eba9cec530e37  versi-lama/word-1.12.1/Berumus-Word.msi
 348b28e26414eef190fc0aee16d3b2718898fc980a56db0fe65dab834b0edb5f  versi-lama/word-1.5.0/Berumus-Word-Setup.exe
 3e4eb832a2c1c0842fe36c730373f95cb77132508ead4274b45a910bcd132de5  versi-lama/word-1.5.1/Berumus-Word-Setup.exe
 e80174b5ba3d3c99bdee24e8eaf4d2beb7fd8e62dbe9453f9321efcf0cf46fbf  versi-lama/word-1.6.0/Berumus-Word-Setup.exe
