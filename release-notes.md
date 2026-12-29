@@ -14,10 +14,8 @@ Isi berkas `.msi` sama dengan `.exe`. Pilih salah satu, jangan keduanya.
 
 **New / Baru**
 
-- **Word equations can be inserted again**: formulas ending in a fraction, root, script or matrix stopped with "Cannot edit Range". / **Persamaan Word bisa disisipkan lagi**: rumus yang berakhir dengan pecahan, akar, pangkat, atau matriks sebelumnya gagal dengan pesan "Cannot edit Range".
-- **Equation object is now the default (Word)** under Save as. Word equation is still there to choose. / **Objek persamaan kini menjadi pilihan bawaan (Word)** pada Simpan sebagai. Persamaan Word tetap bisa dipilih.
-- **Clearer names**: the menus and messages say "equation objects" instead of "MathType equations". / **Sebutan lebih jelas**: menu dan pesan memakai "objek persamaan", bukan lagi "persamaan MathType".
-- **Installer for Word**: tries again when Windows holds on to a file or setting for a moment. / **Pemasang untuk Word**: mencoba lagi ketika Windows masih menahan berkas atau setelan sesaat.
+- **The Berumus pane opens in every Word window**: with a second document open, for example after Convert document, it stopped with an error about `CoreWebView2Environment`. / **Panel Berumus terbuka di setiap jendela Word**: di dokumen kedua, misalnya setelah Konversi dokumen, panel sebelumnya gagal dengan pesan tentang `CoreWebView2Environment`.
+- LibreOffice is unchanged (0.14.1). / LibreOffice tidak berubah (0.14.1).
 
 The files have no digital signature yet, so Windows may show a warning. `SHA256SUMS` lists their checksums.
 Berkasnya belum bertanda tangan digital, jadi Windows bisa menampilkan peringatan. `SHA256SUMS` memuat checksum-nya.

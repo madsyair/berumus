@@ -17,8 +17,8 @@ Install one file for each program you use.
 
 | Your program | Download and install | Version |
 |---|---|---|
-| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.12.1 |
-| **Microsoft Word** on the Mac (trial version) | No file: one [command in Terminal](#word-on-the-mac) | 1.12.1 |
+| **Microsoft Word** 2019 or Microsoft 365 on Windows, Intel/AMD or ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.12.2 |
+| **Microsoft Word** on the Mac (trial version) | No file: one [command in Terminal](#word-on-the-mac) | 1.12.2 |
 | **LibreOffice** on Windows, Intel/AMD or ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.14.1 |
 | **LibreOffice** on Ubuntu or Debian, Intel/AMD or ARM | [`berumus-libreoffice_0.14.1_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.14.1_all.deb) | 0.14.1 |
 | **LibreOffice** on the Mac, Apple silicon or Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.14.1 |

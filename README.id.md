@@ -17,8 +17,8 @@ Pasang satu berkas saja untuk setiap program yang Anda pakai.
 
 | Program Anda | Unduh dan pasang | Versi |
 |---|---|---|
-| **Microsoft Word** 2019 atau Microsoft 365 di Windows, Intel/AMD atau ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.12.1 |
-| **Microsoft Word** di Mac (versi uji coba) | Tanpa berkas: satu [perintah di Terminal](#word-di-mac) | 1.12.1 |
+| **Microsoft Word** 2019 atau Microsoft 365 di Windows, Intel/AMD atau ARM | [`Berumus-Word-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-Word-Setup.exe) | 1.12.2 |
+| **Microsoft Word** di Mac (versi uji coba) | Tanpa berkas: satu [perintah di Terminal](#word-di-mac) | 1.12.2 |
 | **LibreOffice** di Windows, Intel/AMD atau ARM | [`Berumus-LibreOffice-Setup.exe`](https://github.com/madsyair/berumus/releases/latest/download/Berumus-LibreOffice-Setup.exe) | 0.14.1 |
 | **LibreOffice** di Ubuntu atau Debian, Intel/AMD atau ARM | [`berumus-libreoffice_0.14.1_all.deb`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice_0.14.1_all.deb) | 0.14.1 |
 | **LibreOffice** di Mac, Apple Silicon atau Intel | [`berumus-libreoffice.oxt`](https://github.com/madsyair/berumus/releases/latest/download/berumus-libreoffice.oxt) | 0.14.1 |
