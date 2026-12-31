@@ -13,12 +13,13 @@ Jumlah sampai hari itu; "Baru" adalah selisih dari catatan sebelumnya. 60 catata
 
 | Date / Tanggal | Total | New / Baru | Word .exe | Word .msi | LibreOffice .exe | LibreOffice .msi | LibreOffice .deb | LibreOffice .oxt | Other / Lainnya |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| 2027-01-01 | 292 | 0 | 33 | 59 | 26 | 72 | 40 | 36 | 26 |
 | 2026-12-31 | 292 | 10 | 33 | 59 | 26 | 72 | 40 | 36 | 26 |
 | 2026-12-30 | 282 | 34 | 33 | 59 | 21 | 67 | 40 | 36 | 26 |
 | 2026-12-29 | 248 | 13 | 27 | 54 | 17 | 62 | 35 | 31 | 22 |
 | 2026-12-28 | 235 |  | 26 | 50 | 16 | 57 | 34 | 30 | 22 |
 
-## Per version / Per versi (2026-12-31)
+## Per version / Per versi (2027-01-01)
 
 | Version / Versi | Total | Word .exe | Word .msi | LibreOffice .exe | LibreOffice .msi | LibreOffice .deb | LibreOffice .oxt | Other / Lainnya |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: |
